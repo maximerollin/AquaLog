@@ -78,6 +78,7 @@ import com.maximerollin.aqualog.ui.theme.CarnetScreenTitle
 import com.maximerollin.aqualog.ui.theme.CarnetSectionTitle
 import com.maximerollin.aqualog.ui.theme.FloatingNavBarClearance
 import com.maximerollin.aqualog.ui.theme.GlassIconButton
+import com.maximerollin.aqualog.ui.theme.GroupLabel
 import com.maximerollin.aqualog.ui.theme.PaperSheetTop
 import com.maximerollin.aqualog.ui.theme.PeriodSegmented
 import com.maximerollin.aqualog.ui.theme.TimelineNode
@@ -500,25 +501,29 @@ internal fun TimelineFiltersSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        // 24 dp between the groups, so each reads as its own block instead of one run of chips.
+        // The side margin is 4 dp here and 20 dp on each child: [GroupLabel] brings its own 20 dp, and all line up at 24 dp.
         Column(
             Modifier.navigationBarsPadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 4.dp).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            CarnetSectionTitle(
-                stringResource(Res.string.timeline_filters),
-                actionLabel = stringResource(Res.string.close),
-                onAction = onDismiss,
-            )
-            if (timeline.isOffline) {
-                Text(
-                    stringResource(Res.string.timeline_offline_status),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CarnetSectionTitle(
+                    stringResource(Res.string.timeline_filters),
+                    actionLabel = stringResource(Res.string.close),
+                    onAction = onDismiss,
                 )
+                if (timeline.isOffline) {
+                    Text(
+                        stringResource(Res.string.timeline_offline_status),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
             // The period is chosen on the screen itself (its segmented control), not here.
-            FilterGroup {
+            FilterGroup(stringResource(Res.string.timeline_filter_aquarium)) {
                 FilterChip(
                     selected = timeline.aquariumId == null,
                     onClick = { onSelectAquarium(null) },
@@ -534,7 +539,7 @@ internal fun TimelineFiltersSheet(
                     )
                 }
             }
-            FilterGroup {
+            FilterGroup(stringResource(Res.string.timeline_filter_parameter)) {
                 FilterChip(
                     selected = timeline.parameterDefinitionId == null,
                     onClick = { onSelectParameter(null) },
@@ -550,7 +555,7 @@ internal fun TimelineFiltersSheet(
                     )
                 }
             }
-            FilterGroup {
+            FilterGroup(stringResource(Res.string.timeline_filter_maintenance)) {
                 FilterChip(
                     selected = timeline.maintenanceActionType == null,
                     onClick = { onSelectAction(null) },
@@ -570,14 +575,19 @@ internal fun TimelineFiltersSheet(
     }
 }
 
+/** One filter of the sheet: its title, then its chips. Wrapped chip lines keep 8 dp between them, as the chips do side by side. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterGroup(content: @Composable () -> Unit) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = { content() },
-    )
+private fun FilterGroup(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GroupLabel(title)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = { content() },
+        )
+    }
 }
 
 @Composable

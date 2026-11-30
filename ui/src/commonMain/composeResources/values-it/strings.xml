@@ -243,6 +243,9 @@
     <string name="timeline_all_aquariums">Tutti gli acquari</string>
     <string name="timeline_all_parameters">Tutti i parametri</string>
     <string name="timeline_all_actions">Tutte le azioni</string>
+    <string name="timeline_filter_aquarium">Acquario</string>
+    <string name="timeline_filter_parameter">Parametro</string>
+    <string name="timeline_filter_maintenance">Manutenzione</string>
     <string name="timeline_empty_title">Nessuna cronologia corrispondente</string>
     <string name="timeline_empty_description">Registra una sessione o regola i filtri per vedere la cronologia locale qui.</string>
     <string name="timeline_loading">Caricamento della cronologia locale…</string>

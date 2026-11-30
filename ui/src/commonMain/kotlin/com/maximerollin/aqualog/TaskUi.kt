@@ -368,7 +368,13 @@ private fun NewTaskSheet(state: TaskUiState, actions: TaskActions, onDismiss: ()
                     Text(stringResource(Res.string.clear_task_time))
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Each chip group stands 24 dp from the rest of the form (12 dp here on top of the column's 12 dp) and keeps
+            // 8 dp between its wrapped lines, like the timeline's filter sheet.
+            FlowRow(
+                modifier = Modifier.padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 TaskRecurrence.entries.forEach { recurrence ->
                     FilterChip(
                         selected = state.recurrence == recurrence,
@@ -378,8 +384,16 @@ private fun NewTaskSheet(state: TaskUiState, actions: TaskActions, onDismiss: ()
                     )
                 }
             }
-            Text(stringResource(Res.string.task_link_action_label), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(Res.string.task_link_action_label),
+                modifier = Modifier.padding(top = 12.dp),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(
+                modifier = Modifier.padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 FilterChip(
                     selected = state.linkedAction == null,
                     onClick = { actions.onLinkedActionSelect(null, "") },

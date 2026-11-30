@@ -243,6 +243,9 @@
     <string name="timeline_all_aquariums">Tous les aquariums</string>
     <string name="timeline_all_parameters">Tous les paramètres</string>
     <string name="timeline_all_actions">Toutes les actions</string>
+    <string name="timeline_filter_aquarium">Aquarium</string>
+    <string name="timeline_filter_parameter">Paramètre</string>
+    <string name="timeline_filter_maintenance">Entretien</string>
     <string name="timeline_empty_title">Aucun historique correspondant</string>
     <string name="timeline_empty_description">Enregistrez une session ou ajustez les filtres pour voir ici l’historique local.</string>
     <string name="timeline_loading">Chargement de l’historique local…</string>
