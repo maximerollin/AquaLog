@@ -173,7 +173,7 @@ class ProPurchaseCoordinatorTest {
         )
 
         assertEquals(
-            LifetimeProOffer(LIFETIME_PRO_PRODUCT_ID, "34,99 €"),
+            LifetimeProOffer(LIFETIME_PRO_PRODUCT_ID, "54,99 €"),
             coordinator.loadLifetimeOffer(),
         )
         assertEquals(
@@ -396,7 +396,7 @@ private class DeterministicBillingGateway(
 
     override suspend fun loadLifetimeOffer(): LifetimeProOffer = LifetimeProOffer(
         productId = LIFETIME_PRO_PRODUCT_ID,
-        formattedPrice = "34,99 €",
+        formattedPrice = "54,99 €",
     )
 
     override suspend fun launchLifetimePurchase(obfuscatedAccountId: String): BillingLaunchResult {

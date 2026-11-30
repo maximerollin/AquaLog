@@ -75,7 +75,7 @@ class AquariumPersistenceTest {
         composeRule.onNodeWithText(LocalizedStrings().getString(Res.string.pro_offer_summary, "€14.99", 14, billingDate))
             .assertIsDisplayed()
         composeRule.onNodeWithTag("plan-lifetime").performClick()
-        composeRule.onNodeWithText("€34.99 once. Lifetime access, with no trial.").assertIsDisplayed()
+        composeRule.onNodeWithText("€54.99 once. Lifetime access, with no trial.").assertIsDisplayed()
         composeRule.onNodeWithTag("choose-pro").assertIsDisplayed()
         composeRule.clickWhenShown("Continue for free")
 

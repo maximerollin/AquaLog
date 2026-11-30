@@ -61,7 +61,7 @@ class PaywallSemanticsTest {
     private val aquarium = Aquarium("onboarding-preview", "Salon", 120.0, VolumeUnit.LITERS, 0L)
     private val both = ProUiState(
         offer = AnnualProOffer("annual", "14,99 €", 14, 0L),
-        lifetimeOffer = LifetimeProOffer("lifetime", "34,99 €"),
+        lifetimeOffer = LifetimeProOffer("lifetime", "54,99 €"),
     )
     private val calls = mutableListOf<String>()
     private val actions = PaywallActions(
@@ -184,7 +184,7 @@ class PaywallSemanticsTest {
                 text { getString(Res.string.pro_offer_summary, "@P", 14, "@D") }.substringAfter("@P").substringBefore("@D"),
                 substring = true,
             )
-            val lifetimeTerms = text { getString(Res.string.pro_lifetime_offer_summary, "34,99 €") }
+            val lifetimeTerms = text { getString(Res.string.pro_lifetime_offer_summary, "54,99 €") }
             onNode(annualTerms).assertIsDisplayed()
             onNodeWithTag("plan-lifetime").performClick()
             onNodeWithText(lifetimeTerms).assertIsDisplayed()

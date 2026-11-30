@@ -7,7 +7,7 @@ Configuration actuelle : **une app Play `com.maximerollin.aquagenda`, un projet 
 | Package dans l’offering | Produit Google Play | Prix de référence | Configuration |
 | --- | --- | --- | --- |
 | Yearly (`$rc_annual`) | `aqualog_pro_annual` | 14,99 €/an | Abonnement annuel, offre d’essai gratuit de 14 jours pour les utilisateurs éligibles |
-| Lifetime (`$rc_lifetime`) | `aqualog_pro_lifetime` | 34,99 € | Achat unique non consommable |
+| Lifetime (`$rc_lifetime`) | `aqualog_pro_lifetime` | 54,99 € | Achat unique non consommable |
 
 Ne pas créer de package Monthly. Rattacher les deux produits au même entitlement **`aqualog_pro`** et à l’offering **`default`**, marqué current. Les prix affichés dans l’app viennent de Google Play ; configurer les prix locaux dans la console. Le code charge actuellement les produits par leurs identifiants canoniques : changer seulement l’offering ne change pas les produits disponibles dans l’app.
 

@@ -96,7 +96,7 @@ class TestAquaLogApplication : AquaLogApplication() {
 
     /** The Google Play prices and first billing date the fake offers show, as Play would format them. */
     var annualPrice = "€14.99"
-    var lifetimePrice = "€34.99"
+    var lifetimePrice = "€54.99"
     var annualBillingDateMillis = 1_792_528_000_000L
 
     override val aquariumRepository: AquariumRepository
@@ -171,7 +171,7 @@ class TestAquaLogApplication : AquaLogApplication() {
         clockMillis = null
         repositoryClockMillis = null
         annualPrice = "€14.99"
-        lifetimePrice = "€34.99"
+        lifetimePrice = "€54.99"
         annualBillingDateMillis = 1_792_528_000_000L
         analyticsPayloads.clear()
         recordedFeedback.clear()

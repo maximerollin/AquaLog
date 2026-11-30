@@ -283,7 +283,7 @@ class PlayStoreScreenshotsTest {
                 aquarium = "Salon",
                 task = "Rincer la mousse du filtre",
                 annualPrice = "14,99 €",
-                lifetimePrice = "34,99 €",
+                lifetimePrice = "54,99 €",
                 observations = mapOf(
                     "shrimp" to "Deux crevettes grainées",
                     "pruning" to "Taille des tiges, boutures replantées",
@@ -295,7 +295,7 @@ class PlayStoreScreenshotsTest {
                 aquarium = "Living room",
                 task = "Rinse the filter sponge",
                 annualPrice = "€14.99",
-                lifetimePrice = "€34.99",
+                lifetimePrice = "€54.99",
                 decimalSeparator = '.',
                 observations = mapOf(
                     "shrimp" to "Two berried shrimp",
@@ -308,7 +308,7 @@ class PlayStoreScreenshotsTest {
                 aquarium = "Wohnzimmer",
                 task = "Filterschwamm ausspülen",
                 annualPrice = "14,99 €",
-                lifetimePrice = "34,99 €",
+                lifetimePrice = "54,99 €",
                 observations = mapOf(
                     "shrimp" to "Zwei tragende Garnelen",
                     "pruning" to "Stängel gekürzt, Stecklinge neu gepflanzt",
@@ -320,7 +320,7 @@ class PlayStoreScreenshotsTest {
                 aquarium = "Soggiorno",
                 task = "Sciacquare la spugna del filtro",
                 annualPrice = "14,99 €",
-                lifetimePrice = "34,99 €",
+                lifetimePrice = "54,99 €",
                 observations = mapOf(
                     "shrimp" to "Due caridine con le uova",
                     "pruning" to "Steli potati, talee ripiantate",
@@ -332,7 +332,7 @@ class PlayStoreScreenshotsTest {
                 aquarium = "Salón",
                 task = "Enjuagar la esponja del filtro",
                 annualPrice = "14,99 €",
-                lifetimePrice = "34,99 €",
+                lifetimePrice = "54,99 €",
                 observations = mapOf(
                     "shrimp" to "Dos gambas con huevos",
                     "pruning" to "Tallos podados, esquejes replantados",
