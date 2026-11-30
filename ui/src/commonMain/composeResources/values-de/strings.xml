@@ -228,11 +228,13 @@
     <string name="finish_local_cleanup">Lokale Bereinigung abschließen</string>
     <string name="privacy_policy">Datenschutz</string>
     <string name="privacy_policy_local">Aquagenda speichert Ihre Aquariendaten auf diesem Gerät. Mit einem Konto werden Ihre Daten und Aquarienfotos zusätzlich mit dem Cloud-Dienst von Aquagenda synchronisiert, damit Sie sie auf einem anderen Gerät wiederfinden. Käufe laufen über Google Play; RevenueCat verarbeitet Kaufinformationen und eine pseudonyme Kontokennung, um Pro zu verwalten, und erhält niemals Aquariendaten. Gesendetes Feedback enthält Ihre Nachricht und, ohne Konto, eine zufällige Gerätekennung. Exporte enthalten weder Konto-Tokens noch Abrechnungsdaten. LogSnag erhält Zahlungsstatus und Bewertungsanfragen ohne Kontokennung oder Aquarieninhalte.</string>
+    <string name="terms_of_use">Nutzungsbedingungen</string>
     <string name="support">Support</string>
-    <string name="support_unconfigured">Der Support ist noch nicht verfügbar. Ihre lokalen Aquarium-Daten und Ihre Exporte bleiben verfügbar.</string>
+    <string name="support_unavailable">Der Support ist noch nicht verfügbar. Ihre lokalen Aquarium-Daten und Ihre Exporte bleiben verfügbar.</string>
+    <string name="support_email_body">Wenn Sie Hilfe benötigen, schreiben Sie an die folgende Adresse. Falls sich keine E-Mail-App öffnet, kopieren Sie die Adresse.</string>
     <string name="close">Schließen</string>
     <string name="open_privacy_policy">Datenschutzerklärung öffnen</string>
-    <string name="open_support">Support öffnen</string>
+    <string name="open_support">E-Mail schreiben</string>
 
     <string name="timeline_title">Chronologie</string>
     <string name="timeline_offline_status">Offline-fähig · auf diesem Gerät gespeichert</string>

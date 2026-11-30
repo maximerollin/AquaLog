@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.maximerollin.aqualog.AccountSettingsUiState
 import com.maximerollin.aqualog.AquariumEditorDialog
 import com.maximerollin.aqualog.AquariumEditorUiState
+import com.maximerollin.aqualog.ExternalLinks
 import com.maximerollin.aqualog.HomeUiState
 import com.maximerollin.aqualog.MoreActions
 import com.maximerollin.aqualog.MoreContent
@@ -44,6 +45,7 @@ import com.maximerollin.aqualog.PortableDataMessage
 import com.maximerollin.aqualog.PortableDataUiState
 import com.maximerollin.aqualog.ProPurchaseStatus
 import com.maximerollin.aqualog.ProUiState
+import com.maximerollin.aqualog.SupportDialog
 import com.maximerollin.aqualog.TaskUiState
 import com.maximerollin.aqualog.shared.AccountDeletionPhase
 import com.maximerollin.aqualog.shared.AccountIdentity
@@ -288,6 +290,74 @@ class MoreSemanticsTest {
             ).assertExists()
             assertEquals(0, onAllNodesWithText("Se déconnecter").fetchSemanticsNodes().size)
             assertEquals(0, onAllNodesWithText("Supprimer le compte").fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test
+    fun `configured terms have their row under privacy and open from it`() = french {
+        runComposeUiTest {
+            var opened = 0
+            more(free, MoreActions(onOpenTerms = { opened++ }))
+            val terms = row("Conditions d’utilisation")
+            terms.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            val privacy = onNode(hasText("Confidentialité")).fetchSemanticsNode().boundsInRoot
+            val support = onNode(hasText("Assistance")).fetchSemanticsNode().boundsInRoot
+            val bounds = terms.fetchSemanticsNode().boundsInRoot
+            assertTrue(privacy.bottom <= bounds.top && bounds.bottom <= support.top, "order: $privacy / $bounds / $support")
+            terms.performClick()
+            assertEquals(1, opened)
+        }
+    }
+
+    @Test
+    fun `terms that are not configured have no row`() = french {
+        runComposeUiTest {
+            more(free)
+            row("Assistance").assertExists()
+            assertEquals(0, onAllNodesWithText("Conditions d’utilisation").fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test
+    fun `support shows the address and writes to it with the app and its version as subject`() = french {
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            var dismissed = 0
+            setContent {
+                AquaLogTheme(false) {
+                    SupportDialog(
+                        ExternalLinks(supportEmail = "aide@example.org", appVersion = "0.1.42", open = { opened += it }),
+                        onDismiss = { dismissed++ },
+                    )
+                }
+            }
+            waitForIdle()
+            // The address stays readable whatever happens to the e-mail app.
+            onNodeWithTag("support-email").assert(hasText("aide@example.org")).assertIsDisplayed()
+            onNodeWithText("Écrire un e-mail").performClick()
+            assertEquals(listOf("mailto:aide@example.org?subject=Aquagenda%200.1.42"), opened)
+            onNodeWithText("Fermer").performClick()
+            assertEquals(1, dismissed)
+        }
+    }
+
+    @Test
+    fun `support without an address says so and offers nothing to open`() = french {
+        for (address in listOf("", "https://example.org/support", "aide@example.org?bcc=x@example.org")) {
+            runComposeUiTest {
+                val opened = mutableListOf<String>()
+                setContent {
+                    AquaLogTheme(false) { SupportDialog(ExternalLinks(supportEmail = address, open = { opened += it }), onDismiss = {}) }
+                }
+                waitForIdle()
+                onNodeWithText(
+                    "L’assistance n’est pas encore disponible. Vos données locales d’aquarium et vos exports restent disponibles.",
+                ).assertIsDisplayed()
+                onNodeWithTag("support-email").assertDoesNotExist()
+                assertEquals(0, onAllNodesWithText("Écrire un e-mail").fetchSemanticsNodes().size)
+                onNodeWithText("Fermer").assertIsDisplayed()
+                assertEquals(emptyList(), opened)
+            }
         }
     }
 

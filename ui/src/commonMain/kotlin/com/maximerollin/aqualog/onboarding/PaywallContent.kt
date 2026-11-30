@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,6 +21,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maximerollin.aqualog.ProMessage
@@ -76,6 +79,8 @@ import com.maximerollin.aqualog.resources.paywall_plan_annual
 import com.maximerollin.aqualog.resources.paywall_plan_lifetime
 import com.maximerollin.aqualog.resources.paywall_pro_overline
 import com.maximerollin.aqualog.resources.paywall_recommended
+import com.maximerollin.aqualog.resources.privacy_policy
+import com.maximerollin.aqualog.resources.terms_of_use
 import com.maximerollin.aqualog.resources.pro_lifetime_offer_summary
 import com.maximerollin.aqualog.resources.pro_message_active
 import com.maximerollin.aqualog.resources.pro_message_authentication_required
@@ -122,6 +127,9 @@ class PaywallActions(
     val onRestore: () -> Unit,
     val onRetryOffer: () -> Unit,
     val onContinue: () -> Unit,
+    /** Open the hosted legal pages; null when the page is not configured, and its link is then left out. */
+    val onOpenTerms: (() -> Unit)? = null,
+    val onOpenPrivacy: (() -> Unit)? = null,
 )
 
 /** The Offer: Free stays the default, Pro is one deliberate choice between the plans Google Play offers. */
@@ -321,6 +329,34 @@ fun PaywallContent(
                 }
             }
         }
+        // Last in the scrolling list, under everything that sells: the purchase buttons stay in the fixed bar below.
+        if (actions.onOpenTerms != null || actions.onOpenPrivacy != null) {
+            item {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                ) {
+                    actions.onOpenTerms?.let { LegalLink(Res.string.terms_of_use, "paywall-terms", it) }
+                    actions.onOpenPrivacy?.let { LegalLink(Res.string.privacy_policy, "paywall-privacy", it) }
+                }
+            }
+        }
+    }
+}
+
+/** A discreet link to a legal page: small and muted, yet a full 48 dp target in the colour of the offer's fine print. */
+@Composable
+private fun LegalLink(label: StringResource, tag: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp).testTag(tag),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+    ) {
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, textDecoration = TextDecoration.Underline),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

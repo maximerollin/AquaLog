@@ -228,11 +228,13 @@
     <string name="finish_local_cleanup">Completa la pulizia locale</string>
     <string name="privacy_policy">Privacy</string>
     <string name="privacy_policy_local">Aquagenda conserva i dati dei tuoi acquari su questo dispositivo. Con un account, i tuoi dati e le foto dei tuoi acquari vengono anche sincronizzati con il servizio cloud di Aquagenda, per ritrovarli su un altro dispositivo. Gli acquisti passano da Google Play; RevenueCat tratta le informazioni sugli acquisti e un identificativo pseudonimo dell’account per gestire Pro, e non riceve mai i dati degli acquari. Un feedback inviato contiene il tuo messaggio e, senza account, un identificativo casuale del dispositivo. Le esportazioni escludono i token dell’account e i dati di fatturazione. LogSnag riceve gli stati dei pagamenti e le richieste di recensione senza identificativi di account o contenuti degli acquari.</string>
+    <string name="terms_of_use">Condizioni d’uso</string>
     <string name="support">Supporto</string>
-    <string name="support_unconfigured">L’assistenza non è ancora disponibile. I dati locali del tuo acquario e le tue esportazioni restano disponibili.</string>
+    <string name="support_unavailable">L’assistenza non è ancora disponibile. I dati locali del tuo acquario e le tue esportazioni restano disponibili.</string>
+    <string name="support_email_body">Per ricevere assistenza, scrivi all’indirizzo qui sotto. Se non si apre nessuna app di posta, copia l’indirizzo.</string>
     <string name="close">Chiudi</string>
     <string name="open_privacy_policy">Apri l’informativa sulla privacy</string>
-    <string name="open_support">Apri assistenza</string>
+    <string name="open_support">Scrivi un’e-mail</string>
 
     <string name="timeline_title">Cronologia</string>
     <string name="timeline_offline_status">Disponibile offline · memorizzato su questo dispositivo</string>

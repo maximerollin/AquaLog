@@ -170,6 +170,8 @@ fun AquaLogContent(
                 onRestore = viewModel::restoreProPurchase,
                 onRetryOffer = viewModel::loadProOffer,
                 onContinue = viewModel::closeProPaywall,
+                onOpenTerms = externalLinks.openTerms,
+                onOpenPrivacy = externalLinks.openPrivacy,
             ),
             modifier = framed,
         )
@@ -210,6 +212,8 @@ fun AquaLogContent(
                 onRestore = viewModel::restoreProPurchase,
                 onRetryOffer = viewModel::loadProOffer,
                 onContinue = viewModel::finishForFree,
+                onOpenTerms = externalLinks.openTerms,
+                onOpenPrivacy = externalLinks.openPrivacy,
             ),
             modifier = framed,
         )

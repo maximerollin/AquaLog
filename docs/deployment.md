@@ -47,10 +47,11 @@ Configuration publique de l’app transmise comme secrets GitHub :
 - `AQUALOG_REVENUECAT_PUBLIC_API_KEY` (`goog_…`) ;
 - `AQUALOG_POSTHOG_API_KEY`, `AQUALOG_POSTHOG_HOST` ;
 - `AQUALOG_FIREBASE_APPLICATION_ID`, `AQUALOG_FIREBASE_API_KEY`, `AQUALOG_FIREBASE_PROJECT_ID` ;
-- `AQUALOG_PRIVACY_URL`, `AQUALOG_SUPPORT_URL` ;
+- `AQUALOG_PRIVACY_URL`, `AQUALOG_TERMS_URL` (pages hébergées, en `https://`) ;
+- `AQUALOG_SUPPORT_EMAIL` (adresse e-mail d’assistance seule, sans `mailto:` ; remplace l’ancien `AQUALOG_SUPPORT_URL`, à supprimer des environments) ;
 - `AQUALOG_LOGSNAG_PROJECT`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` (Public, limité à reviews).
 
-Les groupes Supabase/PostHog/Firebase/LogSnag doivent être complets ou entièrement absents ; la publication exige Supabase, RevenueCat et les URLs de confidentialité/support. Le workflow choisit `AQUALOG_DISTRIBUTION_TRACK`, `versionCode=GITHUB_RUN_NUMBER`, `versionName=0.1.<run>`. Maintenir un versionCode supérieur à toute version déjà téléversée et conserver la même clé d’upload. Un premier téléversement manuel et les formalités Play Console peuvent être nécessaires avant l’accès API. Les secrets serveur RevenueCat/LogSnag et service_role restent exclusivement dans Supabase : voir [configuration des achats](revenuecat-setup.md).
+Les groupes Supabase/PostHog/Firebase/LogSnag doivent être complets ou entièrement absents ; la publication exige Supabase, RevenueCat, les URLs de confidentialité et de conditions d’utilisation, et l’adresse d’assistance. Le workflow choisit `AQUALOG_DISTRIBUTION_TRACK`, `versionCode=GITHUB_RUN_NUMBER`, `versionName=0.1.<run>`. Maintenir un versionCode supérieur à toute version déjà téléversée et conserver la même clé d’upload. Un premier téléversement manuel et les formalités Play Console peuvent être nécessaires avant l’accès API. Les secrets serveur RevenueCat/LogSnag et service_role restent exclusivement dans Supabase : voir [configuration des achats](revenuecat-setup.md).
 
 Le debug porte le même package, mais sa signature diffère normalement de Play : il ne peut pas cohabiter avec l’app du store. Préserver les données via export avant un changement d’installation nécessitant une désinstallation ; aucune suppression automatique n’est prévue. Les anciens packages `.dev`/`.beta` ne sont pas migrés automatiquement.
 

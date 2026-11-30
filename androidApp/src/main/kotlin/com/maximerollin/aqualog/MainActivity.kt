@@ -121,9 +121,13 @@ class MainActivity : ComponentActivity() {
                         homeViewModel.startPortableDataOperation()
                         openImportDocument.launch(arrayOf("application/json"))
                     },
-                    externalLinks = ExternalLinks(BuildConfig.PRIVACY_URL, BuildConfig.SUPPORT_URL) { url ->
-                        if (url.startsWith("https://")) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    },
+                    externalLinks = ExternalLinks(
+                        privacyUrl = BuildConfig.PRIVACY_URL,
+                        termsUrl = BuildConfig.TERMS_URL,
+                        supportEmail = BuildConfig.SUPPORT_EMAIL,
+                        appVersion = BuildConfig.VERSION_NAME,
+                        open = ::openExternalLink,
+                    ),
                     rateApp = ::openStoreListing,
                 )
             }
@@ -153,6 +157,21 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Opens Aquagenda's Google Play page: the store app when present, the web page otherwise. */
+    /** Opens a hosted page in the browser or a `mailto:` in the e-mail app; any other scheme is ignored. */
+    private fun openExternalLink(link: String) {
+        val action = when {
+            link.startsWith("https://") -> Intent.ACTION_VIEW
+            // SENDTO reaches e-mail apps only, never a generic share sheet.
+            link.startsWith("mailto:") -> Intent.ACTION_SENDTO
+            else -> return
+        }
+        try {
+            startActivity(Intent(action, Uri.parse(link)))
+        } catch (_: ActivityNotFoundException) {
+            // No app answers: the dialog that asked stays open, and the support one shows the address to copy.
+        }
+    }
+
     private fun openStoreListing() {
         val id = packageName
         try {
