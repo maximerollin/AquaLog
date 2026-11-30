@@ -77,7 +77,7 @@ class OnboardingFlowTest {
 
             val first = presets.filter { it.isActive }.minBy { it.position }.parameter.storageValue
             composeRule.onNodeWithTag("practice-$first").performTextInput("7.2")
-            composeRule.clickWhenShown("See Free and Pro")
+            composeRule.clickWhenShown("Continue")
 
             composeRule.onNodeWithTag("onboarding-list").performScrollToNode(hasTestTag("plan-annual"))
             composeRule.onNodeWithTag("plan-annual").assertIsSelected()

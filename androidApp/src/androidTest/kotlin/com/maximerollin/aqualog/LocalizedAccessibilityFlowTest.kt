@@ -229,7 +229,7 @@ class LocalizedAccessibilityFlowTest {
                     compose.waitUntil(10_000) { compose.onAllNodesWithTag("range-sheet").fetchSemanticsNodes().isEmpty() }
 
                     compose.onNode(hasText(toPractice) and hasClickAction()).performClick()
-                    val toOffer = localized.getString(Res.string.see_free_and_pro)
+                    val toOffer = localized.getString(Res.string.continue_to_offer)
                     awaitText(toOffer)
                     compose.onNodeWithTag("practice-ph").performTextInput("7.2")
                     assertEssentialActions(toOffer)

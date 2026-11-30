@@ -1,5 +1,6 @@
 package com.maximerollin.aqualog
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -28,7 +29,7 @@ class SyncStatusFlowTest {
     val composeRule = createEmptyComposeRule()
 
     @Test
-    fun localAquariumCreation_finishesImmediatelyAndShowsPendingSync() {
+    fun localAquariumCreation_finishesImmediatelyAndShowsNoSyncStatus() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         (context.applicationContext as TestAquaLogApplication).resetRepository()
         val scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -39,7 +40,7 @@ class SyncStatusFlowTest {
         composeRule.onNodeWithTag("aquarium-volume").performTextInput("120")
         composeRule.clickWhenShown("Continue to Parameters")
         composeRule.clickWhenShown("Try a mini Session")
-        composeRule.clickWhenShown("See Free and Pro")
+        composeRule.clickWhenShown("Continue")
         composeRule.clickWhenShown("Continue for free")
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
@@ -47,8 +48,10 @@ class SyncStatusFlowTest {
         }
         composeRule.onNode(hasLabel("Measure")).assertIsDisplayed()
         composeRule.onNode(hasLabel("More")).performClick()
-        waitForSettingsText("○ Sync pending")
-        composeRule.onNodeWithText("○ Sync pending").assertIsDisplayed()
+        // No account: nothing will be sent, so More says local-only and no synchronization status.
+        waitForSettingsText("Local-only")
+        composeRule.onNodeWithText("Local-only").assertIsDisplayed()
+        composeRule.onAllNodes(hasText("○ Sync pending")).assertCountEquals(0)
         scenario.close()
     }
 
@@ -86,7 +89,7 @@ class SyncStatusFlowTest {
             composeRule.onAllNodes(hasText("Retry sync")).fetchSemanticsNodes().isEmpty()
         }
         composeRule.onNode(hasLabel("More")).performClick()
-        waitForSettingsText("○ Sync pending")
+        waitForSettingsText("Local-only")
 
         scenario.close()
     }

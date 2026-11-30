@@ -49,7 +49,7 @@
     <string name="practice_title">Try your first Session</string>
     <string name="practice_description">Enter a few example values to feel the quick flow. This practice is never saved.</string>
     <string name="practice_not_saved">Practice only · no Session or Measurement will be created</string>
-    <string name="see_free_and_pro">See Free and Pro</string>
+    <string name="continue_to_offer">Continue</string>
 
     <string name="paywall_description">Continue free at any time. Pro starts only after you confirm in Google Play.</string>
     <string name="free_plan">Free</string>
@@ -245,6 +245,9 @@
     <string name="timeline_all_aquariums">All Aquariums</string>
     <string name="timeline_all_parameters">All Parameters</string>
     <string name="timeline_all_actions">All actions</string>
+    <string name="timeline_filter_aquarium">Aquarium</string>
+    <string name="timeline_filter_parameter">Parameter</string>
+    <string name="timeline_filter_maintenance">Maintenance</string>
     <string name="timeline_empty_title">No matching history</string>
     <string name="timeline_empty_description">Record a Session or adjust the filters to see local history here.</string>
     <string name="timeline_loading">Loading local history…</string>

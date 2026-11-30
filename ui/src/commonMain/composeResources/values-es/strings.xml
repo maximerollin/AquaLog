@@ -49,7 +49,7 @@
     <string name="practice_title">Prueba tu primera sesión</string>
     <string name="practice_description">Introduce algunos valores de ejemplo para probar el registro rápido. Esta prueba nunca se guarda.</string>
     <string name="practice_not_saved">Solo práctica · no se creará ninguna sesión ni medición</string>
-    <string name="see_free_and_pro">Ver Gratis y Pro</string>
+    <string name="continue_to_offer">Continuar</string>
 
     <string name="paywall_description">Continúa gratis en cualquier momento. Pro solo empieza cuando lo confirmas en Google Play.</string>
     <string name="free_plan">Gratis</string>
@@ -245,6 +245,9 @@
     <string name="timeline_all_aquariums">Todos los acuarios</string>
     <string name="timeline_all_parameters">Todos los parámetros</string>
     <string name="timeline_all_actions">Todas las acciones</string>
+    <string name="timeline_filter_aquarium">Acuario</string>
+    <string name="timeline_filter_parameter">Parámetro</string>
+    <string name="timeline_filter_maintenance">Mantenimiento</string>
     <string name="timeline_empty_title">No hay historial coincidente</string>
     <string name="timeline_empty_description">Registra una sesión o ajusta los filtros para ver aquí el historial local.</string>
     <string name="timeline_loading">Cargando el historial local…</string>

@@ -30,7 +30,7 @@ import com.maximerollin.aqualog.onboarding.OnboardingActions
 import com.maximerollin.aqualog.onboarding.PracticeContent
 import com.maximerollin.aqualog.onboarding.onboardingPreviewAquarium
 import com.maximerollin.aqualog.resources.practice_not_saved
-import com.maximerollin.aqualog.resources.see_free_and_pro
+import com.maximerollin.aqualog.resources.continue_to_offer
 import com.maximerollin.aqualog.resources.session_tile_above
 import com.maximerollin.aqualog.shared.BuiltInParameter
 import androidx.compose.ui.test.performTextInput
@@ -359,7 +359,7 @@ class OnboardingStepsSemanticsTest {
     fun `practice primary goes to the offer`() = french {
         runComposeUiTest {
             showPractice()
-            onNodeWithText(str { getString(Res.string.see_free_and_pro) }).performClick()
+            onNodeWithText(str { getString(Res.string.continue_to_offer) }).performClick()
             assertTrue("continueToPaywall" in calls, calls.toString())
         }
     }

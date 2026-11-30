@@ -118,6 +118,30 @@ class TimelineSemanticsTest {
     }
 
     @Test
+    fun `each filter group of the sheet has its title`() = withEnglish {
+        runComposeUiTest {
+            setContent {
+                AquaLogTheme(false) {
+                    TimelineFiltersSheet(
+                        timeline = TimelineUiState(filtersExpanded = true),
+                        aquariums = listOf(aquarium),
+                        parameters = listOf(ph, gh, kh),
+                        onDismiss = {},
+                        onSelectAquarium = {},
+                        onSelectParameter = {},
+                        onSelectAction = {},
+                    )
+                }
+            }
+            waitForIdle()
+            // Group labels are drawn in capitals.
+            listOf("AQUARIUM", "PARAMETER", "MAINTENANCE").forEach { title ->
+                onNodeWithText(title).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            }
+        }
+    }
+
+    @Test
     fun `german at 150 percent keeps pills and chips inside the card`() {
         val previous = Locale.getDefault()
         Locale.setDefault(Locale.GERMAN)

@@ -54,6 +54,8 @@ import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.AquariumSetup
 import com.maximerollin.aqualog.shared.Inhabitant
 import com.maximerollin.aqualog.shared.PendingAccountDeletion
+import com.maximerollin.aqualog.shared.SyncState
+import com.maximerollin.aqualog.shared.SyncStatus
 import com.maximerollin.aqualog.shared.TaskDate
 import com.maximerollin.aqualog.shared.TaskOccurrence
 import com.maximerollin.aqualog.shared.VolumeUnit
@@ -356,6 +358,38 @@ class MoreSemanticsTest {
                 onNodeWithText("Fermer").assertIsDisplayed()
                 assertEquals(emptyList(), opened)
             }
+        }
+    }
+
+    @Test
+    fun `signed out in a build that can sign in offers to create an account`() = french {
+        runComposeUiTest {
+            var opened = 0
+            more(free, MoreActions(onCreateAccount = { opened++ }))
+            row("Créer un compte").performClick()
+            assertEquals(1, opened)
+        }
+    }
+
+    @Test
+    fun `signed out says nothing about synchronization, even with changes never sent`() = french {
+        runComposeUiTest {
+            more(free.copy(syncState = SyncState(SyncStatus.PENDING, 3)))
+            row("Local uniquement").assertExists()
+            assertEquals(0, onAllNodesWithText("○ Synchronisation en attente").fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test
+    fun `signed in shows the synchronization status`() = french {
+        runComposeUiTest {
+            more(
+                free.copy(
+                    accountSettings = AccountSettingsUiState(identity = AccountIdentity("u", "marie@example.org")),
+                    syncState = SyncState(SyncStatus.PENDING, 3),
+                ),
+            )
+            row("○ Synchronisation en attente").assertExists()
         }
     }
 

@@ -110,6 +110,7 @@ fun MoreScreen(
             onReauthenticateDeletionWithGoogle = viewModel::reauthenticateAccountDeletionWithGoogle,
             onRequestDeletionMagicLink = viewModel::requestDeletionMagicLink,
             onRetryAccountDeletion = viewModel::retryAccountDeletion,
+            onCreateAccount = (viewModel::openAccountMethods).takeIf { viewModel.canSignIn },
             onOpenFeedback = { viewModel.openFeedback() },
             rateApp = rateApp,
             onOpenTerms = externalLinks.openTerms,
@@ -160,6 +161,8 @@ internal class MoreActions(
     val onReauthenticateDeletionWithGoogle: () -> Unit = {},
     val onRequestDeletionMagicLink: () -> Unit = {},
     val onRetryAccountDeletion: () -> Unit = {},
+    /** Opens the account steps from More; null in a build that cannot sign in, which then offers nothing. */
+    val onCreateAccount: (() -> Unit)? = null,
     val onOpenFeedback: () -> Unit = {},
     val rateApp: (() -> Unit)? = null,
     /** Null when no terms page is configured: the row is then left out, there is nothing local to show in its place. */
@@ -269,13 +272,16 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                     }
                     SettingsRow(
                         account.identity?.email ?: stringResource(Res.string.account_local_only), AquagendaIcons.Cloud,
-                        value = stringResource(
-                            when (state.syncState.status) {
-                                SyncStatus.SYNCED -> Res.string.sync_status_synced
-                                SyncStatus.PENDING -> Res.string.sync_status_pending
-                                SyncStatus.FAILED -> Res.string.sync_status_failed
-                            },
-                        ),
+                        // Without an account nothing is ever sent: a pending status would promise a synchronization.
+                        value = account.identity?.let {
+                            stringResource(
+                                when (state.syncState.status) {
+                                    SyncStatus.SYNCED -> Res.string.sync_status_synced
+                                    SyncStatus.PENDING -> Res.string.sync_status_pending
+                                    SyncStatus.FAILED -> Res.string.sync_status_failed
+                                },
+                            )
+                        },
                     )
                     if (account.pendingDeletion != null) {
                         SettingsRow(
@@ -347,6 +353,13 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                             stringResource(Res.string.delete_account), AquagendaIcons.Trash,
                             onClick = { actions.onShowAccountDialog(AccountSettingsDialog.DELETE) }, enabled = !account.isWorking,
                             labelColor = MaterialTheme.colorScheme.error,
+                        )
+                    } else if (account.identity == null && actions.onCreateAccount != null) {
+                        // The home's invitation is shown once: this row is how an account is created later on.
+                        SettingsRow(
+                            stringResource(Res.string.create_account), AquagendaIcons.Cloud,
+                            supporting = stringResource(Res.string.account_local_only_description),
+                            onClick = actions.onCreateAccount, enabled = !account.isWorking,
                         )
                     } else {
                         SettingsRow(stringResource(Res.string.account_local_only_description), icon = null)

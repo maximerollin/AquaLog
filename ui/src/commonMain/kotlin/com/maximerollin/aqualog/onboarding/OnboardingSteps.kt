@@ -72,6 +72,7 @@ import com.maximerollin.aqualog.resources.aquarium_details_title
 import com.maximerollin.aqualog.resources.aquarium_name_label
 import com.maximerollin.aqualog.resources.aquarium_volume_label
 import com.maximerollin.aqualog.resources.continue_to_aquarium
+import com.maximerollin.aqualog.resources.continue_to_offer
 import com.maximerollin.aqualog.resources.continue_to_parameters
 import com.maximerollin.aqualog.resources.get_started
 import com.maximerollin.aqualog.resources.invalid_aquarium
@@ -87,7 +88,6 @@ import com.maximerollin.aqualog.resources.profile_planted_shrimp
 import com.maximerollin.aqualog.resources.profile_planted_shrimp_description
 import com.maximerollin.aqualog.resources.profile_title
 import com.maximerollin.aqualog.resources.restore_from_export
-import com.maximerollin.aqualog.resources.see_free_and_pro
 import com.maximerollin.aqualog.resources.unit_liters
 import com.maximerollin.aqualog.resources.unit_us_gallons
 import com.maximerollin.aqualog.resources.welcome_description
@@ -425,7 +425,7 @@ fun PracticeContent(
         .take(3)
     OnboardingScaffold(
         listState = listState,
-        primaryLabel = stringResource(Res.string.see_free_and_pro),
+        primaryLabel = stringResource(Res.string.continue_to_offer),
         onPrimary = actions.continueToPaywall,
         modifier = modifier,
     ) {
