@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 class ProPlanTest {
     private val annual = AnnualProOffer("annual", "14,99 €", 14, 0L)
-    private val lifetime = LifetimeProOffer("lifetime", "34,99 €")
+    private val lifetime = LifetimeProOffer("lifetime", "54,99 €")
 
     @Test
     fun `annual comes first when both exist`() {
