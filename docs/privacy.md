@@ -8,6 +8,14 @@ secure authentication tokens in Android's encrypted keystore-backed storage.
 The app's Privacy action always presents this local summary. A hosted privacy URL is intentionally
 not assumed by the repository and must be supplied explicitly through `AQUALOG_PRIVACY_URL` before publication.
 
+The hosted terms of use are supplied the same way through `AQUALOG_TERMS_URL`. When they are configured,
+More → Help shows a « Conditions d’utilisation » row, and the Offer (in onboarding and from More) links
+to both the terms and the privacy policy. A page that is not configured has no row and no link. Both
+settings must be `https://` URLs.
+
+Support is an e-mail the user writes from their own e-mail app (see [support](support.md)): the app only
+pre-fills the recipient and a subject with its name and version, and sends nothing itself.
+
 
 ## Purchase processing with RevenueCat
 

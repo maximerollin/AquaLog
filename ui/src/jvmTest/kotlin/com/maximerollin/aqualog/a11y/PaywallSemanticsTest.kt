@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -73,7 +78,16 @@ class PaywallSemanticsTest {
         try { block() } finally { Locale.setDefault(previous) }
     }
 
-    private fun ComposeUiTest.paywall(pro: ProUiState, onboarding: Boolean = true, fontScale: Float = 1f, height: Int = 800, isSaving: Boolean = false) {
+    private val linkedActions = PaywallActions(
+        onStartAnnual = {}, onStartLifetime = {}, onRestore = {}, onRetryOffer = {}, onContinue = {},
+        onOpenTerms = { calls += "terms" },
+        onOpenPrivacy = { calls += "privacy" },
+    )
+
+    private fun ComposeUiTest.paywall(
+        pro: ProUiState, onboarding: Boolean = true, fontScale: Float = 1f, height: Int = 800, isSaving: Boolean = false,
+        actions: PaywallActions = this@PaywallSemanticsTest.actions,
+    ) {
         setContent {
             AquaLogTheme(false) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -87,6 +101,58 @@ class PaywallSemanticsTest {
     }
 
     private fun text(block: suspend () -> String): String = runBlocking { block() }
+
+    @Test
+    fun `configured legal pages are linked under the offer, each a full touch target`() = french {
+        for (onboarding in listOf(true, false)) {
+            calls.clear()
+            runComposeUiTest {
+                paywall(both, onboarding = onboarding, height = 640, actions = linkedActions)
+                // The links scroll with the offer: the purchase button keeps its place in the fixed bar.
+                onNodeWithTag("choose-pro").assertIsDisplayed()
+                val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+                for ((tag, label) in listOf("paywall-terms" to "Conditions d’utilisation", "paywall-privacy" to "Confidentialité")) {
+                    onNodeWithTag("onboarding-list").performScrollToNode(hasTestTag(tag))
+                    val link = onNodeWithTag(tag).assertIsDisplayed().assert(button).assertTextContains(label)
+                    val bounds = link.fetchSemanticsNode().boundsInRoot
+                    assertTrue(bounds.height >= with(density) { 48.dp.toPx() }, "$tag is ${bounds.height} px high")
+                    link.performClick()
+                }
+                assertEquals(listOf("terms", "privacy"), calls)
+                onNodeWithTag("choose-pro").assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
+    fun `a page that is not configured has no link`() = french {
+        runComposeUiTest {
+            paywall(both)
+            onNodeWithTag("paywall-terms").assertDoesNotExist()
+            onNodeWithTag("paywall-privacy").assertDoesNotExist()
+        }
+        runComposeUiTest {
+            paywall(both, actions = PaywallActions({}, {}, {}, {}, {}, onOpenPrivacy = {}))
+            onNodeWithTag("onboarding-list").performScrollToNode(hasTestTag("paywall-privacy"))
+            onNodeWithTag("paywall-terms").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `German 150 percent keeps the legal links inside the screen`() {
+        val previous = Locale.getDefault()
+        Locale.setDefault(Locale.GERMAN)
+        try {
+            runComposeUiTest {
+                paywall(both, fontScale = 1.5f, height = 700, actions = linkedActions)
+                for (tag in listOf("paywall-terms", "paywall-privacy")) {
+                    onNodeWithTag("onboarding-list").performScrollToNode(hasTestTag(tag))
+                    val bounds = onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    assertTrue(bounds.left >= 0f && bounds.right <= with(density) { 360.dp.toPx() }, "$tag cut: $bounds")
+                }
+            }
+        } finally { Locale.setDefault(previous) }
+    }
 
     @Test
     fun `annual card is selected and recommended`() = french {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -110,6 +112,7 @@ fun MoreScreen(
             onRetryAccountDeletion = viewModel::retryAccountDeletion,
             onOpenFeedback = { viewModel.openFeedback() },
             rateApp = rateApp,
+            onOpenTerms = externalLinks.openTerms,
             onShowAccountDialog = viewModel::showAccountSettingsDialog,
             onArchive = { confirmArchive = true },
             onUnarchive = viewModel::unarchiveAquarium,
@@ -159,6 +162,8 @@ internal class MoreActions(
     val onRetryAccountDeletion: () -> Unit = {},
     val onOpenFeedback: () -> Unit = {},
     val rateApp: (() -> Unit)? = null,
+    /** Null when no terms page is configured: the row is then left out, there is nothing local to show in its place. */
+    val onOpenTerms: (() -> Unit)? = null,
     val onShowAccountDialog: (AccountSettingsDialog) -> Unit = {},
     val onArchive: () -> Unit = {},
     val loadPhoto: suspend (String) -> ImageBitmap? = { null },
@@ -321,6 +326,9 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                         stringResource(Res.string.privacy_policy), AquagendaIcons.Shield,
                         onClick = { actions.onShowAccountDialog(AccountSettingsDialog.PRIVACY) },
                     )
+                    actions.onOpenTerms?.let {
+                        SettingsRow(stringResource(Res.string.terms_of_use), AquagendaIcons.NotepadText, onClick = it)
+                    }
                     SettingsRow(
                         stringResource(Res.string.support), AquagendaIcons.CircleHelp,
                         onClick = { actions.onShowAccountDialog(AccountSettingsDialog.SUPPORT) },
@@ -518,45 +526,62 @@ private fun AccountSettingsDialog(
             },
         )
         AccountSettingsDialog.PRIVACY -> InformationDialog(
-            Res.string.privacy_policy,
-            Res.string.privacy_policy_local,
-            externalLinks.privacyUrl,
-            Res.string.open_privacy_policy,
-            externalLinks.open,
-            viewModel::dismissAccountSettingsDialog,
-        )
-        AccountSettingsDialog.SUPPORT -> InformationDialog(
-            Res.string.support,
-            Res.string.support_unconfigured,
-            externalLinks.supportUrl,
-            Res.string.open_support,
-            externalLinks.open,
-            viewModel::dismissAccountSettingsDialog,
-        )
+            title = Res.string.privacy_policy,
+            openLabel = Res.string.open_privacy_policy,
+            onOpen = externalLinks.openPrivacy,
+            onDismiss = viewModel::dismissAccountSettingsDialog,
+        ) { Text(stringResource(Res.string.privacy_policy_local)) }
+        AccountSettingsDialog.SUPPORT -> SupportDialog(externalLinks, viewModel::dismissAccountSettingsDialog)
     }
 }
 
+/**
+ * Support is an e-mail to the configured address. The address is always written out and selectable: when no e-mail app
+ * answers, it can still be read and copied. Without an address the dialog says support is unavailable and offers nothing.
+ */
+@Composable
+internal fun SupportDialog(externalLinks: ExternalLinks, onDismiss: () -> Unit) {
+    val email = externalLinks.configuredSupportEmail
+    // Only the app's name and version: nothing about the user's Aquariums leaves with the message.
+    val subject = "${stringResource(Res.string.app_name)} ${externalLinks.appVersion}".trim()
+    InformationDialog(
+        title = Res.string.support,
+        openLabel = Res.string.open_support,
+        onOpen = email?.let { { externalLinks.open(supportMailto(it, subject)) } },
+        onDismiss = onDismiss,
+    ) {
+        if (email == null) {
+            Text(stringResource(Res.string.support_unavailable))
+        } else {
+            Text(stringResource(Res.string.support_email_body))
+            SelectionContainer(Modifier.padding(top = 12.dp)) {
+                Text(email, modifier = Modifier.testTag("support-email"), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+/** A text to read, with [onOpen] as its one action when there is somewhere to go. */
 @Composable
 private fun InformationDialog(
     title: StringResource,
-    body: StringResource,
-    configuredUrl: String,
     openLabel: StringResource,
-    onOpenExternalUrl: (String) -> Unit,
+    onOpen: (() -> Unit)?,
     onDismiss: () -> Unit,
+    text: @Composable ColumnScope.() -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
-        text = { Text(stringResource(body), modifier = Modifier.verticalScroll(rememberScrollState())) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), content = text) },
         confirmButton = {
-            if (configuredUrl.startsWith("https://")) {
-                TextButton(onClick = { onOpenExternalUrl(configuredUrl) }) { Text(stringResource(openLabel)) }
+            if (onOpen != null) {
+                TextButton(onClick = onOpen) { Text(stringResource(openLabel)) }
             } else {
                 TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) }
             }
         },
-        dismissButton = if (configuredUrl.startsWith("https://")) {
+        dismissButton = if (onOpen != null) {
             { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) } }
         } else null,
     )

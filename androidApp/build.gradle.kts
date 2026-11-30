@@ -8,7 +8,7 @@ fun configuredValue(name: String) = providers.gradleProperty(name)
     .orElse(providers.environmentVariable(name))
     .getOrElse("")
 val externalFields = listOf(
-    "SUPABASE_URL", "SUPABASE_ANON_KEY", "PRIVACY_URL", "SUPPORT_URL",
+    "SUPABASE_URL", "SUPABASE_ANON_KEY", "PRIVACY_URL", "TERMS_URL", "SUPPORT_EMAIL",
     "POSTHOG_API_KEY", "POSTHOG_HOST", "FIREBASE_APPLICATION_ID", "FIREBASE_API_KEY",
     "FIREBASE_PROJECT_ID", "FEEDBACK_URL", "REVENUECAT_PUBLIC_API_KEY", "LOGSNAG_PROJECT", "LOGSNAG_REVIEW_PUBLIC_TOKEN",
 )
