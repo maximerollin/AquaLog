@@ -312,7 +312,7 @@ class RapidSessionFlowTest {
         composeRule.onNodeWithTag("aquarium-volume").performTextInput("120")
         composeRule.clickWhenShown("Continue to Parameters")
         composeRule.clickWhenShown("Try a mini Session")
-        composeRule.clickWhenShown("See Free and Pro")
+        composeRule.clickWhenShown("Continue")
         composeRule.clickWhenShown("Continue for free")
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodes(hasLabel("Measure")).fetchSemanticsNodes().isNotEmpty()

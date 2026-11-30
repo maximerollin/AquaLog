@@ -66,7 +66,7 @@ class AquariumPersistenceTest {
 
         composeRule.onNodeWithTag("practice-ph")
             .performTextInput("6.8")
-        composeRule.clickWhenShown("See Free and Pro")
+        composeRule.clickWhenShown("Continue")
         composeRule.onNodeWithText("All your tanks, their whole story.").assertIsDisplayed()
         composeRule.onNodeWithTag("onboarding-list").performScrollToNode(hasTestTag("plan-annual"))
         composeRule.onNodeWithTag("plan-annual").assertIsSelected()

@@ -49,7 +49,7 @@
     <string name="practice_title">Prueba tu primera sesión</string>
     <string name="practice_description">Introduce algunos valores de ejemplo para probar el registro rápido. Esta prueba nunca se guarda.</string>
     <string name="practice_not_saved">Solo práctica · no se creará ninguna sesión ni medición</string>
-    <string name="see_free_and_pro">Ver Gratis y Pro</string>
+    <string name="continue_to_offer">Continuar</string>
 
     <string name="paywall_description">Continúa gratis en cualquier momento. Pro solo empieza cuando lo confirmas en Google Play.</string>
     <string name="free_plan">Gratis</string>
