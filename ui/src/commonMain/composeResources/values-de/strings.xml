@@ -49,7 +49,7 @@
     <string name="practice_title">Probieren Sie Ihre erste Sitzung aus</string>
     <string name="practice_description">Geben Sie ein paar Beispielwerte ein, um die schnelle Eingabe auszuprobieren. Diese Übung wird nie gespeichert.</string>
     <string name="practice_not_saved">Nur zum Üben · es wird keine Sitzung oder Messung erstellt</string>
-    <string name="see_free_and_pro">Kostenlos und Pro ansehen</string>
+    <string name="continue_to_offer">Weiter</string>
 
     <string name="paywall_description">Sie können jederzeit kostenlos weitermachen. Pro startet erst nach Ihrer Bestätigung in Google Play.</string>
     <string name="free_plan">Kostenlos</string>
