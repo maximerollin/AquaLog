@@ -39,7 +39,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.maximerollin.aqualog"
+        applicationId = "com.maximerollin.aquagenda"
         minSdk = 24
         targetSdk = 37
         versionCode = aqualogVersionCode.get()

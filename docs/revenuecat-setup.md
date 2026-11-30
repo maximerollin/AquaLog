@@ -1,6 +1,6 @@
 # RevenueCat : configuration Aquagenda
 
-Configuration actuelle : **une app Play `com.maximerollin.aqualog`, un projet RevenueCat AquaLog et un projet Supabase**. Les pistes Play internal, alpha (test fermé) et production utilisent la même clé publique Google Play `goog_…`. Aucun projet « Beta » n’est nécessaire.
+Configuration actuelle : **une app Play `com.maximerollin.aquagenda`, un projet RevenueCat AquaLog et un projet Supabase**. Les pistes Play internal, alpha (test fermé) et production utilisent la même clé publique Google Play `goog_…`. Aucun projet « Beta » n’est nécessaire.
 
 ## Produits et default offering
 
@@ -11,7 +11,7 @@ Configuration actuelle : **une app Play `com.maximerollin.aqualog`, un projet Re
 
 Ne pas créer de package Monthly. Rattacher les deux produits au même entitlement **`aqualog_pro`** et à l’offering **`default`**, marqué current. Les prix affichés dans l’app viennent de Google Play ; configurer les prix locaux dans la console. Le code charge actuellement les produits par leurs identifiants canoniques : changer seulement l’offering ne change pas les produits disponibles dans l’app.
 
-1. Ajouter l’application **Google Play** dans RevenueCat, avec `com.maximerollin.aqualog`.
+1. Ajouter l’application **Google Play** dans RevenueCat, avec `com.maximerollin.aquagenda`.
 2. Relier Google Play avec le compte de service et les autorisations demandées par RevenueCat ; activer les notifications serveur Play selon son assistant.
 3. Régler la restauration sur **Keep with original App User ID** pour éviter de transférer un achat vers un autre compte Aquagenda. Créer/activer les produits dans Play, puis les importer dans RevenueCat. Pour l’annuel, activer le base plan annuel et son offre d’essai de 14 jours. Pour le lifetime, conserver un achat non consommable.
 4. Donner à l’app la clé publique SDK via `AQUALOG_REVENUECAT_PUBLIC_API_KEY`. Ni clé `sk_…`, ni clé Test Store `test_…` dans le build.

@@ -25,7 +25,7 @@ avd_name = adb("emu", "avd", "name").decode().splitlines()[0].strip()
 if avd_name != "Pixel_9a":
     raise RuntimeError("Reserved Pixel_9a required")
 subprocess.run([str(ROOT / "gradlew"), ":androidApp:assembleDebug", ":androidApp:assembleDebugAndroidTest"], cwd=ROOT, check=True)
-package = "com.maximerollin.aqualog"
+package = "com.maximerollin.aquagenda"
 adb("install", "-r", str(ROOT / "androidApp/build/outputs/apk/debug/androidApp-debug.apk"))
 adb("install", "-r", str(ROOT / "androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest.apk"))
 
