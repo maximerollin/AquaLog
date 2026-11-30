@@ -243,6 +243,9 @@
     <string name="timeline_all_aquariums">Alle Aquarien</string>
     <string name="timeline_all_parameters">Alle Parameter</string>
     <string name="timeline_all_actions">Alle Aktionen</string>
+    <string name="timeline_filter_aquarium">Aquarium</string>
+    <string name="timeline_filter_parameter">Parameter</string>
+    <string name="timeline_filter_maintenance">Wartung</string>
     <string name="timeline_empty_title">Kein passender Verlauf</string>
     <string name="timeline_empty_description">Erfassen Sie eine Sitzung oder passen Sie die Filter an, um hier den lokalen Verlauf anzuzeigen.</string>
     <string name="timeline_loading">Lokaler Verlauf wird geladen…</string>

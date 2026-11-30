@@ -243,6 +243,9 @@
     <string name="timeline_all_aquariums">All Aquariums</string>
     <string name="timeline_all_parameters">All Parameters</string>
     <string name="timeline_all_actions">All actions</string>
+    <string name="timeline_filter_aquarium">Aquarium</string>
+    <string name="timeline_filter_parameter">Parameter</string>
+    <string name="timeline_filter_maintenance">Maintenance</string>
     <string name="timeline_empty_title">No matching history</string>
     <string name="timeline_empty_description">Record a Session or adjust the filters to see local history here.</string>
     <string name="timeline_loading">Loading local history…</string>
