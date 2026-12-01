@@ -76,6 +76,21 @@ directement depuis le SVG, sans agrandir un petit PNG. Le script contrôle
 dimensions, mode couleur, opacité et poids maximal Google Play. Pour exporter
 ailleurs, ajouter `--output-dir /chemin/vers/les/exports`.
 
+## Image de présentation Google Play
+
+`aqualog-play-feature-graphic-fr.png` (1024 × 500, PNG 24 bits sans alpha) est l'image de
+présentation de la fiche française. Elle élargit la scène B2 en bandeau, avec le titre en
+Fraunces et le slogan en DM Sans, les polices de l'app. Source :
+[`feature-graphic-fr.svg`](../../tools/design/feature-graphic-fr.svg). Pour une autre langue,
+copier le SVG, traduire le slogan et vérifier qu'il ne touche pas le poisson. Rendu, depuis la
+racine du dépôt :
+
+```sh
+uv run --script tools/design/render_feature_graphic.py \
+  tools/design/feature-graphic-fr.svg ui/src/commonMain/composeResources/font \
+  docs/store/aqualog-play-feature-graphic-fr.png
+```
+
 ## Périmètre et références
 
 La même source SVG génère aussi l'icône installée dans l'application :
