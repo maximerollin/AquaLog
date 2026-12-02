@@ -170,6 +170,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: ${{ inputs.track == 'production' && 'google-play-production' || 'google-play-test' }}
+    permissions:
+      contents: write # push the version tag after a successful upload
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Check production intent
@@ -189,8 +191,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6
       - name: Install compile SDK
         run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.0'
+      # versionName is YY.MMDD.N in Paris time, N counting the versions already published that day
+      # (one v<versionName> tag each). versionCode stays the run number, which only grows.
+      - name: Compute version name
+        id: version
+        run: |
+          day=$(TZ=Europe/Paris date +%y.%m%d)
+          build=$(git ls-remote --tags --refs origin | awk -v prefix="refs/tags/v$day." '
+            index($2, prefix) == 1 { n = substr($2, length(prefix) + 1); if (n ~ /^[0-9]+$/ && n + 1 > top) top = n + 1 }
+            END { print top + 0 }')
+          echo "name=$day.$build" >> "$GITHUB_OUTPUT"
+          echo "Version $day.$build (versionCode $GITHUB_RUN_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
       - name: Build configured release bundle
         env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
           AQUALOG_SUPABASE_URL: ${{ secrets.AQUALOG_SUPABASE_URL }}
           AQUALOG_SUPABASE_ANON_KEY: ${{ secrets.AQUALOG_SUPABASE_ANON_KEY }}
           AQUALOG_REVENUECAT_PUBLIC_API_KEY: ${{ secrets.AQUALOG_REVENUECAT_PUBLIC_API_KEY }}
@@ -209,7 +223,7 @@ jobs:
           for name in AQUALOG_SUPABASE_URL AQUALOG_SUPABASE_ANON_KEY AQUALOG_REVENUECAT_PUBLIC_API_KEY AQUALOG_PRIVACY_URL AQUALOG_TERMS_URL AQUALOG_SUPPORT_EMAIL; do
             if [[ -z "${!name}" ]]; then echo "Missing $name"; exit 1; fi
           done
-          ./gradlew :androidApp:bundleRelease -PAQUALOG_VERSION_CODE="$GITHUB_RUN_NUMBER" -PAQUALOG_VERSION_NAME="0.1.$GITHUB_RUN_NUMBER" --console=plain
+          ./gradlew :androidApp:bundleRelease -PAQUALOG_VERSION_CODE="$GITHUB_RUN_NUMBER" -PAQUALOG_VERSION_NAME="$VERSION_NAME" --console=plain
       - name: Sign and verify bundle
         env:
           KEYSTORE: ${{ secrets.KEYSTORE }}
@@ -238,6 +252,12 @@ jobs:
           mappingFile: androidApp/build/outputs/mapping/release/mapping.txt
           tracks: ${{ inputs.track }}
           status: ${{ inputs.track == 'production' && 'draft' || 'completed' }}
+      - name: Tag the published version
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          git tag "v$VERSION_NAME" "$GITHUB_SHA"
+          git push origin "refs/tags/v$VERSION_NAME"
       - name: Remove temporary signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/aqualog-upload.jks"
