@@ -44,6 +44,8 @@ data class SupabaseConfiguration(
     val projectUrl: String,
     val anonymousKey: String,
     val redirectUrl: String = "aqualog://auth/callback",
+    /** The Web OAuth client Supabase knows; blank keeps Google sign-in in the browser. */
+    val googleWebClientId: String = "",
 ) {
     val isConfigured: Boolean
         get() = (projectUrl.startsWith("https://") || projectUrl.startsWith("http://10.0.2.2")) &&
@@ -54,6 +56,7 @@ data class SupabaseConfiguration(
             projectUrl = BuildConfig.SUPABASE_URL.trimEnd('/'),
             anonymousKey = BuildConfig.SUPABASE_ANON_KEY,
             redirectUrl = BuildConfig.AUTH_REDIRECT_URL,
+            googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
         )
     }
 }
@@ -184,9 +187,19 @@ class SupabaseAuthGateway(
     private val openBrowser: (Uri) -> Unit = { uri ->
         context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     },
+    /** The system Google sheet; null, or unavailable on this phone, falls back to the browser page. */
+    private val googleIdTokens: GoogleIdTokenProvider? = null,
 ) : AuthGateway {
     override suspend fun signInWithGoogle(): AuthenticationResult {
         if (!configuration.isConfigured) return AuthenticationResult.Failed(CONFIGURATION_ERROR)
+        if (googleIdTokens != null) {
+            val nonce = randomUrlSafeValue(32)
+            when (val result = googleIdTokens.idToken(sha256Hex(nonce))) {
+                is GoogleIdTokenResult.Token -> return signInWithIdToken(result.idToken, nonce)
+                GoogleIdTokenResult.Cancelled -> return AuthenticationResult.Cancelled
+                is GoogleIdTokenResult.Unavailable -> Unit
+            }
+        }
         val attempt = createAttempt()
         val uri = Uri.parse("${configuration.projectUrl}/auth/v1/authorize").buildUpon()
             .appendQueryParameter("provider", "google")
@@ -324,35 +337,48 @@ class SupabaseAuthGateway(
     private fun urlSafeBase64(value: ByteArray): String =
         Base64.encodeToString(value, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 
+    private fun sha256Hex(value: String): String =
+        MessageDigest.getInstance("SHA-256").digest(value.toByteArray(StandardCharsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
     private suspend fun exchangeAuthorizationCode(
         callback: AuthenticationCallbackResult.AuthorizationCode,
-    ): AuthenticationResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val tokenResponse = JSONObject(
-                request(
-                    url = "${configuration.projectUrl}/auth/v1/token?grant_type=pkce",
-                    method = "POST",
-                    body = JSONObject()
-                        .put("auth_code", callback.code)
-                        .put("code_verifier", callback.codeVerifier)
-                        .toString(),
-                ),
-            )
-            val accessToken = tokenResponse.getString("access_token")
-            val refreshToken = tokenResponse.getString("refresh_token")
-            val user = JSONObject(
-                request("${configuration.projectUrl}/auth/v1/user", bearerToken = accessToken),
-            )
-            AuthenticationResult.Authenticated(
-                AuthenticatedAccount(
-                    user.getString("id"),
-                    accessToken,
-                    refreshToken,
-                    user.optString("email").takeIf(String::isNotBlank),
-                ),
-            )
-        }.getOrElse { AuthenticationResult.Failed(it.message ?: "Authentication validation failed") }
-    }
+    ): AuthenticationResult = exchangeForSession(
+        "pkce",
+        JSONObject().put("auth_code", callback.code).put("code_verifier", callback.codeVerifier),
+    )
+
+    /** Supabase checks the token's signature, audience and the raw [nonce] against the hash Google signed. */
+    private suspend fun signInWithIdToken(idToken: String, nonce: String): AuthenticationResult = exchangeForSession(
+        "id_token",
+        JSONObject().put("provider", "google").put("id_token", idToken).put("nonce", nonce),
+    )
+
+    private suspend fun exchangeForSession(grantType: String, body: JSONObject): AuthenticationResult =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val tokenResponse = JSONObject(
+                    request(
+                        url = "${configuration.projectUrl}/auth/v1/token?grant_type=$grantType",
+                        method = "POST",
+                        body = body.toString(),
+                    ),
+                )
+                val accessToken = tokenResponse.getString("access_token")
+                val refreshToken = tokenResponse.getString("refresh_token")
+                val user = JSONObject(
+                    request("${configuration.projectUrl}/auth/v1/user", bearerToken = accessToken),
+                )
+                AuthenticationResult.Authenticated(
+                    AuthenticatedAccount(
+                        user.getString("id"),
+                        accessToken,
+                        refreshToken,
+                        user.optString("email").takeIf(String::isNotBlank),
+                    ),
+                )
+            }.getOrElse { AuthenticationResult.Failed(it.message ?: "Authentication validation failed") }
+        }
 
     private fun request(
         url: String,

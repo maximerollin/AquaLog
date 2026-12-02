@@ -49,11 +49,22 @@ Configuration publique de l’app transmise comme secrets GitHub :
 - `AQUALOG_FIREBASE_APPLICATION_ID`, `AQUALOG_FIREBASE_API_KEY`, `AQUALOG_FIREBASE_PROJECT_ID` ;
 - `AQUALOG_PRIVACY_URL`, `AQUALOG_TERMS_URL` (pages hébergées, en `https://`) ;
 - `AQUALOG_SUPPORT_EMAIL` (adresse e-mail d’assistance seule, sans `mailto:` ; remplace l’ancien `AQUALOG_SUPPORT_URL`, à supprimer des environments) ;
-- `AQUALOG_LOGSNAG_PROJECT`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` (Public, limité à reviews).
+- `AQUALOG_LOGSNAG_PROJECT`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` (Public, limité à reviews) ;
+- `AQUALOG_GOOGLE_WEB_CLIENT_ID` (facultatif : identifiant du client OAuth **Web** déjà renseigné dans le fournisseur Google de Supabase, `….apps.googleusercontent.com`, jamais son secret). Voir [Connexion Google native](#connexion-google-native).
 
 Les groupes Supabase/PostHog/Firebase/LogSnag doivent être complets ou entièrement absents ; la publication exige Supabase, RevenueCat, les URLs de confidentialité et de conditions d’utilisation, et l’adresse d’assistance. Le workflow choisit `AQUALOG_DISTRIBUTION_TRACK`, `versionCode=GITHUB_RUN_NUMBER`, `versionName=0.1.<run>`. Maintenir un versionCode supérieur à toute version déjà téléversée et conserver la même clé d’upload. Un premier téléversement manuel et les formalités Play Console peuvent être nécessaires avant l’accès API. Les secrets serveur RevenueCat/LogSnag et service_role restent exclusivement dans Supabase : voir [configuration des achats](revenuecat-setup.md).
 
 Le debug porte le même package, mais sa signature diffère normalement de Play : il ne peut pas cohabiter avec l’app du store. Préserver les données via export avant un changement d’installation nécessitant une désinstallation ; aucune suppression automatique n’est prévue. Les anciens packages `.dev`/`.beta` ne sont pas migrés automatiquement.
+
+## Connexion Google native
+
+Avec `AQUALOG_GOOGLE_WEB_CLIENT_ID`, « Continuer avec Google » ouvre le panneau système de Credential Manager, qui affiche le nom de l'app et les comptes du téléphone, au lieu de la page web Google qui affiche le domaine du projet Supabase. Google remet un jeton d'identité ; l'app l'échange contre une session Supabase (`grant_type=id_token`, avec un nonce dont Google a signé le hachage SHA-256). Supabase reste l'autorité : même utilisateur, mêmes jetons, mêmes règles RLS. Sans la variable, ou si le panneau ne peut pas s'afficher (pas de services Google Play, signature non enregistrée…), l'app reprend la page web ; une annulation dans le panneau reste une annulation.
+
+Configuration Google Cloud (projet « Aquagenda », Identifiants) :
+
+1. Créer un client OAuth de type **Android** : package `com.maximerollin.aquagenda`, empreinte SHA-1 du **certificat de signature d'application** (Play Console → Intégrité de l'application → Signature d'application). Ce client n'a ni secret ni réglage côté app : Google l'utilise seulement pour reconnaître la signature.
+2. Pour les builds téléversées par la clé d'upload avant re-signature (rare) ou pour tester une build debug locale, créer un client Android par empreinte supplémentaire (`keytool -list -v -keystore <clé>`).
+3. Rien à changer dans Supabase : le jeton est émis pour le client Web, déjà déclaré dans le fournisseur Google.
 
 ## Liste de contrôle de publication
 

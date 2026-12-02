@@ -145,7 +145,7 @@ open class AquaLogApplication : Application() {
             val localData = aquariumRepository as RoomAquariumRepository
             val configuration = SupabaseConfiguration.fromBuildConfig()
             return AccountActivationCoordinator(
-                authGateway = SupabaseAuthGateway(this, configuration, secureTokenStorage),
+                authGateway = signInGateway(configuration),
                 cloudRepository = SupabaseInitialMigrationRepository(configuration),
                 localData = localData,
                 tokenStorage = secureTokenStorage,
@@ -160,7 +160,7 @@ open class AquaLogApplication : Application() {
             deletionGateway = SupabaseAccountDeletionGateway(configuration),
             operationGate = accountOperationGate,
             deletionCredentialStorage = secureTokenStorage,
-            reauthenticationGateway = SupabaseAuthGateway(this, configuration, secureTokenStorage),
+            reauthenticationGateway = signInGateway(configuration),
             generateOperationKey = { UUID.randomUUID().toString() },
             onAccountDeleted = { feedbackInstallIds.clear() },
         )
@@ -201,4 +201,14 @@ open class AquaLogApplication : Application() {
 
     open fun reviewCoordinator(): ReviewCoordinator =
         androidReviewCoordinator(this, { reviewActivity?.get() }, telemetry = productTelemetry)
+
+    /** Google sign-in opens the system sheet over the same live MainActivity, and the browser when it cannot. */
+    private fun signInGateway(configuration: SupabaseConfiguration) = SupabaseAuthGateway(
+        this,
+        configuration,
+        secureTokenStorage,
+        googleIdTokens = configuration.googleWebClientId.takeIf(String::isNotBlank)?.let { webClientId ->
+            CredentialManagerGoogleIdTokenProvider(webClientId) { reviewActivity?.get() }
+        },
+    )
 }

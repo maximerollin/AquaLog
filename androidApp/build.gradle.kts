@@ -11,6 +11,7 @@ val externalFields = listOf(
     "SUPABASE_URL", "SUPABASE_ANON_KEY", "PRIVACY_URL", "TERMS_URL", "SUPPORT_EMAIL",
     "POSTHOG_API_KEY", "POSTHOG_HOST", "FIREBASE_APPLICATION_ID", "FIREBASE_API_KEY",
     "FIREBASE_PROJECT_ID", "FEEDBACK_URL", "REVENUECAT_PUBLIC_API_KEY", "LOGSNAG_PROJECT", "LOGSNAG_REVIEW_PUBLIC_TOKEN",
+    "GOOGLE_WEB_CLIENT_ID",
 )
 require(externalFields.none { field -> listOf("DEV", "BETA", "PROD").any { configuredValue("AQUALOG_${it}_$field").isNotBlank() } }) {
     "Use the shared AQUALOG_ configuration; separate DEV/BETA/PROD projects are retired"
@@ -28,7 +29,11 @@ val revenueCatKey = configuredValue("AQUALOG_REVENUECAT_PUBLIC_API_KEY")
 require(revenueCatKey.isBlank() || revenueCatKey.startsWith("goog_")) {
     "RevenueCat requires a public Google Play SDK key (goog_), never a secret or Test Store key"
 }
-val distributionTrack = configuredValue("AQUALOG_DISTRIBUTION_TRACK").ifBlank { "local" }
+val googleWebClientId = configuredValue("AQUALOG_GOOGLE_WEB_CLIENT_ID")
+require(googleWebClientId.isBlank() || googleWebClientId.endsWith(".apps.googleusercontent.com")) {
+    "AQUALOG_GOOGLE_WEB_CLIENT_ID must be the Web OAuth client ID given to Supabase (….apps.googleusercontent.com)"
+}
+val distributionTrack =configuredValue("AQUALOG_DISTRIBUTION_TRACK").ifBlank { "local" }
 require(distributionTrack in setOf("local", "internal", "alpha", "production")) { "Invalid distribution track" }
 val aqualogVersionCode = providers.gradleProperty("AQUALOG_VERSION_CODE").map(String::toInt).orElse(1)
 val aqualogVersionName = providers.gradleProperty("AQUALOG_VERSION_NAME").orElse("0.1.0")
@@ -118,6 +123,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.revenuecat.purchases)
     implementation(libs.google.play.review)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.google.identity.googleid)
     implementation(libs.posthog.android)
     implementation(libs.firebase.crashlytics)
     implementation(libs.androidx.work.runtime)

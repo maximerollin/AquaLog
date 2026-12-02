@@ -36,6 +36,10 @@ class EnvironmentConfigurationTest(unittest.TestCase):
         self.rejected("FIREBASE configuration is incomplete", AQUALOG_FIREBASE_PROJECT_ID="synthetic")
         self.rejected("LOGSNAG_REVIEW configuration is incomplete", AQUALOG_LOGSNAG_PROJECT="aqualog")
 
+    def test_google_client_must_be_an_oauth_client_id(self):
+        self.rejected("AQUALOG_GOOGLE_WEB_CLIENT_ID must be the Web OAuth client ID",
+                      AQUALOG_GOOGLE_WEB_CLIENT_ID="GOCSPX-synthetic")
+
     def test_unknown_track_is_rejected(self):
         self.rejected("Invalid distribution track", AQUALOG_DISTRIBUTION_TRACK="unknown")
 
