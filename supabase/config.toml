@@ -61,7 +61,8 @@ inspector_port = 55327
 
 [functions.migrate-initial-copy]
 enabled = true
-verify_jwt = true
+# Off: the gateway check rejects the project's ES256 session tokens; the function verifies the token itself.
+verify_jwt = false
 entrypoint = "./functions/migrate-initial-copy/index.ts"
 
 [functions.delete-account]
@@ -71,7 +72,8 @@ entrypoint = "./functions/delete-account/index.ts"
 
 [functions.verify-pro-purchase]
 enabled = true
-verify_jwt = true
+# Off: the gateway check rejects the project's ES256 session tokens; the function verifies the token itself.
+verify_jwt = false
 entrypoint = "./functions/verify-pro-purchase/index.ts"
 
 [functions.submit-feedback]
