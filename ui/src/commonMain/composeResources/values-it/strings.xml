@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Aquagenda</string>
+    <string name="app_version_build">Versione %1$s (build %2$s)</string>
 
     <string name="welcome_title">Una sessione. Tutta la tua routine.</string>
     <string name="welcome_description">Registra insieme diverse misurazioni dell’acqua, azioni di manutenzione e un’osservazione, senza creare un account.</string>

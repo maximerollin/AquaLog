@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
                         termsUrl = BuildConfig.TERMS_URL,
                         supportEmail = BuildConfig.SUPPORT_EMAIL,
                         appVersion = BuildConfig.VERSION_NAME,
+                        appBuild = BuildConfig.VERSION_CODE.toString(),
                         open = ::openExternalLink,
                     ),
                     rateApp = ::openStoreListing,

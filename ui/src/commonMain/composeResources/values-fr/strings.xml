@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Aquagenda</string>
+    <string name="app_version_build">Version %1$s (build %2$s)</string>
 
     <string name="welcome_title">Une session. Toute votre routine.</string>
     <string name="welcome_description">Enregistrez ensemble plusieurs mesures, actions d’entretien et une observation, sans créer de compte.</string>

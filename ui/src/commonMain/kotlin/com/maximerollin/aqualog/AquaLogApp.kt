@@ -20,6 +20,8 @@ class ExternalLinks(
     val supportEmail: String = "",
     /** The app's version, said in the subject of a support e-mail. */
     val appVersion: String = "",
+    /** The build number, shown with [appVersion] at the foot of More. */
+    val appBuild: String = "",
     val open: (String) -> Unit = {},
 ) {
     /** Opens the privacy policy, or null when no page is configured. */

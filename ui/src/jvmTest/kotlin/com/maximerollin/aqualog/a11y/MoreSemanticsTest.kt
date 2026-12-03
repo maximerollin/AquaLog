@@ -362,6 +362,14 @@ class MoreSemanticsTest {
     }
 
     @Test
+    fun `the foot of the page says the version and the build`() = french {
+        runComposeUiTest {
+            more(free, MoreActions(appVersion = "1.0.3", appBuild = "42"))
+            row("Version 1.0.3 (build 42)").assertExists()
+        }
+    }
+
+    @Test
     fun `signed out in a build that can sign in offers to create an account`() = french {
         runComposeUiTest {
             var opened = 0

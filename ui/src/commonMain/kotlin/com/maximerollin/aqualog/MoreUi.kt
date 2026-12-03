@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -114,6 +115,8 @@ fun MoreScreen(
             onOpenFeedback = { viewModel.openFeedback() },
             rateApp = rateApp,
             onOpenTerms = externalLinks.openTerms,
+            appVersion = externalLinks.appVersion,
+            appBuild = externalLinks.appBuild,
             onShowAccountDialog = viewModel::showAccountSettingsDialog,
             onArchive = { confirmArchive = true },
             onUnarchive = viewModel::unarchiveAquarium,
@@ -167,6 +170,9 @@ internal class MoreActions(
     val rateApp: (() -> Unit)? = null,
     /** Null when no terms page is configured: the row is then left out, there is nothing local to show in its place. */
     val onOpenTerms: (() -> Unit)? = null,
+    /** The app's version and build, said at the foot of the page; the line is left out while either is unknown. */
+    val appVersion: String = "",
+    val appBuild: String = "",
     val onShowAccountDialog: (AccountSettingsDialog) -> Unit = {},
     val onArchive: () -> Unit = {},
     val loadPhoto: suspend (String) -> ImageBitmap? = { null },
@@ -384,6 +390,15 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (portable.isWorking || account.isWorking) CircularProgressIndicator()
                         account.localizedSafeDetail()?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        if (actions.appVersion.isNotBlank() && actions.appBuild.isNotBlank()) {
+                            Text(
+                                stringResource(Res.string.app_version_build, actions.appVersion, actions.appBuild),
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                         Spacer(Modifier.height(16.dp))
                     }
                 }
