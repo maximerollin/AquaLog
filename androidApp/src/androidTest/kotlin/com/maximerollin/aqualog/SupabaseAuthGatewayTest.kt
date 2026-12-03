@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -77,6 +78,33 @@ class SupabaseAuthGatewayTest {
             assertNotNull(uri.getQueryParameter("code_challenge"))
             assertEquals("s256", uri.getQueryParameter("code_challenge_method"))
         }
+    }
+
+    @Test
+    fun googleSheet_cancelledStaysCancelled_unavailableFallsBackToTheBrowser() = runTest {
+        val launchedUris = mutableListOf<Uri>()
+        val nonces = mutableListOf<String>()
+        var sheet: GoogleIdTokenResult = GoogleIdTokenResult.Cancelled
+        val attempts = InMemoryAuthenticationAttemptStorage()
+        val gateway = SupabaseAuthGateway(
+            context = InstrumentationRegistry.getInstrumentation().targetContext,
+            configuration = SupabaseConfiguration("https://example.supabase.co", "public-anon-key"),
+            attemptStorage = attempts,
+            openBrowser = { launchedUris += it },
+            googleIdTokens = { hashedNonce -> nonces += hashedNonce; sheet },
+        )
+
+        assertEquals(AuthenticationResult.Cancelled, gateway.signInWithGoogle())
+        assertEquals(emptyList<Uri>(), launchedUris)
+        assertNull(attempts.readAttempt())
+
+        sheet = GoogleIdTokenResult.Unavailable("No Google account")
+        assertEquals(AuthenticationResult.AwaitingCallback, gateway.signInWithGoogle())
+        assertEquals("google", launchedUris.single().getQueryParameter("provider"))
+        assertNotNull(attempts.readAttempt())
+
+        assertEquals(2, nonces.toSet().size)
+        nonces.forEach { assertTrue(it, it.matches(Regex("[0-9a-f]{64}"))) }
     }
 
     private fun callback(attempt: PendingAuthenticationAttempt, result: String) =

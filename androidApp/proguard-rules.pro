@@ -33,3 +33,12 @@
 -keepclassmembers class * implements androidx.glance.appwidget.action.ActionCallback {
     <init>();
 }
+
+# --- Credential Manager --------------------------------------------------------
+# CredentialManager finds its Play services provider by reflection; R8 would
+# otherwise drop it and the Google sheet would silently fall back to the browser.
+# https://developer.android.com/identity/sign-in/credential-manager#proguard
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** {
+  *;
+}
