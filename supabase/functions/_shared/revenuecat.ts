@@ -72,10 +72,10 @@ export function revenueCatServer() {
     async authenticatedAccountId(request: Request): Promise<string | null> {
       const authorization = request.headers.get("authorization");
       if (!authorization?.startsWith("Bearer ")) return null;
-      const client = createClient(url, anonKey, {
-        global: { headers: { authorization } }, auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { data, error } = await client.auth.getUser();
+      const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      // Pass the token itself: a lowercase `authorization` global header is sent alongside the client's own
+      // `Authorization: Bearer <anon key>`, and Auth then rejects every user.
+      const { data, error } = await client.auth.getUser(authorization.slice("Bearer ".length));
       return error ? null : data.user?.id ?? null;
     },
     async accountIds(appUserIds: string[]): Promise<string[]> {
