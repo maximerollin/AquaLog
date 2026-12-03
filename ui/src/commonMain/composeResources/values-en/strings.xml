@@ -212,9 +212,7 @@
     <string name="account_deletion_resume_failed">Account deletion could not be resumed. Your local data was not changed.</string>
     <string name="authentication_link_processing_failed">The authentication link could not be processed safely. Try again.</string>
     <string name="sign_out">Sign out</string>
-    <string name="sign_out_copy_choice">Choose what happens to the copy on this device. If you keep it, it is detached from your account and pending uploads are dropped. If you remove it, the Aquarium data on this device is deleted.</string>
-    <string name="keep_local_copy">Keep local copy</string>
-    <string name="remove_local_copy">Remove local copy</string>
+    <string name="sign_out_description">Your Aquariums stay in your account. They are removed from this device and come back when you sign in again. Changes not yet synced are lost.</string>
     <string name="delete_account">Delete account</string>
     <string name="delete_account_confirmation_title">Permanently delete your account?</string>
     <string name="delete_account_confirmation_description">Export first if you need a copy. This removes cloud files, RevenueCat customer data, cloud Aquarium data, account access, and then local Aquarium data. A failed step can be retried. Deleting your account does not cancel a Google Play subscription; manage it in Google Play.</string>

@@ -212,9 +212,7 @@
     <string name="account_deletion_resume_failed">Die Kontolöschung konnte nicht fortgesetzt werden. Ihre lokalen Daten wurden nicht geändert.</string>
     <string name="authentication_link_processing_failed">Der Authentifizierungslink konnte nicht sicher verarbeitet werden. Versuchen Sie es erneut.</string>
     <string name="sign_out">Abmelden</string>
-    <string name="sign_out_copy_choice">Wählen Sie, was mit der Kopie auf diesem Gerät geschieht. Wenn Sie sie behalten, wird sie von Ihrem Konto getrennt und ausstehende Uploads werden verworfen. Wenn Sie sie entfernen, werden die Aquarium-Daten auf diesem Gerät gelöscht.</string>
-    <string name="keep_local_copy">Lokale Kopie behalten</string>
-    <string name="remove_local_copy">Lokale Kopie entfernen</string>
+    <string name="sign_out_description">Ihre Aquarien bleiben in Ihrem Konto. Sie werden von diesem Gerät entfernt und kehren zurück, sobald Sie sich wieder anmelden. Noch nicht synchronisierte Änderungen gehen verloren.</string>
     <string name="delete_account">Konto löschen</string>
     <string name="delete_account_confirmation_title">Ihr Konto dauerhaft löschen?</string>
     <string name="delete_account_confirmation_description">Exportieren Sie Ihre Daten, wenn Sie eine Kopie benötigen. Cloud-Dateien, RevenueCat-Kundendaten, Aquariendaten in der Cloud, das Konto und anschließend lokale Daten werden gelöscht. Fehlgeschlagene Schritte können wiederholt werden. Das Löschen des Kontos kündigt kein Google-Play-Abonnement; verwalten Sie es in Google Play.</string>
