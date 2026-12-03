@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -105,6 +106,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android 15+ draws behind the system bars on its own; before that the bars keep the theme's grey unless asked.
+        enableEdgeToEdge()
         askForNotificationsAfterFirstSession()
         (application as AquaLogApplication).attachReviewActivity(this)
         proPurchaseCoordinator
