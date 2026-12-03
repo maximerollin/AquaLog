@@ -212,9 +212,7 @@
     <string name="account_deletion_resume_failed">Non è stato possibile riprendere l’eliminazione dell’account. I dati locali non sono stati modificati.</string>
     <string name="authentication_link_processing_failed">Non è stato possibile elaborare in sicurezza il link di autenticazione. Riprova.</string>
     <string name="sign_out">Esci</string>
-    <string name="sign_out_copy_choice">Scegli cosa succede alla copia su questo dispositivo. Se la mantieni, viene scollegata dal tuo account e i caricamenti in sospeso vengono annullati. Se la rimuovi, i dati dell’acquario su questo dispositivo vengono cancellati.</string>
-    <string name="keep_local_copy">Conserva la copia locale</string>
-    <string name="remove_local_copy">Rimuovi la copia locale</string>
+    <string name="sign_out_description">I tuoi acquari restano nel tuo account. Vengono rimossi da questo dispositivo e tornano quando accedi di nuovo. Le modifiche non ancora sincronizzate vanno perse.</string>
     <string name="delete_account">Elimina account</string>
     <string name="delete_account_confirmation_title">Eliminare definitivamente il tuo account?</string>
     <string name="delete_account_confirmation_description">Esporta i dati se desideri una copia. Questa azione elimina file cloud, dati cliente RevenueCat, dati degli acquari nel cloud, account e infine dati locali. I passaggi non riusciti possono essere ripetuti. Eliminare l’account non annulla un abbonamento Google Play; gestiscilo in Google Play.</string>

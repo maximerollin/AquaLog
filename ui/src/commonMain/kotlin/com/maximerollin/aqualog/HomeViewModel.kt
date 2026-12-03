@@ -1351,6 +1351,24 @@ class HomeViewModel(
         loadProOffer()
     }
 
+    /** System Back in the onboarding: the step before, its answers kept. The paywall goes back to the practice. */
+    fun backInOnboarding() {
+        mutableUiState.update { state ->
+            if (state.setup != null || state.isSaving) return@update state
+            when (state.step) {
+                OnboardingStep.WELCOME -> state
+                OnboardingStep.PROFILE -> state.copy(step = OnboardingStep.WELCOME)
+                OnboardingStep.AQUARIUM -> state.copy(step = OnboardingStep.PROFILE, showAquariumValidationError = false)
+                OnboardingStep.PARAMETERS -> state.copy(step = OnboardingStep.AQUARIUM, showParameterValidationError = false)
+                OnboardingStep.PRACTICE -> state.copy(step = OnboardingStep.PARAMETERS)
+                OnboardingStep.PAYWALL -> state.copy(
+                    step = OnboardingStep.PRACTICE,
+                    pro = state.pro.copy(showPaywall = false, openedFromOnboarding = false),
+                )
+            }
+        }
+    }
+
     fun openProPaywall() = showProPaywall(PaywallSource.SETTINGS)
 
     private fun showProPaywall(source: PaywallSource) {

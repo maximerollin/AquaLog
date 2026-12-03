@@ -212,9 +212,7 @@
     <string name="account_deletion_resume_failed">La suppression du compte n’a pas pu reprendre. Vos données locales n’ont pas été modifiées.</string>
     <string name="authentication_link_processing_failed">Le lien d’authentification n’a pas pu être traité en toute sécurité. Réessayez.</string>
     <string name="sign_out">Se déconnecter</string>
-    <string name="sign_out_copy_choice">Choisissez ce que devient la copie sur cet appareil. Si vous la conservez, elle est détachée de votre compte et les envois en attente sont abandonnés. Si vous la supprimez, les données d’aquarium de cet appareil sont effacées.</string>
-    <string name="keep_local_copy">Conserver la copie locale</string>
-    <string name="remove_local_copy">Supprimer la copie locale</string>
+    <string name="sign_out_description">Vos aquariums restent dans votre compte. Ils sont retirés de cet appareil et reviennent dès que vous vous reconnectez. Les modifications pas encore synchronisées sont perdues.</string>
     <string name="delete_account">Supprimer le compte</string>
     <string name="delete_account_confirmation_title">Supprimer définitivement votre compte ?</string>
     <string name="delete_account_confirmation_description">Exportez vos données si vous souhaitez une copie. Cette action supprime les fichiers cloud, les données client RevenueCat, les données des aquariums dans le cloud, le compte puis les données locales. Une étape échouée peut être réessayée. Supprimer le compte ne résilie pas un abonnement Google Play ; gérez-le dans Google Play.</string>

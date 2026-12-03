@@ -512,19 +512,16 @@ private fun AccountSettingsDialog(
         AccountSettingsDialog.LOGOUT -> AlertDialog(
             onDismissRequest = viewModel::dismissAccountSettingsDialog,
             title = { Text(stringResource(Res.string.sign_out)) },
-            text = { Text(stringResource(Res.string.sign_out_copy_choice)) },
+            text = { Text(stringResource(Res.string.sign_out_description)) },
+            // The Aquariums belong to the account: signing out clears them from this device and goes back to the welcome
+            // screen, where signing in again brings them back.
             confirmButton = {
-                TextButton(onClick = { viewModel.logout(LocalCopyDecision.KEEP) }) {
-                    Text(stringResource(Res.string.keep_local_copy))
+                TextButton(onClick = { viewModel.logout(LocalCopyDecision.REMOVE) }) {
+                    Text(stringResource(Res.string.sign_out))
                 }
             },
             dismissButton = {
-                Row {
-                    TextButton(onClick = { viewModel.logout(LocalCopyDecision.REMOVE) }) {
-                        Text(stringResource(Res.string.remove_local_copy))
-                    }
-                    TextButton(onClick = viewModel::dismissAccountSettingsDialog) { Text(stringResource(Res.string.cancel)) }
-                }
+                TextButton(onClick = viewModel::dismissAccountSettingsDialog) { Text(stringResource(Res.string.cancel)) }
             },
         )
         AccountSettingsDialog.DELETE -> AlertDialog(

@@ -212,9 +212,7 @@
     <string name="account_deletion_resume_failed">No se pudo reanudar la eliminación de la cuenta. Los datos locales no se modificaron.</string>
     <string name="authentication_link_processing_failed">No se pudo procesar de forma segura el enlace de autenticación. Inténtalo de nuevo.</string>
     <string name="sign_out">Cerrar sesión</string>
-    <string name="sign_out_copy_choice">Elige qué pasa con la copia de este dispositivo. Si la conservas, se desvincula de tu cuenta y los envíos pendientes se descartan. Si la eliminas, se borran los datos de acuario de este dispositivo.</string>
-    <string name="keep_local_copy">Conservar copia local</string>
-    <string name="remove_local_copy">Eliminar copia local</string>
+    <string name="sign_out_description">Tus acuarios se quedan en tu cuenta. Se quitan de este dispositivo y vuelven cuando inicias sesión de nuevo. Los cambios aún no sincronizados se pierden.</string>
     <string name="delete_account">Eliminar cuenta</string>
     <string name="delete_account_confirmation_title">¿Eliminar permanentemente tu cuenta?</string>
     <string name="delete_account_confirmation_description">Exporta los datos si necesitas una copia. Esta acción elimina archivos en la nube, datos de cliente de RevenueCat, datos de los acuarios en la nube, la cuenta y después los datos locales. Los pasos fallidos se pueden reintentar. Eliminar la cuenta no cancela una suscripción de Google Play; gestiónala en Google Play.</string>

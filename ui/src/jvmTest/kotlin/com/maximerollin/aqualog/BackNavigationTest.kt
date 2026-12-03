@@ -100,9 +100,9 @@ class BackNavigationTest {
     }
 
     @Test
-    fun `no onboarding step has a back control`() {
-        OnboardingStep.entries.forEach { step ->
-            assertNull(backStep(onboarding.copy(step = step)), "$step")
+    fun `every later onboarding step goes back to the one before`() {
+        OnboardingStep.entries.filter { it != OnboardingStep.WELCOME }.forEach { step ->
+            assertEquals(BackStep.PreviousOnboardingStep, backStep(onboarding.copy(step = step)), "$step")
         }
     }
 

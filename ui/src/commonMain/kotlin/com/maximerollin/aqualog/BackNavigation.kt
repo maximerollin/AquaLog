@@ -16,11 +16,12 @@ internal enum class BackStep {
     CloseSessionDetails,
     ClosePaywall,
     ToTank,
+    PreviousOnboardingStep,
 }
 
 /**
  * The step for the screen [AquaLogContent] draws for [state], in its `when` order; null leaves Back to the
- * system (a screen without a close or back control, Bac, the onboarding). Sheets and dialogs handle Back themselves.
+ * system (a screen without a close or back control, Bac, the onboarding's first screen). Sheets and dialogs handle Back themselves.
  */
 internal fun backStep(state: HomeUiState): BackStep? = when {
     state.isLoading || state.isRestoringAccount -> null
@@ -44,8 +45,9 @@ internal fun backStep(state: HomeUiState): BackStep? = when {
     state.sessionDetail != null && state.setup != null -> BackStep.CloseSessionDetails
     state.setup != null && state.pro.showPaywall -> BackStep.ClosePaywall
     state.setup != null -> if (state.destination == MainDestination.TANK) null else BackStep.ToTank
-    // The onboarding steps have no back control, and its paywall only continues.
-    else -> null
+    // The first onboarding screen leaves the app; every later step goes back to the one before it.
+    state.step == OnboardingStep.WELCOME -> null
+    else -> BackStep.PreviousOnboardingStep
 }
 
 internal fun HomeViewModel.perform(step: BackStep) = when (step) {
@@ -60,6 +62,7 @@ internal fun HomeViewModel.perform(step: BackStep) = when (step) {
     BackStep.CloseSessionDetails -> closeSessionDetails()
     BackStep.ClosePaywall -> closeProPaywall()
     BackStep.ToTank -> selectDestination(MainDestination.TANK)
+    BackStep.PreviousOnboardingStep -> backInOnboarding()
 }
 
 /** Takes system Back while the screen shown has a close or back control; otherwise the system handles it. */

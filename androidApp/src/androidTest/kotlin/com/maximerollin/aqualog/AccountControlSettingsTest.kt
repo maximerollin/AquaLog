@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -42,7 +43,7 @@ class AccountControlSettingsTest {
     }
 
     @Test
-    fun settings_exports_before_explicit_keep_or_remove_sign_out_choice() {
+    fun signing_out_clears_the_device_and_goes_back_to_the_welcome_screen() {
         prepare()
         application.grantPro(ProEntitlement(LIFETIME_PRO_PRODUCT_ID, null))
         val scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -55,14 +56,12 @@ class AccountControlSettingsTest {
             composeRule.onNodeWithText("Export data").assertIsDisplayed()
             composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Sign out"))
             composeRule.onNodeWithText("Sign out").performScrollTo().performClick()
-            composeRule.onNodeWithText("Keep local copy").assertIsDisplayed()
-            composeRule.onNodeWithText("Remove local copy").assertIsDisplayed()
-            composeRule.onNodeWithText("Keep local copy").performClick()
+            // The dialog's confirm button carries the same label as the row that opened it: the last one is the dialog's.
+            composeRule.onAllNodesWithText("Sign out").onLast().performClick()
             composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithText("Local-only").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("I already have an account").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Local-only"))
-            composeRule.onNodeWithText("Local-only").assertIsDisplayed()
+            composeRule.onNodeWithText("I already have an account").assertIsDisplayed()
             // Signed out, the widgets no longer know Pro.
             check(application.proEntitlementCache.read() == null)
         } finally {
