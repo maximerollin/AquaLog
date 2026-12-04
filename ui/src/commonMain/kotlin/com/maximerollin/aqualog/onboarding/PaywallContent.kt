@@ -72,7 +72,6 @@ import com.maximerollin.aqualog.resources.paywall_benefit_aquariums
 import com.maximerollin.aqualog.resources.paywall_benefit_history
 import com.maximerollin.aqualog.resources.paywall_benefit_widgets
 import com.maximerollin.aqualog.resources.paywall_choose_pro
-import com.maximerollin.aqualog.resources.paywall_description
 import com.maximerollin.aqualog.resources.paywall_headline
 import com.maximerollin.aqualog.resources.paywall_lifetime_terms
 import com.maximerollin.aqualog.resources.paywall_plan_annual
@@ -205,12 +204,6 @@ fun PaywallContent(
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontFamily = frauncesFamily(), fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 34.sp,
                     ),
-                    color = HeroText,
-                )
-                Text(
-                    stringResource(Res.string.paywall_description),
-                    modifier = Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                     color = HeroText,
                 )
             }
