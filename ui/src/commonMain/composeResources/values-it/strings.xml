@@ -137,6 +137,10 @@
     <string name="magic_link_sent_description">Apri il link di accesso di Aquagenda su questo dispositivo per completare il collegamento della tua copia locale.</string>
     <string name="authentication_waiting_title">Termina nel tuo browser</string>
     <string name="authentication_waiting_description">Torna ad Aquagenda dopo che Google ha completato l’autenticazione.</string>
+    <string name="account_working_title">Collegamento del tuo account</string>
+    <string name="account_working_description">Aquagenda sta collegando il tuo account a questo telefono. Ci vuole solo qualche secondo.</string>
+    <string name="account_restoring_title">Recupero dei tuoi acquari</string>
+    <string name="account_restoring_description">Aquagenda sta recuperando i tuoi acquari e la tua Cronologia dal tuo account.</string>
     <string name="account_error_title">I tuoi dati locali sono al sicuro</string>
     <string name="magic_link_expired">Questo link è scaduto. Richiedi un nuovo link di accesso e riprova.</string>
     <string name="authentication_failed">L’autenticazione non è stata completata. Puoi riprovare senza perdere i dati locali.</string>

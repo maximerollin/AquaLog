@@ -137,6 +137,10 @@
     <string name="magic_link_sent_description">Open the Aquagenda sign-in link on this device to finish attaching your local copy.</string>
     <string name="authentication_waiting_title">Finish in your browser</string>
     <string name="authentication_waiting_description">Return to Aquagenda after Google completes authentication.</string>
+    <string name="account_working_title">Connecting your account</string>
+    <string name="account_working_description">Aquagenda is linking your account to this phone. This only takes a few seconds.</string>
+    <string name="account_restoring_title">Bringing back your Aquariums</string>
+    <string name="account_restoring_description">Aquagenda is fetching your Aquariums and Chronology from your account.</string>
     <string name="account_error_title">Your local data is safe</string>
     <string name="magic_link_expired">This link has expired. Request a new magic link and try again.</string>
     <string name="authentication_failed">Authentication did not complete. You can try again without losing local data.</string>
