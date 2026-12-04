@@ -19,6 +19,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -36,6 +37,7 @@ import com.maximerollin.aqualog.AccountActions
 import com.maximerollin.aqualog.AccountContent
 import com.maximerollin.aqualog.AccountDeletionCleanupContent
 import com.maximerollin.aqualog.AccountError
+import com.maximerollin.aqualog.AccountRestoringContent
 import com.maximerollin.aqualog.AccountSafeMessage
 import com.maximerollin.aqualog.AccountSettingsUiState
 import com.maximerollin.aqualog.AccountStep
@@ -172,13 +174,27 @@ class AccountScreenSemanticsTest {
         }
     }
 
+    private val spinner = SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate)
+
     @Test
-    fun `working shows a spinner on the water`() = french {
+    fun `working says what is happening, its spinner in the glass square`() = french {
         runComposeUiTest {
             account(AccountUiState(AccountStep.WORKING))
             onNodeWithTag(FULL_SCREEN_BACKING_TAG).assertExists()
-            onNode(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate))
-                .assertIsDisplayed()
+            onNode(hasText("Connexion à votre compte") and isHeading()).assertIsDisplayed()
+            onNode(hasText("Aquagenda relie votre compte à ce téléphone. Cela ne prend que quelques secondes.")).assertIsDisplayed()
+            onNode(spinner and hasAnyAncestor(hasTestTag(ACCOUNT_CLOUD_TAG)), useUnmergedTree = true).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `restoring the account's Aquariums says so on the water`() = french {
+        runComposeUiTest {
+            setContent { AquaLogTheme(false) { Box(Modifier.size(360.dp, 760.dp)) { AccountRestoringContent() } } }
+            onNodeWithTag(FULL_SCREEN_BACKING_TAG).assertExists()
+            onNode(hasText("Récupération de vos aquariums") and isHeading()).assertIsDisplayed()
+            onNode(hasText("Aquagenda récupère vos aquariums et votre Chronologie depuis votre compte.")).assertIsDisplayed()
+            onNode(spinner and hasAnyAncestor(hasTestTag(ACCOUNT_CLOUD_TAG)), useUnmergedTree = true).assertIsDisplayed()
         }
     }
 

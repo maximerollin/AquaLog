@@ -112,7 +112,9 @@ fun AquaLogContent(
     val inset = framed.windowInsetsPadding(WindowInsets.statusBars)
     val onboardingActions = remember(viewModel) { viewModel.onboardingActions() }
     when {
-        state.isLoading || state.isRestoringAccount -> LoadingContent(inset)
+        state.isLoading -> LoadingContent(inset)
+        // Signed in from the welcome screen: the water stays while the account's Aquariums arrive.
+        state.isRestoringAccount -> AccountRestoringContent(modifier)
         state.accountSettings.pendingDeletion?.phase == AccountDeletionPhase.CLOUD_DELETED -> {
             AccountDeletionCleanupScreen(state.accountSettings, state.setup?.aquarium, viewModel, modifier)
         }
@@ -279,7 +281,7 @@ internal class AccountActions(
 /** The account steps, full frame on the [aquarium]'s water (deep water without one): a cloud, the step's text, its buttons. */
 @Composable
 internal fun AccountContent(state: AccountUiState, aquarium: Aquarium?, actions: AccountActions, modifier: Modifier = Modifier) {
-    AccountFrame(aquarium, modifier) {
+    AccountFrame(aquarium, modifier, busy = state.step == AccountStep.WORKING) {
         when (state.step) {
             AccountStep.INVITATION -> {
                 AccountHeading(Res.string.account_invitation_title, Res.string.account_invitation_description)
@@ -313,9 +315,7 @@ internal fun AccountContent(state: AccountUiState, aquarium: Aquarium?, actions:
                 AccountHeading(Res.string.authentication_waiting_title, Res.string.authentication_waiting_description)
                 WaterTextButton(Res.string.back_to_aquarium, actions.onDismiss)
             }
-            AccountStep.WORKING -> Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color.White)
-            }
+            AccountStep.WORKING -> AccountHeading(Res.string.account_working_title, Res.string.account_working_description)
             AccountStep.ERROR -> {
                 val message = when (state.error) {
                     AccountError.EXPIRED_LINK -> Res.string.magic_link_expired
@@ -335,9 +335,20 @@ internal fun AccountContent(state: AccountUiState, aquarium: Aquarium?, actions:
     }
 }
 
-/** The frame every account step shares: the water, then at the bottom a glass square with a cloud and the step's [content]. */
+/** After signing in with no Aquarium yet: deep water and a spinner while the account's own Aquariums arrive. */
 @Composable
-private fun AccountFrame(aquarium: Aquarium?, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun AccountRestoringContent(modifier: Modifier = Modifier) {
+    AccountFrame(aquarium = null, modifier, busy = true) {
+        AccountHeading(Res.string.account_restoring_title, Res.string.account_restoring_description)
+    }
+}
+
+/**
+ * The frame every account step shares: the water, then at the bottom a glass square and the step's [content]. The square
+ * holds a cloud, or a spinner while the step is [busy].
+ */
+@Composable
+private fun AccountFrame(aquarium: Aquarium?, modifier: Modifier, busy: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     WaterFullScreen(aquarium, modifier) {
         Column(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
@@ -349,7 +360,11 @@ private fun AccountFrame(aquarium: Aquarium?, modifier: Modifier, content: @Comp
                     .border(1.dp, Color.White.copy(alpha = .3f), RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(AquagendaIcons.Cloud, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                if (busy) {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
+                } else {
+                    Icon(AquagendaIcons.Cloud, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                }
             }
             Spacer(Modifier.height(4.dp))
             content()

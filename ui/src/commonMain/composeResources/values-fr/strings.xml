@@ -137,6 +137,10 @@
     <string name="magic_link_sent_description">Ouvrez le lien de connexion Aquagenda sur cet appareil pour finir de rattacher votre copie locale.</string>
     <string name="authentication_waiting_title">Terminez dans votre navigateur</string>
     <string name="authentication_waiting_description">Revenez à Aquagenda une fois que Google a terminé l’authentification.</string>
+    <string name="account_working_title">Connexion à votre compte</string>
+    <string name="account_working_description">Aquagenda relie votre compte à ce téléphone. Cela ne prend que quelques secondes.</string>
+    <string name="account_restoring_title">Récupération de vos aquariums</string>
+    <string name="account_restoring_description">Aquagenda récupère vos aquariums et votre Chronologie depuis votre compte.</string>
     <string name="account_error_title">Vos données locales sont en sécurité</string>
     <string name="magic_link_expired">Ce lien a expiré. Demandez un nouveau lien de connexion et réessayez.</string>
     <string name="authentication_failed">L’authentification n’a pas abouti. Vous pouvez réessayer sans perdre les données locales.</string>
