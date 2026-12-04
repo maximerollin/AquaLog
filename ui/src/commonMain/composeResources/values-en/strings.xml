@@ -59,7 +59,7 @@
     <string name="pro_offer_summary">%1$s per year after a %2$d-day free trial. First billing date: %3$s. Renews automatically every year until cancelled; cancel any time in Google Play.</string>
     <string name="pro_lifetime_offer_summary">%1$s once. Lifetime access, with no trial.</string>
     <string name="google_play_offer_unavailable">The localized Google Play offer is unavailable. No trial has started.</string>
-    <string name="restore_purchase">Restore Google Play purchase</string>
+    <string name="restore_purchase">Restore a purchase</string>
     <string name="subscription_settings_description">Free includes 90 days of history. Review Pro, retry a purchase or restore an existing subscription.</string>
     <string name="pro_active">Pro active</string>
     <string name="pro_message_play_unavailable">Google Play is unavailable. No purchase has started.</string>
@@ -593,7 +593,6 @@
     <string name="paywall_benefit_aquariums">More than two Aquariums</string>
     <string name="paywall_benefit_history">History beyond 90 days</string>
     <string name="paywall_benefit_analysis">Before / after analysis of an intervention</string>
-    <string name="paywall_benefit_widgets">Tracking widgets on your home screen</string>
     <string name="paywall_widget_preview_description">Preview: Aquagenda widgets on the home screen, with the tank’s inhabitants swimming</string>
     <string name="paywall_widget_sample_name">Living room tank</string>
     <string name="paywall_widget_sample_next">Test pH, NO₂ and NO₃</string>

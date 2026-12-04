@@ -83,7 +83,8 @@ fun ParameterEditorState.toPreviewDefinition(position: Int): ParameterDefinition
 
 /**
  * The water of an onboarding screen: the tank scene under the header shade, the [OnboardingProgress] under the status bar when
- * [step] is given, then [content] at the bottom. The caller overlaps the paper that follows with overlapNext(30.dp).
+ * [step] is given, then [content] at the bottom, [titleGap] above the paper. The caller overlaps the paper that follows with
+ * overlapNext(30.dp).
  */
 @Composable
 fun OnboardingHeader(
@@ -92,6 +93,7 @@ fun OnboardingHeader(
     animate: Boolean,
     modifier: Modifier = Modifier,
     step: Int? = null,
+    titleGap: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier.fillMaxWidth().heightIn(min = minHeight)) {
@@ -108,7 +110,7 @@ fun OnboardingHeader(
             if (step != null) Spacer(Modifier.height(12.dp))
             Spacer(Modifier.weight(1f))
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), content = content)
-            Spacer(Modifier.height(30.dp + 16.dp))
+            Spacer(Modifier.height(30.dp + titleGap))
         }
     }
 }
