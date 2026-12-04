@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import com.maximerollin.aqualog.shared.encyclopedia.PresentGroup
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -67,20 +68,24 @@ fun TanksContent(content: WidgetContent, photos: Map<String, Bitmap> = emptyMap(
         WidgetContent.NeedsPro -> NeedsProInvitation()
         // shortcut: « Mes bacs » never loads a single Aquarium; this falls back to the NoAquarium invitation.
         is WidgetContent.Tank -> NoAquariumInvitation()
-        is WidgetContent.Tanks -> TankList(content.rows, photos)
+        is WidgetContent.Tanks -> TankList(content.rows, content.firstGroups, photos)
     }
 }
 
+/** The first Aquarium's live scene as a band on top, then one row per Aquarium. */
 @Composable
-private fun TankList(rows: List<WidgetTankText>, photos: Map<String, Bitmap>) {
-    // No click on the card: each row opens its own Aquarium.
-    LazyColumn(
-        GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(16.dp)
-            .background(GlanceTheme.colors.surface).padding(horizontal = 12.dp, vertical = 4.dp),
-    ) {
-        items(rows, itemId = { it.aquariumId.hashCode().toLong() }) { TankRow(it, photos[it.aquariumId]) }
+private fun TankList(rows: List<WidgetTankText>, firstGroups: List<PresentGroup>, photos: Map<String, Bitmap>) {
+    Column(GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(16.dp).background(GlanceTheme.colors.surface)) {
+        // Decorative, like the rows' photos: only the rows open an Aquarium, each with its name read out.
+        LiveScene(firstGroups, GlanceModifier.fillMaxWidth().height(SCENE_BAND_HEIGHT_DP.dp))
+        LazyColumn(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            items(rows, itemId = { it.aquariumId.hashCode().toLong() }) { TankRow(it, photos[it.aquariumId]) }
+        }
     }
 }
+
+// Leaves one 48 dp row under the band in the smallest widget (110 dp).
+private const val SCENE_BAND_HEIGHT_DP = 56
 
 @Composable
 private fun TankRow(text: WidgetTankText, photo: Bitmap?) {

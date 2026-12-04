@@ -3,6 +3,7 @@ package com.maximerollin.aqualog.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -51,7 +52,8 @@ sealed interface WidgetContent {
     data object NoAquarium : WidgetContent
     data object NeedsPro : WidgetContent
     data class Tank(val text: WidgetTankText, val groups: List<PresentGroup> = emptyList()) : WidgetContent
-    data class Tanks(val rows: List<WidgetTankText>) : WidgetContent
+    /** Every Aquarium, with the swimming groups of the first one for the live scene. */
+    data class Tanks(val rows: List<WidgetTankText>, val firstGroups: List<PresentGroup> = emptyList()) : WidgetContent
 }
 
 /** Glance state of the small and medium widgets: the Aquarium pinned by reconfiguring, absent to follow the app. */
@@ -77,7 +79,7 @@ suspend fun tanksWidgetContent(context: Context): WidgetContent {
     val states = application.aquariumRepository.loadWidgetAquariums(taskDate, application.currentTimeZoneId())
     if (states.isEmpty()) return WidgetContent.NoAquarium
     if (!application.isProCached()) return WidgetContent.NeedsPro
-    return WidgetContent.Tanks(states.map { widgetText(it, today) })
+    return WidgetContent.Tanks(states.map { widgetText(it, today) }, states.first().groups)
 }
 
 /**
@@ -117,13 +119,24 @@ fun widgetSurface(action: Action): GlanceModifier = GlanceModifier.fillMaxSize()
     .cornerRadius(16.dp)
     .clickable(action)
 
-/** The home's status dot; colour never carries the state alone, [WidgetTankText.lightDescription] does. */
+/** White text over the live scene, in light and dark alike: the water is always dark enough under its scrim. */
+val SceneText = ColorProvider(Color.White, Color.White)
+
+/**
+ * The home's status dot; colour never carries the state alone, [WidgetTankText.lightDescription] does.
+ * [onScene] draws it over the live scene's dark water, with the dark theme's marks in light and dark alike.
+ */
 @Composable
-fun StatusDot(text: WidgetTankText) {
+fun StatusDot(text: WidgetTankText, onScene: Boolean = false) {
     val color = when (text.light) {
-        WidgetLight.ALERT -> ColorProvider(AlertMark, AlertMarkDark)
-        WidgetLight.ATTENTION -> ColorProvider(AttentionMark, AttentionMarkDark)
-        WidgetLight.OK -> if (text.isMeasured) GlanceTheme.colors.primary else GlanceTheme.colors.outline
+        WidgetLight.ALERT -> if (onScene) ColorProvider(AlertMarkDark, AlertMarkDark) else ColorProvider(AlertMark, AlertMarkDark)
+        WidgetLight.ATTENTION -> if (onScene) ColorProvider(AttentionMarkDark, AttentionMarkDark) else ColorProvider(AttentionMark, AttentionMarkDark)
+        WidgetLight.OK -> when {
+            onScene && text.isMeasured -> ColorProvider(SceneMeasured, SceneMeasured)
+            onScene -> ColorProvider(SceneUnmeasured, SceneUnmeasured)
+            text.isMeasured -> GlanceTheme.colors.primary
+            else -> GlanceTheme.colors.outline
+        }
     }
     // shortcut: cornerRadius is ignored below API 31, so the dot is a square there; use a shape drawable if that matters.
     Box(
@@ -131,6 +144,10 @@ fun StatusDot(text: WidgetTankText) {
             .semantics { contentDescription = text.lightDescription },
     ) {}
 }
+
+// The dark theme's primary (light mint) and a soft white: both stand out on the scene's teal water.
+internal val SceneMeasured = Color(0xFF9BD8C8)
+internal val SceneUnmeasured = Color(0xB3FFFFFF)
 
 @Composable
 fun NeedsProInvitation() {

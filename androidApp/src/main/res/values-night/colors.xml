@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widget picker's previews, in the app's dark theme (CarnetDarkColors). -->
+    <color name="widget_preview_surface">#FF1D342E</color>
+    <color name="widget_preview_on_surface">#FFEDF3E8</color>
+    <color name="widget_preview_primary">#FF9BD8C8</color>
+</resources>

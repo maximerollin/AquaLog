@@ -2,4 +2,8 @@
 <resources>
     <!-- The app's primary teal: tints the notification icon. -->
     <color name="notification_accent">#14675E</color>
+    <!-- The widget picker's previews, in the app's light theme (CarnetLightColors). -->
+    <color name="widget_preview_surface">#FFFFFEF9</color>
+    <color name="widget_preview_on_surface">#FF1E3733</color>
+    <color name="widget_preview_primary">#FF14675E</color>
 </resources>

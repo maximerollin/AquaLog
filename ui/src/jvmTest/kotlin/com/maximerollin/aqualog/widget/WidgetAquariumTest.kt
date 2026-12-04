@@ -177,7 +177,7 @@ class WidgetAquariumTest {
         Inhabitant(id, "a1", speciesId, customName, family, count, 0L)
 
     @Test
-    fun `the widget shows the 3 largest swimming groups, plants excluded, ties by key`() {
+    fun `the widget shows the 5 largest swimming groups, plants excluded, ties by key`() {
         val neon = encyclopedia.first { it.family == DrawingFamily.TETRA }
         val groups = widgetGroups(
             listOf(
@@ -187,11 +187,16 @@ class WidgetAquariumTest {
                 inhabitant("4", null, DrawingFamily.CATFISH, 2, "A"),
                 inhabitant("5", null, DrawingFamily.SNAIL, 1),
                 inhabitant("6", neon.id, DrawingFamily.TETRA, 4),
+                inhabitant("7", null, DrawingFamily.SHRIMP, 1, "C"),
+                inhabitant("8", null, DrawingFamily.LIVEBEARER, 1, "D"),
             ),
             encyclopedia,
         )
-        assertEquals(listOf(DrawingFamily.TETRA, DrawingFamily.CATFISH, DrawingFamily.CICHLID), groups.map { it.family })
-        assertEquals(listOf(10, 2, 2), groups.map { it.count })
+        assertEquals(
+            listOf(DrawingFamily.TETRA, DrawingFamily.CATFISH, DrawingFamily.CICHLID, DrawingFamily.SHRIMP, DrawingFamily.LIVEBEARER),
+            groups.map { it.family },
+        )
+        assertEquals(listOf(10, 2, 2, 1, 1), groups.map { it.count })
         assertEquals(neon, groups.first().species)
         assertNull(groups[1].species)
     }

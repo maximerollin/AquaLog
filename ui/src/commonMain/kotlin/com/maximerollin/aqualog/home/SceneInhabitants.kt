@@ -56,7 +56,7 @@ private fun familyDrawing(family: DrawingFamily): DrawableResource = when (famil
 }
 
 /** How a group outside the encyclopedia (custom, or unreadable file) moves: its family's usual way. */
-private fun familyMotion(family: DrawingFamily): Pair<MotionFamily, SwimZone> = when (family) {
+fun familyMotion(family: DrawingFamily): Pair<MotionFamily, SwimZone> = when (family) {
     DrawingFamily.TETRA, DrawingFamily.CYPRINID -> MotionFamily.SCHOOL to SwimZone.MIDDLE
     DrawingFamily.LIVEBEARER, DrawingFamily.CICHLID -> MotionFamily.GLIDE to SwimZone.MIDDLE
     DrawingFamily.LABYRINTH -> MotionFamily.SLOW to SwimZone.SURFACE

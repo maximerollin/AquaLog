@@ -24,4 +24,11 @@
     <string name="widget_configure_title">Choose the Aquarium</string>
     <string name="widget_measure_action">Measure</string>
     <string name="widget_task_overdue_label">overdue</string>
+    <!-- Sample content of the widget picker's previews. -->
+    <string name="widget_preview_name_1">Living room tank</string>
+    <string name="widget_preview_name_2">Shrimp nano</string>
+    <string name="widget_preview_next">Test pH, NO₂ and NO₃</string>
+    <string name="widget_preview_status">All in range</string>
+    <string name="widget_preview_task_1">Change 20% of the water</string>
+    <string name="widget_preview_task_2">Clean the filter</string>
 </resources>

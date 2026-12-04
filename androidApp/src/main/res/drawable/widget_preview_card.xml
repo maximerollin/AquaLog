@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A preview's card: the widget's 16 dp corners on the theme's paper. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_preview_surface" />
+    <corners android:radius="16dp" />
+</shape>

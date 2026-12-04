@@ -6,6 +6,7 @@
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:previewImage="@drawable/widget_scene"
+    android:previewLayout="@layout/widget_preview_small"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="2"

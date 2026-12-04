@@ -14,8 +14,6 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.EmittableCheckBox
 import androidx.glance.testing.GlanceNodeMatcher
 import androidx.glance.Emittable
-import androidx.glance.EmittableButton
-import androidx.glance.layout.PaddingModifier
 import androidx.glance.layout.EmittableRow
 import androidx.glance.text.EmittableText
 import androidx.glance.testing.unit.MappedNode
@@ -70,19 +68,19 @@ class MediumTankWidgetTest {
     }
 
     @Test
-    fun measureButton_keepsGlanceSidePadding_andOneLine() = runGlanceAppWidgetUnitTest {
+    fun measurePill_oneLine_overTheScene() = runGlanceAppWidgetUnitTest {
         setContext(localized("de"))
         setAppWidgetSize(DpSize(250.dp, 250.dp))
         provideComposable { MediumTankContent(WidgetContent.Tank(text(tasks))) }
 
-        // A padding modifier on a Glance Button replaces its default 16 dp side padding: the label then touches the edge.
         onNode(
-            GlanceNodeMatcher<MappedNode>("Messen button, no padding modifier, one line") { node ->
-                val button = node.value.emittable as? EmittableButton
-                button != null && button.text == "Messen" && button.maxLines == 1 &&
-                    !button.modifier.any { it is PaddingModifier }
+            GlanceNodeMatcher<MappedNode>("Messen pill, one line") { node ->
+                val label = node.value.emittable as? EmittableText
+                label != null && label.text == "Messen" && label.maxLines == 1
             },
         ).assertExists()
+        onNode(hasStartActivityClickAction<MainActivity>(extras("salon", WidgetTarget.MEASURE)))
+            .assertHasContentDescriptionEqualTo("Messen")
     }
 
     @Test
@@ -109,9 +107,9 @@ class MediumTankWidgetTest {
     }
 
     @Test
-    fun tooShortForRows_showsNextStepAndKeepsMeasureInTheHeader() = runGlanceAppWidgetUnitTest {
+    fun tooShortForRows_showsNextStepAndKeepsMeasure() = runGlanceAppWidgetUnitTest {
         setContext(localized("fr"))
-        setAppWidgetSize(DpSize(250.dp, 110.dp))
+        setAppWidgetSize(DpSize(250.dp, 100.dp))
         provideComposable { MediumTankContent(WidgetContent.Tank(text(tasks))) }
 
         onNode(isACheckBox()).assertDoesNotExist()
