@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.performScrollToNode
@@ -139,9 +140,10 @@ class PaywallSemanticsTest {
                 for (onboarding in listOf(false, true)) {
                     runComposeUiTest {
                         paywall(both, onboarding = onboarding, height = 728, actions = linkedActions)
-                        val list = onNodeWithTag("onboarding-list").fetchSemanticsNode().boundsInRoot
+                        // Unclipped: a link half under the bottom bar is clipped to the list, so its clipped bounds always fit.
+                        val list = onNodeWithTag("onboarding-list").getUnclippedBoundsInRoot()
                         for (tag in listOf("paywall-terms", "paywall-privacy", "plan-annual", "plan-lifetime")) {
-                            val node = onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                            val node = onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
                             assertTrue(node.bottom <= list.bottom, "$language onboarding=$onboarding: $tag ends at ${node.bottom}, list at ${list.bottom}")
                         }
                         onNodeWithText(text { getString(Res.string.restore_purchase) }).assertIsDisplayed()

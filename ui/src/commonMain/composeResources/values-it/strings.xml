@@ -597,6 +597,7 @@
     <string name="paywall_benefit_aquariums">Più di due acquari</string>
     <string name="paywall_benefit_history">Cronologia oltre 90 giorni</string>
     <string name="paywall_benefit_analysis">Analisi prima / dopo un intervento</string>
+    <string name="paywall_benefit_widgets">Widget nella schermata Home</string>
     <string name="paywall_widget_preview_description">Anteprima: i widget di Aquagenda nella schermata Home, con gli abitanti dell’acquario che nuotano</string>
     <string name="paywall_widget_sample_name">Acquario del soggiorno</string>
     <string name="paywall_widget_sample_next">Testare pH, NO₂ e NO₃</string>

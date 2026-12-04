@@ -71,6 +71,7 @@ import com.maximerollin.aqualog.resources.paywall_annual_terms_no_trial
 import com.maximerollin.aqualog.resources.paywall_benefit_analysis
 import com.maximerollin.aqualog.resources.paywall_benefit_aquariums
 import com.maximerollin.aqualog.resources.paywall_benefit_history
+import com.maximerollin.aqualog.resources.paywall_benefit_widgets
 import com.maximerollin.aqualog.resources.paywall_choose_pro
 import com.maximerollin.aqualog.resources.paywall_headline
 import com.maximerollin.aqualog.resources.paywall_lifetime_terms
@@ -198,7 +199,7 @@ fun PaywallContent(
             OnboardingHeader(
                 aquarium = aquarium,
                 // Low enough for the whole offer, down to the legal links, to show on a 360 × 800 dp phone.
-                minHeight = 236.dp,
+                minHeight = 226.dp,
                 animate = true,
                 modifier = Modifier.overlapNext(30.dp),
                 step = if (onboarding) 5 else null,
@@ -206,7 +207,7 @@ fun PaywallContent(
             ) {
                 // In the water above the title, where the header had room: the widgets show from the first screen and the
                 // plans keep their place.
-                WidgetShowcase(Modifier.padding(bottom = 6.dp), visibleHeight = 100.dp, scale = .7f)
+                WidgetShowcase(Modifier.padding(bottom = 6.dp), visibleHeight = 76.dp, scale = .7f)
                 Text(
                     stringResource(Res.string.paywall_pro_overline).uppercase(),
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
@@ -232,7 +233,8 @@ fun PaywallContent(
                     Res.string.paywall_benefit_aquariums,
                     Res.string.paywall_benefit_history,
                     Res.string.paywall_benefit_analysis,
-                    // The widgets are the phone in the header, read out by its description: no line repeats them.
+                    // Said in words too: the phone in the header shows the widgets, this line says they come with Pro.
+                    Res.string.paywall_benefit_widgets,
                 ).forEach { Benefit(it) }
             }
         }
