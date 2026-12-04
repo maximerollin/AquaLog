@@ -64,7 +64,10 @@ private val extraPlants = listOf(
 private val bubbles = listOf(.3f to 0f, .34f to .375f, .28f to .7f) // x fraction, phase
 private val rays = listOf(.12f to 1f, .5f to .6f) // x fraction, alpha
 
-/** Decorative tank (water, sand, plants, bubbles, light) with the [inhabitants] swimming in it and [decorPlants] more plants. */
+/**
+ * Decorative tank (water, sand, plants, bubbles, light) with the [inhabitants] swimming in it and [decorPlants] more plants.
+ * [plantScale] shortens the plants, for a miniature of the home-screen widgets, whose plants are shorter.
+ */
 @Composable
 @Suppress("UNUSED_PARAMETER") // the decor is the same for every Aquarium; only the inhabitants differ
 fun TankScene(
@@ -73,6 +76,7 @@ fun TankScene(
     modifier: Modifier = Modifier,
     decorPlants: Int = 0,
     animate: Boolean = !rememberReducedMotion(),
+    plantScale: Float = 1f,
 ) {
     val shownPlants = plants + extraPlants.take(decorPlants)
     val painters = inhabitants.map { it.drawing }.distinct().associateWith { key(it) { painterResource(it) } }
@@ -110,7 +114,8 @@ fun TankScene(
                 val x = w * plant.x
                 Path().apply {
                     moveTo(x, baseY)
-                    quadraticTo(x + plant.bend * dp, baseY - plant.height * dp / 2, x + plant.bend * -.3f * dp, baseY - plant.height * dp)
+                    val height = plant.height * plantScale * dp
+                    quadraticTo(x + plant.bend * dp, baseY - height / 2, x + plant.bend * -.3f * dp, baseY - height)
                 }
             }
             val sandTop = h - 16 * dp
@@ -136,7 +141,7 @@ fun TankScene(
                     rotate(plantSway((sway + plant.delay) % 1f), Offset(x, baseY)) {
                         drawPath(stems[index], plant.stem, style = stemStroke)
                         plant.leaves.forEach { (dx, y) ->
-                            drawOval(leafColor, Offset(x + (dx - 5) * dp, baseY - y * dp - 2 * dp), leafSize)
+                            drawOval(leafColor, Offset(x + (dx - 5) * dp, baseY - y * plantScale * dp - 2 * dp), leafSize)
                         }
                     }
                 }

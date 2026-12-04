@@ -595,6 +595,11 @@
     <string name="paywall_benefit_history">History beyond 90 days</string>
     <string name="paywall_benefit_analysis">Before / after analysis of an intervention</string>
     <string name="paywall_benefit_widgets">Tracking widgets on your home screen</string>
+    <string name="paywall_widget_preview_description">Preview: Aquagenda widgets on the home screen, with the tank’s inhabitants swimming</string>
+    <string name="paywall_widget_sample_name">Living room tank</string>
+    <string name="paywall_widget_sample_next">Test pH, NO₂ and NO₃</string>
+    <string name="paywall_widget_sample_task_1">Change 20% of the water</string>
+    <string name="paywall_widget_sample_task_2">Clean the filter</string>
     <string name="paywall_plan_annual">Annual</string>
     <string name="paywall_plan_lifetime">Lifetime</string>
     <string name="paywall_annual_terms">per year · %1$d-day trial</string>

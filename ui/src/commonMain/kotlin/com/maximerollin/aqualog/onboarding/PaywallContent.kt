@@ -310,6 +310,8 @@ fun PaywallContent(
                         )
                     }
                 }
+                // After the plans, so the prices stay in the first screen; the phone shows what the widgets look like.
+                WidgetShowcase(Modifier.padding(top = 8.dp))
                 pro.message?.let { message ->
                     Text(
                         stringResource(message.resourceId()),
