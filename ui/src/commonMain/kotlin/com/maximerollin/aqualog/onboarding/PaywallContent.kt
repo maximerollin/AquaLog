@@ -191,6 +191,9 @@ fun PaywallContent(
                 modifier = Modifier.overlapNext(30.dp),
                 step = if (onboarding) 5 else null,
             ) {
+                // In the water above the title, where the header had room: the widgets show from the first screen and the
+                // plans keep their place.
+                WidgetShowcase(Modifier.padding(bottom = 10.dp), visibleHeight = 118.dp, scale = .78f)
                 Text(
                     stringResource(Res.string.paywall_pro_overline).uppercase(),
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
@@ -310,8 +313,6 @@ fun PaywallContent(
                         )
                     }
                 }
-                // After the plans, so the prices stay in the first screen; the phone shows what the widgets look like.
-                WidgetShowcase(Modifier.padding(top = 8.dp))
                 pro.message?.let { message ->
                     Text(
                         stringResource(message.resourceId()),

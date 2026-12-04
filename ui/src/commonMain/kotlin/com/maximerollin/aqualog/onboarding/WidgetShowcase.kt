@@ -17,6 +17,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -60,19 +67,30 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the Pro widgets look like: the top of a phone with « Mon bac » and « Mon bac en détail » on its home screen,
- * the tank swimming as it does on the real widgets. Read out as one image; it stays still under reduced motion.
+ * the tank swimming as it does on the real widgets. The phone is drawn at [PhoneSize] times [scale] and shows its top
+ * [visibleHeight], fading out at the bottom into whatever lies behind. Read out as one image; still under reduced motion.
  */
 @Composable
-fun WidgetShowcase(modifier: Modifier = Modifier) {
+fun WidgetShowcase(modifier: Modifier = Modifier, visibleHeight: Dp = PhoneSize.height, scale: Float = 1f) {
     val description = stringResource(Res.string.paywall_widget_preview_description)
     Box(
-        modifier.fillMaxWidth().height(268.dp).testTag("widget-showcase")
-            .clearAndSetSemantics { contentDescription = description; role = Role.Image },
+        modifier.fillMaxWidth().height(visibleHeight).testTag("widget-showcase")
+            .clearAndSetSemantics { contentDescription = description; role = Role.Image }
+            .clipToBounds()
+            // The bottom fades out on any background: the water of a header as well as the paper.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Black, .7f to Color.Black, 1f to Color.Transparent),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
         contentAlignment = Alignment.TopCenter,
     ) {
-        // The phone, cut at the bottom by the paper.
         Box(
-            Modifier.width(236.dp).fillMaxHeight()
+            Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredSize(PhoneSize)
+                .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(.5f, 0f) }
                 .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp))
                 .background(Bezel)
                 .padding(start = 7.dp, end = 7.dp, top = 7.dp),
@@ -89,12 +107,11 @@ fun WidgetShowcase(modifier: Modifier = Modifier) {
                 MediumWidget(Modifier.fillMaxWidth().padding(top = 12.dp).height(92.dp))
             }
         }
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background))),
-        )
     }
 }
+
+/** The phone's drawn size, before any scale: wide enough for the widgets' text, cut below the medium widget. */
+val PhoneSize = DpSize(236.dp, 268.dp)
 
 @Composable
 private fun StatusBar() {
