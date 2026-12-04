@@ -46,6 +46,7 @@ import com.maximerollin.aqualog.resources.paywall_widget_preview_description
 import com.maximerollin.aqualog.resources.paywall_widget_sample_name
 import com.maximerollin.aqualog.resources.pro_lifetime_offer_summary
 import com.maximerollin.aqualog.resources.pro_offer_summary
+import com.maximerollin.aqualog.resources.restore_purchase
 import com.maximerollin.aqualog.resources.try_again
 import com.maximerollin.aqualog.shared.AnnualProOffer
 import com.maximerollin.aqualog.shared.Aquarium
@@ -124,6 +125,30 @@ class PaywallSemanticsTest {
                 }
                 assertEquals(listOf("terms", "privacy"), calls)
                 onNodeWithTag("choose-pro").assertIsDisplayed()
+            }
+        }
+    }
+
+    // A 360 × 800 dp phone less its navigation bar; the status bar's height is part of the header here as in the app.
+    @Test
+    fun `on a 360 x 800 phone the whole offer shows without scrolling, restore and legal links included`() {
+        for (language in listOf("fr", "en", "de", "es", "it")) {
+            val previous = Locale.getDefault()
+            Locale.setDefault(Locale.forLanguageTag(language))
+            try {
+                for (onboarding in listOf(false, true)) {
+                    runComposeUiTest {
+                        paywall(both, onboarding = onboarding, height = 728, actions = linkedActions)
+                        val list = onNodeWithTag("onboarding-list").fetchSemanticsNode().boundsInRoot
+                        for (tag in listOf("paywall-terms", "paywall-privacy", "plan-annual", "plan-lifetime")) {
+                            val node = onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                            assertTrue(node.bottom <= list.bottom, "$language onboarding=$onboarding: $tag ends at ${node.bottom}, list at ${list.bottom}")
+                        }
+                        onNodeWithText(text { getString(Res.string.restore_purchase) }).assertIsDisplayed()
+                    }
+                }
+            } finally {
+                Locale.setDefault(previous)
             }
         }
     }

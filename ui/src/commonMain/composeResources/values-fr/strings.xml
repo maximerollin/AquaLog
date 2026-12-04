@@ -59,7 +59,7 @@
     <string name="pro_offer_summary">%1$s par an après un essai gratuit de %2$d jours. Première facturation : %3$s. Renouvellement automatique chaque année ; résiliable à tout moment dans Google Play.</string>
     <string name="pro_lifetime_offer_summary">%1$s une fois. Accès à vie, sans essai.</string>
     <string name="google_play_offer_unavailable">L’offre Google Play localisée n’est pas disponible. Aucun essai n’a commencé.</string>
-    <string name="restore_purchase">Restaurer l’achat Google Play</string>
+    <string name="restore_purchase">Restaurer un achat</string>
     <string name="subscription_settings_description">La version gratuite comprend 90 jours d’historique. Découvrez Pro, réessayez un achat ou restaurez un abonnement existant.</string>
     <string name="pro_active">Pro actif</string>
     <string name="pro_message_play_unavailable">Google Play est indisponible. Aucun achat n’a commencé.</string>
@@ -593,7 +593,6 @@
     <string name="paywall_benefit_aquariums">Plus de deux aquariums</string>
     <string name="paywall_benefit_history">Historique au-delà de 90 jours</string>
     <string name="paywall_benefit_analysis">Analyse avant / après une intervention</string>
-    <string name="paywall_benefit_widgets">Widgets de suivi sur l’écran d’accueil</string>
     <string name="paywall_widget_preview_description">Aperçu : les widgets Aquagenda sur l’écran d’accueil, avec les habitants du bac qui nagent</string>
     <string name="paywall_widget_sample_name">Bac du salon</string>
     <string name="paywall_widget_sample_next">Tester pH, NO₂ et NO₃</string>

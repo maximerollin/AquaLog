@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,7 +71,6 @@ import com.maximerollin.aqualog.resources.paywall_annual_terms_no_trial
 import com.maximerollin.aqualog.resources.paywall_benefit_analysis
 import com.maximerollin.aqualog.resources.paywall_benefit_aquariums
 import com.maximerollin.aqualog.resources.paywall_benefit_history
-import com.maximerollin.aqualog.resources.paywall_benefit_widgets
 import com.maximerollin.aqualog.resources.paywall_choose_pro
 import com.maximerollin.aqualog.resources.paywall_headline
 import com.maximerollin.aqualog.resources.paywall_lifetime_terms
@@ -170,14 +170,26 @@ fun PaywallContent(
         primaryEnabled = if (choosing != null) !pro.purchaseBusy() else !isSaving,
         primaryBusy = choosing == null && isSaving,
         primaryTag = if (choosing != null) "choose-pro" else "onboarding-primary",
-        secondary = if (choosing == null) null else {
-            {
+        // Restore sits in the fixed bar, beside the continue action when there is one: always in view, it costs no height.
+        secondary = {
+            Row(Modifier.fillMaxWidth()) {
+                if (choosing != null) {
+                    TextButton(
+                        onClick = continueAction,
+                        enabled = !isSaving,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        contentPadding = BarActionPadding,
+                    ) {
+                        if (isSaving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(continueLabel, textAlign = TextAlign.Center, fontSize = 13.sp)
+                    }
+                }
                 TextButton(
-                    onClick = continueAction,
-                    enabled = !isSaving,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    onClick = actions.onRestore,
+                    enabled = pro.purchaseStatus != ProPurchaseStatus.VERIFYING,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    contentPadding = BarActionPadding,
                 ) {
-                    if (isSaving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(continueLabel, textAlign = TextAlign.Center)
+                    Text(stringResource(Res.string.restore_purchase), textAlign = TextAlign.Center, fontSize = 13.sp)
                 }
             }
         },
@@ -185,15 +197,16 @@ fun PaywallContent(
         item {
             OnboardingHeader(
                 aquarium = aquarium,
-                // Low enough for the plans to show whole on a 360 × 800 dp phone; the phone and title still fit above.
-                minHeight = 290.dp,
+                // Low enough for the whole offer, down to the legal links, to show on a 360 × 800 dp phone.
+                minHeight = 236.dp,
                 animate = true,
                 modifier = Modifier.overlapNext(30.dp),
                 step = if (onboarding) 5 else null,
+                titleGap = 6.dp,
             ) {
                 // In the water above the title, where the header had room: the widgets show from the first screen and the
                 // plans keep their place.
-                WidgetShowcase(Modifier.padding(bottom = 10.dp), visibleHeight = 118.dp, scale = .78f)
+                WidgetShowcase(Modifier.padding(bottom = 6.dp), visibleHeight = 100.dp, scale = .7f)
                 Text(
                     stringResource(Res.string.paywall_pro_overline).uppercase(),
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
@@ -203,7 +216,7 @@ fun PaywallContent(
                     stringResource(Res.string.paywall_headline),
                     modifier = Modifier.padding(top = 4.dp).semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = frauncesFamily(), fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 34.sp,
+                        fontFamily = frauncesFamily(), fontWeight = FontWeight.SemiBold, fontSize = 25.sp, lineHeight = 28.sp,
                     ),
                     color = HeroText,
                 )
@@ -212,21 +225,21 @@ fun PaywallContent(
         item { PaperSheetTop() }
         item {
             Column(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 listOf(
                     Res.string.paywall_benefit_aquariums,
                     Res.string.paywall_benefit_history,
                     Res.string.paywall_benefit_analysis,
-                    Res.string.paywall_benefit_widgets,
+                    // The widgets are the phone in the header, read out by its description: no line repeats them.
                 ).forEach { Benefit(it) }
             }
         }
         item {
             Column(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 when {
                     pro.isLoadingOffer -> Row(
@@ -302,7 +315,7 @@ fun PaywallContent(
                                     pro.lifetimeOffer!!.formattedPrice,
                                 )
                             },
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -316,13 +329,6 @@ fun PaywallContent(
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
                     )
-                }
-                TextButton(
-                    onClick = actions.onRestore,
-                    enabled = pro.purchaseStatus != ProPurchaseStatus.VERIFYING,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(Res.string.restore_purchase), textAlign = TextAlign.Center)
                 }
             }
         }
@@ -340,6 +346,9 @@ fun PaywallContent(
         }
     }
 }
+
+// Two actions share the bar's width: a little side padding leaves their labels room for one line.
+private val BarActionPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
 
 /** A discreet link to a legal page: small and muted, yet a full 48 dp target in the colour of the offer's fine print. */
 @Composable
@@ -361,12 +370,12 @@ private fun LegalLink(label: StringResource, tag: String, onClick: () -> Unit) {
 private fun Benefit(text: StringResource) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
-            Modifier.size(24.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            Modifier.size(20.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(AquagendaIcons.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(AquagendaIcons.Check, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.primary)
         }
-        Text(stringResource(text), fontSize = 15.sp)
+        Text(stringResource(text), fontSize = 14.sp)
     }
 }
 
@@ -399,7 +408,7 @@ private fun PlanCard(
             color = colors.surface,
             border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant),
         ) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(end = 24.dp))
                 Text(
                     price,

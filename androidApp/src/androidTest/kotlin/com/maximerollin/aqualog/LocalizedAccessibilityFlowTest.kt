@@ -389,7 +389,8 @@ class LocalizedAccessibilityFlowTest {
                 assertEssentialActionByTag("plan-annual")
                 compose.onNodeWithTag("onboarding-list").performScrollToNode(hasTestTag("plan-lifetime"))
                 assertEssentialActionByTag("plan-lifetime")
-                scrollAndAssertEssentialAction(localized.getString(Res.string.restore_purchase))
+                // In the fixed bar, beside the continue action: in view without scrolling.
+                assertEssentialActions(localized.getString(Res.string.restore_purchase))
                 assertEssentialActionByTag("choose-pro")
                 assertAction(localized.getString(Res.string.close))
                 captureAndInspect("pro-$language-$mode.png")

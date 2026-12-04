@@ -399,6 +399,22 @@ class ImmersiveSemanticsTest {
     }
 
     @Test
+    fun `a long label gets its width, and the selected pill stays inside the track`() {
+        runComposeUiTest {
+            setContent {
+                AquaLogTheme(false) {
+                    PeriodSegmented(listOf("Litres", "Gallons américains"), 1, {}, Modifier.width(264.dp).testTag("track"))
+                }
+            }
+            val track = onNodeWithTag("track").fetchSemanticsNode().boundsInRoot
+            val pill = onNodeWithTag(PERIOD_PILL_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue(pill.right <= track.right && pill.left >= track.left, "pill $pill outside track $track")
+            val label = onNodeWithText("Gallons américains", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue(label.right <= pill.right, "label $label cut by pill $pill")
+        }
+    }
+
+    @Test
     fun `no period is selected at index -1`() = withEnglish {
         runComposeUiTest {
             setContent {

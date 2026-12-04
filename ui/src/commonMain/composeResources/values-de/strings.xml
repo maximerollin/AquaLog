@@ -59,7 +59,7 @@
     <string name="pro_offer_summary">%1$s pro Jahr nach %2$d Tagen kostenlosem Testzeitraum. Erste Abrechnung: %3$s. Verlängert sich automatisch jährlich; jederzeit in Google Play kündbar.</string>
     <string name="pro_lifetime_offer_summary">%1$s einmalig. Lebenslanger Zugriff, ohne Testzeitraum.</string>
     <string name="google_play_offer_unavailable">Das lokalisierte Google-Play-Angebot ist nicht verfügbar. Es wurde kein Testzeitraum gestartet.</string>
-    <string name="restore_purchase">Google-Play-Kauf wiederherstellen</string>
+    <string name="restore_purchase">Kauf wiederherstellen</string>
     <string name="subscription_settings_description">Kostenlos umfasst 90 Tage Verlauf. Sehen Sie sich Pro an, wiederholen Sie einen Kauf oder stellen Sie ein bestehendes Abo wieder her.</string>
     <string name="pro_active">Pro aktiv</string>
     <string name="pro_message_play_unavailable">Google Play ist nicht verfügbar. Es wurde kein Kauf gestartet.</string>
@@ -593,7 +593,6 @@
     <string name="paywall_benefit_aquariums">Mehr als zwei Aquarien</string>
     <string name="paywall_benefit_history">Verlauf über 90 Tage hinaus</string>
     <string name="paywall_benefit_analysis">Vorher-nachher-Analyse eines Eingriffs</string>
-    <string name="paywall_benefit_widgets">Übersichts-Widgets auf dem Startbildschirm</string>
     <string name="paywall_widget_preview_description">Vorschau: Aquagenda-Widgets auf dem Startbildschirm, in denen die Bewohner des Aquariums schwimmen</string>
     <string name="paywall_widget_sample_name">Wohnzimmer-Aquarium</string>
     <string name="paywall_widget_sample_next">pH, NO₂ und NO₃ testen</string>

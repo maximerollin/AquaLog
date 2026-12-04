@@ -928,7 +928,9 @@ internal fun ColorScheme.onPeriodPill(): Color = onPrimary
 
 /**
  * Period choice as a pill row: a tinted track, the selected option in a raised [periodPill] that fills its segment. Labels
- * stay on one line; when they don't fit (long German words, large fonts) the row scrolls sideways instead of wrapping.
+ * stay on one line. Segments share the track equally while every label fits its share; when one needs more (« Gallons
+ * américains », a long German word), each takes its label's width and the rest is shared; only when the labels together
+ * outgrow the track (large fonts) does the row scroll sideways. Nothing is ever drawn outside the track's rounded rim.
  * A [selectedIndex] of -1 selects none: the screen shows a window that is none of these periods.
  */
 @Composable
@@ -936,48 +938,72 @@ fun PeriodSegmented(labels: List<String>, selectedIndex: Int, onSelect: (Int) ->
     val colors = MaterialTheme.colorScheme
     val track = RoundedCornerShape(24.dp)
     val pill = RoundedCornerShape(20.dp)
-    // The track (tint, rim, rounded corners) is the outer box; the scroll lives inside it, so a pill's shadow and the corners
-    // are never cut by the scroll container. Options share the track equally; one that needs more grows and the row scrolls.
+    // The track (tint, rim, rounded corners) is the outer box; the scroll lives inside it, clipped to the same rounded
+    // shape, so a scrolled pill never shows past the rim.
     BoxWithConstraints(
         modifier.fillMaxWidth().height(48.dp)
             .background(colors.periodTrack(), track)
             .border(1.dp, colors.outlineVariant, track),
     ) {
-        val equalWidth = maxWidth / labels.size.coerceAtLeast(1)
-        Row(
-            Modifier.fillMaxHeight().horizontalScroll(rememberScrollState()).selectableGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            labels.forEachIndexed { index, label ->
-                val selected = index == selectedIndex
-                // The scroll leaves the width unbounded: the segment hands its minimum size down so the pill fills it.
-                Box(
-                    Modifier.fillMaxHeight().defaultMinSize(minWidth = maxOf(equalWidth, 48.dp))
-                        .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(index) })
-                        .padding(3.dp),
-                    contentAlignment = Alignment.Center,
-                    propagateMinConstraints = true,
-                ) {
+        val available = constraints.maxWidth
+        Layout(
+            content = {
+                labels.forEachIndexed { index, label ->
+                    val selected = index == selectedIndex
                     Box(
-                        Modifier.fillMaxSize()
-                            .then(
-                                if (selected) {
-                                    Modifier.testTag(PERIOD_PILL_TAG).shadow(2.dp, pill).background(colors.periodPill(), pill)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .padding(horizontal = 8.dp),
+                        Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(index) })
+                            .padding(3.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
-                            color = if (selected) colors.onPeriodPill() else colors.onSurfaceVariant,
-                        )
+                        Box(
+                            Modifier.fillMaxSize()
+                                .then(
+                                    if (selected) {
+                                        Modifier.testTag(PERIOD_PILL_TAG).shadow(2.dp, pill).background(colors.periodPill(), pill)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                                color = if (selected) colors.onPeriodPill() else colors.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
+            },
+            modifier = Modifier.fillMaxHeight().clip(track).horizontalScroll(rememberScrollState()).selectableGroup(),
+        ) { measurables, constraints ->
+            val height = constraints.maxHeight
+            val widths = segmentWidths(
+                natural = measurables.map { maxOf(it.maxIntrinsicWidth(height), 48.dp.roundToPx()) },
+                available = available,
+            )
+            val placeables = measurables.mapIndexed { index, it -> it.measure(Constraints.fixed(widths[index], height)) }
+            layout(widths.sum(), height) {
+                var x = 0
+                placeables.forEach { it.place(x, 0); x += it.width }
             }
         }
+    }
+}
+
+/**
+ * Segment widths in px for labels that need [natural] px each, in a track [available] px wide: equal shares while every
+ * label fits one; else each label's need plus an equal part of what is left; else (they outgrow the track) their needs,
+ * and the row scrolls. Shares differ by at most 1 px, so the segments still end on the track's edge.
+ */
+internal fun segmentWidths(natural: List<Int>, available: Int): List<Int> {
+    if (natural.isEmpty()) return emptyList()
+    val count = natural.size
+    fun shared(base: List<Int>, room: Int) = base.mapIndexed { index, it -> it + room / count + if (index < room % count) 1 else 0 }
+    return when {
+        natural.max() <= available / count -> shared(List(count) { 0 }, available)
+        natural.sum() <= available -> shared(natural, available - natural.sum())
+        else -> natural
     }
 }
 
