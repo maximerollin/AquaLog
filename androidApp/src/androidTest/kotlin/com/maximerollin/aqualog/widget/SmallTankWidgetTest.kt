@@ -13,7 +13,6 @@ import androidx.glance.testing.GlanceNodeMatcher
 import androidx.glance.testing.unit.MappedNode
 import androidx.glance.testing.unit.assertHasContentDescriptionEqualTo
 import androidx.glance.testing.unit.hasContentDescriptionEqualTo
-import androidx.glance.testing.unit.hasTestTag
 import androidx.glance.testing.unit.hasStartActivityClickAction
 import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.glance.text.EmittableText
@@ -93,18 +92,20 @@ class SmallTankWidgetTest {
     }
 
     @Test
-    fun neverMeasured_dotIsTheOutlineColour_measuredOkIsTeal() = runGlanceAppWidgetUnitTest {
+    fun overTheScene_theDotUsesTheSceneMarks_onPaperTheThemeColours() = runGlanceAppWidgetUnitTest {
         val never = text("fr", BuiltInParameter.NITRITE, measured = false)
         setContext(localized("fr"))
         provideComposable {
             WidgetTheme {
                 SmallTankContent(WidgetContent.Tank(never))
                 StatusDot(never.copy(light = WidgetLight.OK, isMeasured = true, lightDescription = "measured"))
+                StatusDot(never.copy(lightDescription = "never, on paper"))
             }
         }
 
-        onNode(dotColoured(never.lightDescription, ColorProvider(CarnetLightColors.outline, CarnetDarkColors.outline))).assertExists()
+        onNode(dotColoured(never.lightDescription, ColorProvider(SceneUnmeasured, SceneUnmeasured))).assertExists()
         onNode(dotColoured("measured", ColorProvider(CarnetLightColors.primary, CarnetDarkColors.primary))).assertExists()
+        onNode(dotColoured("never, on paper", ColorProvider(CarnetLightColors.outline, CarnetDarkColors.outline))).assertExists()
     }
 
     @Test
@@ -136,26 +137,15 @@ class SmallTankWidgetTest {
     }
 
     @Test
-    fun inhabitants_swimAsOneSilhouettePerGroup_withoutChangingTheTalkBackLabel() = runGlanceAppWidgetUnitTest {
+    fun inhabitants_swimInTheLiveScene_withoutChangingTheTalkBackLabel() = runGlanceAppWidgetUnitTest {
         val text = text("fr", BuiltInParameter.NITRITE)
         setContext(localized("fr"))
         val groups = listOf(PresentGroup(null, DrawingFamily.TETRA, 6), PresentGroup(null, DrawingFamily.CATFISH, 2))
+        // The scene itself is RemoteViews (SceneLanesTest covers who swims where); the card's label stays the text.
         provideComposable { SmallTankContent(WidgetContent.Tank(text, groups)) }
 
-        onNode(hasTestTag(WidgetFamilyTag(DrawingFamily.TETRA))).assertExists()
-        onNode(hasTestTag(WidgetFamilyTag(DrawingFamily.CATFISH))).assertExists()
-        onNode(hasTestTag(WidgetFamilyTag(DrawingFamily.CICHLID))).assertDoesNotExist()
         onNode(hasStartActivityClickAction<MainActivity>(extras("salon", WidgetTarget.HOME)))
             .assertHasContentDescriptionEqualTo("Salon, très en dehors de votre plage indicative, NO₂ très hors plage")
-    }
-
-    @Test
-    fun noInhabitants_noSilhouettes() = runGlanceAppWidgetUnitTest {
-        val text = text("fr", BuiltInParameter.NITRITE)
-        setContext(localized("fr"))
-        provideComposable { SmallTankContent(WidgetContent.Tank(text)) }
-
-        DrawingFamily.entries.forEach { onNode(hasTestTag(WidgetFamilyTag(it))).assertDoesNotExist() }
     }
 
     private fun text(language: String, parameter: BuiltInParameter, measured: Boolean = true): WidgetTankText {

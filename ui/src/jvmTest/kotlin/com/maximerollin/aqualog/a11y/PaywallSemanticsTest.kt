@@ -25,6 +25,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -40,6 +42,8 @@ import com.maximerollin.aqualog.resources.continue_with_pro
 import com.maximerollin.aqualog.resources.google_play_offer_unavailable
 import com.maximerollin.aqualog.resources.loading_google_play_offer
 import com.maximerollin.aqualog.resources.paywall_recommended
+import com.maximerollin.aqualog.resources.paywall_widget_preview_description
+import com.maximerollin.aqualog.resources.paywall_widget_sample_name
 import com.maximerollin.aqualog.resources.pro_lifetime_offer_summary
 import com.maximerollin.aqualog.resources.pro_offer_summary
 import com.maximerollin.aqualog.resources.try_again
@@ -121,6 +125,23 @@ class PaywallSemanticsTest {
                 assertEquals(listOf("terms", "privacy"), calls)
                 onNodeWithTag("choose-pro").assertIsDisplayed()
             }
+        }
+    }
+
+    @Test
+    fun `the widgets preview is one image, read out by its description, its sample texts silent`() = french {
+        runComposeUiTest {
+            paywall(both)
+            onNodeWithTag("onboarding-list").performScrollToNode(hasTestTag("widget-showcase"))
+            onNodeWithTag("widget-showcase").assertIsDisplayed()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image))
+                .assert(
+                    SemanticsMatcher.expectValue(
+                        SemanticsProperties.ContentDescription,
+                        listOf(text { getString(Res.string.paywall_widget_preview_description) }),
+                    ),
+                )
+            onAllNodesWithText(text { getString(Res.string.paywall_widget_sample_name) }).assertCountEquals(0)
         }
     }
 

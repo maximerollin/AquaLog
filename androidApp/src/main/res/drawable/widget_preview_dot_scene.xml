@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The status dot over the scene: the dark theme's primary, as StatusDot draws it there. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#FF9BD8C8" />
+    <size android:width="8dp" android:height="8dp" />
+</shape>

@@ -52,7 +52,6 @@
     <string name="practice_not_saved">Entraînement uniquement · aucune session ni mesure ne sera créée</string>
     <string name="continue_to_offer">Continuer</string>
 
-    <string name="paywall_description">Continuez gratuitement à tout moment. Pro ne démarre qu’après confirmation dans Google Play.</string>
     <string name="free_plan">Gratuit</string>
     <string name="continue_for_free">Continuer gratuitement</string>
     <string name="continue_with_pro">Continuer avec Pro</string>
@@ -595,6 +594,11 @@
     <string name="paywall_benefit_history">Historique au-delà de 90 jours</string>
     <string name="paywall_benefit_analysis">Analyse avant / après une intervention</string>
     <string name="paywall_benefit_widgets">Widgets de suivi sur l’écran d’accueil</string>
+    <string name="paywall_widget_preview_description">Aperçu : les widgets Aquagenda sur l’écran d’accueil, avec les habitants du bac qui nagent</string>
+    <string name="paywall_widget_sample_name">Bac du salon</string>
+    <string name="paywall_widget_sample_next">Tester pH, NO₂ et NO₃</string>
+    <string name="paywall_widget_sample_task_1">Changer 20 % de l’eau</string>
+    <string name="paywall_widget_sample_task_2">Nettoyer le filtre</string>
     <string name="paywall_plan_annual">Annuel</string>
     <string name="paywall_plan_lifetime">À vie</string>
     <string name="paywall_annual_terms">par an · essai de %1$d jours</string>

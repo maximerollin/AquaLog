@@ -24,4 +24,11 @@
     <string name="widget_configure_title">Choisir le bac</string>
     <string name="widget_measure_action">Mesurer</string>
     <string name="widget_task_overdue_label">en retard</string>
+    <!-- Sample content of the widget picker's previews. -->
+    <string name="widget_preview_name_1">Bac du salon</string>
+    <string name="widget_preview_name_2">Nano crevettes</string>
+    <string name="widget_preview_next">Tester pH, NO₂ et NO₃</string>
+    <string name="widget_preview_status">Tout est dans la plage</string>
+    <string name="widget_preview_task_1">Changer 20 % de l’eau</string>
+    <string name="widget_preview_task_2">Nettoyer le filtre</string>
 </resources>

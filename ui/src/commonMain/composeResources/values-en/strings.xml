@@ -52,7 +52,6 @@
     <string name="practice_not_saved">Practice only · no Session or Measurement will be created</string>
     <string name="continue_to_offer">Continue</string>
 
-    <string name="paywall_description">Continue free at any time. Pro starts only after you confirm in Google Play.</string>
     <string name="free_plan">Free</string>
     <string name="continue_for_free">Continue for free</string>
     <string name="continue_with_pro">Continue with Pro</string>
@@ -595,6 +594,11 @@
     <string name="paywall_benefit_history">History beyond 90 days</string>
     <string name="paywall_benefit_analysis">Before / after analysis of an intervention</string>
     <string name="paywall_benefit_widgets">Tracking widgets on your home screen</string>
+    <string name="paywall_widget_preview_description">Preview: Aquagenda widgets on the home screen, with the tank’s inhabitants swimming</string>
+    <string name="paywall_widget_sample_name">Living room tank</string>
+    <string name="paywall_widget_sample_next">Test pH, NO₂ and NO₃</string>
+    <string name="paywall_widget_sample_task_1">Change 20% of the water</string>
+    <string name="paywall_widget_sample_task_2">Clean the filter</string>
     <string name="paywall_plan_annual">Annual</string>
     <string name="paywall_plan_lifetime">Lifetime</string>
     <string name="paywall_annual_terms">per year · %1$d-day trial</string>

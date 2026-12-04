@@ -5,7 +5,11 @@ import kotlin.test.assertEquals
 
 class VisibleTaskRowsTest {
     @Test
-    fun smallestWidget_fitsNoRow() = assertEquals(0, visibleTaskRows(110f, taskCount = 3))
+    fun tooShort_fitsNoRow() = assertEquals(0, visibleTaskRows(100f, taskCount = 3))
+
+    // With the scene on the left, the header is one 28 dp line: the smallest 4×2 already lists a Tâche.
+    @Test
+    fun smallestWidget_fitsOneRow() = assertEquals(1, visibleTaskRows(110f, taskCount = 3))
 
     @Test
     fun smallestMediumWidget_fitsOneRow() = assertEquals(1, visibleTaskRows(130f, taskCount = 3))
@@ -24,5 +28,5 @@ class VisibleTaskRowsTest {
 
     // A 4×2 on the Pixel 9a launcher: two 104 dp rows and a 16 dp gap.
     @Test
-    fun pixelLauncherDefault4x2_fitsTwoRows() = assertEquals(2, visibleTaskRows(224f, taskCount = 3))
+    fun pixelLauncherDefault4x2_fitsThreeRows() = assertEquals(3, visibleTaskRows(224f, taskCount = 3))
 }

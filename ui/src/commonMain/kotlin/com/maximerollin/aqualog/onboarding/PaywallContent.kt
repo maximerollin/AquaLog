@@ -72,7 +72,6 @@ import com.maximerollin.aqualog.resources.paywall_benefit_aquariums
 import com.maximerollin.aqualog.resources.paywall_benefit_history
 import com.maximerollin.aqualog.resources.paywall_benefit_widgets
 import com.maximerollin.aqualog.resources.paywall_choose_pro
-import com.maximerollin.aqualog.resources.paywall_description
 import com.maximerollin.aqualog.resources.paywall_headline
 import com.maximerollin.aqualog.resources.paywall_lifetime_terms
 import com.maximerollin.aqualog.resources.paywall_plan_annual
@@ -186,11 +185,15 @@ fun PaywallContent(
         item {
             OnboardingHeader(
                 aquarium = aquarium,
-                minHeight = 330.dp,
+                // Low enough for the plans to show whole on a 360 × 800 dp phone; the phone and title still fit above.
+                minHeight = 290.dp,
                 animate = true,
                 modifier = Modifier.overlapNext(30.dp),
                 step = if (onboarding) 5 else null,
             ) {
+                // In the water above the title, where the header had room: the widgets show from the first screen and the
+                // plans keep their place.
+                WidgetShowcase(Modifier.padding(bottom = 10.dp), visibleHeight = 118.dp, scale = .78f)
                 Text(
                     stringResource(Res.string.paywall_pro_overline).uppercase(),
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
@@ -202,12 +205,6 @@ fun PaywallContent(
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontFamily = frauncesFamily(), fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 34.sp,
                     ),
-                    color = HeroText,
-                )
-                Text(
-                    stringResource(Res.string.paywall_description),
-                    modifier = Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                     color = HeroText,
                 )
             }

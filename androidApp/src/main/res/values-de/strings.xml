@@ -24,4 +24,11 @@
     <string name="widget_configure_title">Aquarium wählen</string>
     <string name="widget_measure_action">Messen</string>
     <string name="widget_task_overdue_label">überfällig</string>
+    <!-- Sample content of the widget picker's previews. -->
+    <string name="widget_preview_name_1">Wohnzimmer-Aquarium</string>
+    <string name="widget_preview_name_2">Garnelen-Nano</string>
+    <string name="widget_preview_next">pH, NO₂ und NO₃ testen</string>
+    <string name="widget_preview_status">Alles im Richtbereich</string>
+    <string name="widget_preview_task_1">20 % Wasser wechseln</string>
+    <string name="widget_preview_task_2">Filter reinigen</string>
 </resources>

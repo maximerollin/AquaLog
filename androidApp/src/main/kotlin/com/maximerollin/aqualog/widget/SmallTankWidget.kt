@@ -62,42 +62,32 @@ fun SmallTankContent(content: WidgetContent) {
         WidgetContent.NeedsPro -> NeedsProInvitation()
         is WidgetContent.Tank -> SmallTank(content.text, content.groups)
         // shortcut: the small widget never loads every Aquarium; this falls back to the first one.
-        is WidgetContent.Tanks -> content.rows.firstOrNull()?.let { SmallTank(it, emptyList()) } ?: NoAquariumInvitation()
+        is WidgetContent.Tanks -> content.rows.firstOrNull()?.let { SmallTank(it, content.firstGroups) } ?: NoAquariumInvitation()
     }
 }
 
 @Composable
 private fun SmallTank(text: WidgetTankText, groups: List<PresentGroup>) {
-    Column(
+    Box(
         widgetSurface(openAppAction(text.aquariumId, WidgetTarget.HOME))
-            .background(GlanceTheme.colors.surface)
             .semantics { contentDescription = text.contentDescription },
     ) {
-        Box(GlanceModifier.fillMaxWidth().height(42.dp)) {
-            Image(
-                ImageProvider(R.drawable.widget_scene),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = GlanceModifier.fillMaxSize(),
-            )
-            groups.take(3).forEachIndexed { slot, group -> Silhouette(group, slot) }
-        }
-        Column(GlanceModifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        // The fish swim below the name and next step, not behind them.
+        LiveScene(groups, GlanceModifier.fillMaxSize(), topInset = TEXT_HEIGHT)
+        Column(
+            GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_scene_scrim_top))
+                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 20.dp),
+        ) {
             Text(
                 text.name,
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                ),
+                style = TextStyle(color = SceneText, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 16.sp),
                 maxLines = 1,
             )
-            Row(GlanceModifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                StatusDot(text)
+            Row(GlanceModifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                StatusDot(text, onScene = true)
                 Text(
                     text.next,
-                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp),
+                    style = TextStyle(color = SceneText, fontSize = 13.sp),
                     maxLines = 2,
                     modifier = GlanceModifier.padding(start = 6.dp),
                 )
@@ -106,57 +96,5 @@ private fun SmallTank(text: WidgetTankText, groups: List<PresentGroup>) {
     }
 }
 
-internal fun WidgetFamilyTag(family: DrawingFamily) = "widget-family-${family.name.lowercase()}"
-
-// A custom group has no species colour: near-white sand, 3.4:1 on the lightest water of widget_scene.
-private const val CustomTint = 0xFFF7F3E8
-
-// Species tints sit near the water and sand tones; a black under-layer outlines every silhouette:
-// 3.1:1 on the darkest water, 5.6:1 on the lightest, 4.2:1 on the plants, 12.2:1 on the sand.
-private const val HaloTint = 0xFF000000
-
-/** One silhouette of the scene: vertical place by the group's zone, horizontal by its rank (largest first). */
-@Composable
-private fun Silhouette(group: PresentGroup, slot: Int) {
-    val vertical = when (group.species?.zone ?: familyZone(group.family)) {
-        SwimZone.SURFACE -> Alignment.Top
-        SwimZone.MIDDLE -> Alignment.CenterVertically
-        SwimZone.BOTTOM -> Alignment.Bottom
-    }
-    val horizontal = listOf(Alignment.Start, Alignment.CenterHorizontally, Alignment.End)[slot]
-    Box(GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 2.dp), contentAlignment = Alignment(horizontal, vertical)) {
-        Box(GlanceModifier.size(28.dp), contentAlignment = Alignment.Center) {
-            Image(
-                ImageProvider(familyDrawable(group.family)),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(ColorProvider(Color(HaloTint))),
-                modifier = GlanceModifier.fillMaxSize(),
-            )
-            Image(
-                ImageProvider(familyDrawable(group.family)),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(ColorProvider(Color(group.species?.color ?: CustomTint))),
-                modifier = GlanceModifier.size(24.dp).semantics { testTag = WidgetFamilyTag(group.family) },
-            )
-        }
-    }
-}
-
-private fun familyZone(family: DrawingFamily) = when (family) {
-    DrawingFamily.LABYRINTH -> SwimZone.SURFACE
-    DrawingFamily.CATFISH, DrawingFamily.SHRIMP, DrawingFamily.SNAIL, DrawingFamily.PLANT -> SwimZone.BOTTOM
-    else -> SwimZone.MIDDLE
-}
-
-// Plants never reach the widget (decor, no twin drawable): the PLANT arm only keeps the mapping total.
-private fun familyDrawable(family: DrawingFamily) = when (family) {
-    DrawingFamily.TETRA -> R.drawable.widget_family_tetra
-    DrawingFamily.LIVEBEARER -> R.drawable.widget_family_livebearer
-    DrawingFamily.CICHLID -> R.drawable.widget_family_cichlid
-    DrawingFamily.LABYRINTH -> R.drawable.widget_family_labyrinth
-    DrawingFamily.CYPRINID -> R.drawable.widget_family_cyprinid
-    DrawingFamily.CATFISH -> R.drawable.widget_family_catfish
-    DrawingFamily.SHRIMP -> R.drawable.widget_family_shrimp
-    DrawingFamily.SNAIL -> R.drawable.widget_family_snail
-    DrawingFamily.PLANT -> R.drawable.widget_family_snail
-}
+// The name (16 sp) and up to two lines of next step (13 sp) with their padding, over the top of the scene.
+private val TEXT_HEIGHT = 64.dp

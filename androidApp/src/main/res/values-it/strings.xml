@@ -24,4 +24,11 @@
     <string name="widget_configure_title">Scegli l’acquario</string>
     <string name="widget_measure_action">Misura</string>
     <string name="widget_task_overdue_label">in ritardo</string>
+    <!-- Sample content of the widget picker's previews. -->
+    <string name="widget_preview_name_1">Acquario del soggiorno</string>
+    <string name="widget_preview_name_2">Nano gamberetti</string>
+    <string name="widget_preview_next">Testare pH, NO₂ e NO₃</string>
+    <string name="widget_preview_status">Tutto nell’intervallo indicativo</string>
+    <string name="widget_preview_task_1">Cambiare il 20% dell’acqua</string>
+    <string name="widget_preview_task_2">Pulire il filtro</string>
 </resources>

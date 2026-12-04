@@ -2,6 +2,14 @@ package com.maximerollin.aqualog.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.glance.ImageProvider
+import androidx.glance.action.clickable
+import androidx.glance.color.ColorProvider
+import androidx.glance.layout.Box
+import androidx.glance.layout.fillMaxHeight
+import androidx.glance.layout.fillMaxSize
+import com.maximerollin.aqualog.shared.encyclopedia.PresentGroup
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -20,12 +28,10 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
-import androidx.glance.Button
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
@@ -105,54 +111,68 @@ fun MediumTankContent(content: WidgetContent) {
     when (content) {
         WidgetContent.NoAquarium -> NoAquariumInvitation()
         WidgetContent.NeedsPro -> NeedsProInvitation()
-        is WidgetContent.Tank -> MediumTank(content.text)
+        is WidgetContent.Tank -> MediumTank(content.text, content.groups)
         // shortcut: the medium widget never loads every Aquarium; this falls back to the first one.
-        is WidgetContent.Tanks -> content.rows.firstOrNull()?.let { MediumTank(it) } ?: NoAquariumInvitation()
+        is WidgetContent.Tanks -> content.rows.firstOrNull()?.let { MediumTank(it, content.firstGroups) } ?: NoAquariumInvitation()
     }
 }
 
+/** The live scene on the left, a little under half the width; the name, status and today's Tâches on the right. */
 @Composable
-private fun MediumTank(text: WidgetTankText) {
+private fun MediumTank(text: WidgetTankText, groups: List<PresentGroup>) {
     val context = LocalContext.current
     val measure = context.getString(R.string.widget_measure_action)
-    val rows = visibleTaskRows(LocalSize.current.height.value, text.tasks.size)
-    Column(
-        widgetSurface(openAppAction(text.aquariumId, WidgetTarget.HOME))
-            .background(GlanceTheme.colors.surface)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Row(GlanceModifier.fillMaxWidth().height(ROW_HEIGHT_DP.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text.name,
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                ),
-                maxLines = 1,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            StatusDot(text)
-            Spacer(GlanceModifier.width(8.dp))
-            // No padding modifier here: it would replace Glance's own 16 dp side padding and clip the label.
-            Button(
-                measure,
-                onClick = openAppAction(text.aquariumId, WidgetTarget.MEASURE),
-                modifier = GlanceModifier.height(ROW_HEIGHT_DP.dp).semantics { contentDescription = measure },
-                maxLines = 1,
-            )
+    val size = LocalSize.current
+    val rows = visibleTaskRows(size.height.value, text.tasks.size)
+    Row(widgetSurface(openAppAction(text.aquariumId, WidgetTarget.HOME)).background(GlanceTheme.colors.surface)) {
+        Box(
+            GlanceModifier.width(maxOf(MIN_SCENE_WIDTH_DP, size.width.value * SCENE_WIDTH_SHARE).dp).fillMaxHeight(),
+            contentAlignment = Alignment.TopStart,
+        ) {
+            LiveScene(groups, GlanceModifier.fillMaxSize())
+            // At the top, over open water: the bottom dwellers and the sand stay in view. The whole 48 dp box is the
+            // tap target; the pill inside is what shows.
+            Box(
+                GlanceModifier.height(48.dp).padding(8.dp)
+                    .clickable(openAppAction(text.aquariumId, WidgetTarget.MEASURE))
+                    .semantics { contentDescription = measure },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    measure,
+                    style = TextStyle(color = ColorProvider(MeasureText, MeasureText), fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                    maxLines = 1,
+                    modifier = GlanceModifier.background(ImageProvider(R.drawable.widget_scene_pill))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         }
-        Text(text.status, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp), maxLines = 1)
-        if (rows == 0) {
-            Text(
-                text.next,
-                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp),
-                maxLines = 2,
-                modifier = GlanceModifier.padding(top = 4.dp),
-            )
-        } else {
-            text.tasks.take(rows).forEach { TaskRow(it) }
+        Column(GlanceModifier.defaultWeight().fillMaxHeight().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(GlanceModifier.fillMaxWidth().height(HEADER_HEIGHT_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text.name,
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onSurface,
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                    ),
+                    maxLines = 1,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                StatusDot(text)
+            }
+            Text(text.status, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp), maxLines = 1)
+            if (rows == 0) {
+                Text(
+                    text.next,
+                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp),
+                    maxLines = 2,
+                    modifier = GlanceModifier.padding(top = 4.dp),
+                )
+            } else {
+                text.tasks.take(rows).forEach { TaskRow(it) }
+            }
         }
     }
 }
@@ -180,9 +200,17 @@ private fun TaskRow(task: WidgetTaskRow) {
 
 private const val MAX_TASKS = 3
 private const val ROW_HEIGHT_DP = 48
+private const val HEADER_HEIGHT_DP = 28
 
-// Card padding (16) + header row (48) + one status line (~18).
-private const val FIXED_HEIGHT_DP = 82
+// The scene takes this share of the width, never less than the minimum.
+private const val SCENE_WIDTH_SHARE = 0.42f
+private const val MIN_SCENE_WIDTH_DP = 100f
+
+// The app's primary on the pill's paper.
+private val MeasureText = Color(0xFF14675E)
+
+// Column padding (16) + header row (28) + one status line (~18).
+private const val FIXED_HEIGHT_DP = 62
 
 /** How many 48 dp Tâche rows fit under the header in a widget [heightDp] tall: 0 to 3, never more than [taskCount]. */
 fun visibleTaskRows(heightDp: Float, taskCount: Int): Int =

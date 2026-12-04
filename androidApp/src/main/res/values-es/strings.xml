@@ -24,4 +24,11 @@
     <string name="widget_configure_title">Elegir el acuario</string>
     <string name="widget_measure_action">Medir</string>
     <string name="widget_task_overdue_label">atrasada</string>
+    <!-- Sample content of the widget picker's previews. -->
+    <string name="widget_preview_name_1">Acuario del salón</string>
+    <string name="widget_preview_name_2">Nano de gambas</string>
+    <string name="widget_preview_next">Medir pH, NO₂ y NO₃</string>
+    <string name="widget_preview_status">Todo en el rango indicativo</string>
+    <string name="widget_preview_task_1">Cambiar el 20 % del agua</string>
+    <string name="widget_preview_task_2">Limpiar el filtro</string>
 </resources>

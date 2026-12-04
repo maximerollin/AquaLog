@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Darkens the top of the live scene so white text reads over the water. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#D90B3A35" android:centerColor="#800B3A35" android:endColor="#000B3A35" />
+</shape>

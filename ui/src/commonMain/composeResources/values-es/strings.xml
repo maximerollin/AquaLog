@@ -52,7 +52,6 @@
     <string name="practice_not_saved">Solo práctica · no se creará ninguna sesión ni medición</string>
     <string name="continue_to_offer">Continuar</string>
 
-    <string name="paywall_description">Continúa gratis en cualquier momento. Pro solo empieza cuando lo confirmas en Google Play.</string>
     <string name="free_plan">Gratis</string>
     <string name="continue_for_free">Continuar gratis</string>
     <string name="continue_with_pro">Continuar con Pro</string>
@@ -595,6 +594,11 @@
     <string name="paywall_benefit_history">Historial de más de 90 días</string>
     <string name="paywall_benefit_analysis">Análisis antes / después de una intervención</string>
     <string name="paywall_benefit_widgets">Widgets de seguimiento en la pantalla de inicio</string>
+    <string name="paywall_widget_preview_description">Vista previa: widgets de Aquagenda en la pantalla de inicio, con los habitantes del acuario nadando</string>
+    <string name="paywall_widget_sample_name">Acuario del salón</string>
+    <string name="paywall_widget_sample_next">Medir pH, NO₂ y NO₃</string>
+    <string name="paywall_widget_sample_task_1">Cambiar el 20 % del agua</string>
+    <string name="paywall_widget_sample_task_2">Limpiar el filtro</string>
     <string name="paywall_plan_annual">Anual</string>
     <string name="paywall_plan_lifetime">De por vida</string>
     <string name="paywall_annual_terms">al año · prueba de %1$d días</string>

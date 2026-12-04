@@ -41,12 +41,12 @@ data class WidgetAquarium(
     val next: NextStep,
     /** [todayTasks]' due list: due today or overdue, at most 3. */
     val dueTasks: List<TaskOccurrence>,
-    /** The 3 largest groups that swim (see [widgetGroups]). */
+    /** The 5 largest groups that swim, one per lane of the live scene (see [widgetGroups]). */
     val groups: List<PresentGroup> = emptyList(),
 )
 
 /**
- * The 3 largest present groups, merged per species (a custom one per name and family), biggest first, ties by key.
+ * The 5 largest present groups (as many as the live scene has lanes), merged per species (a custom one per name and family), biggest first, ties by key.
  * Plants are decor, not swimmers. Without the [encyclopedia] a group keeps its stored family and no species.
  */
 fun widgetGroups(inhabitants: List<Inhabitant>, encyclopedia: List<Species>?): List<PresentGroup> =
@@ -54,7 +54,7 @@ fun widgetGroups(inhabitants: List<Inhabitant>, encyclopedia: List<Species>?): L
         .groupBy { it.speciesId ?: "custom:${it.customName?.lowercase()}:${it.family}" }
         .map { (key, rows) -> key to PresentGroup(encyclopedia?.firstOrNull { it.id == rows.first().speciesId }, rows.first().family, rows.sumOf { it.count }) }
         .sortedWith(compareBy({ -it.second.count }, { it.first }))
-        .take(3)
+        .take(5)
         .map { it.second }
 
 /** Priority: a value in ALERT, an overdue Tâche, due tests, a value in ATTENTION, a Tâche due today, nothing. */
