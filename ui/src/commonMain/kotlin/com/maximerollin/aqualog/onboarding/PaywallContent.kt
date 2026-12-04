@@ -185,7 +185,8 @@ fun PaywallContent(
         item {
             OnboardingHeader(
                 aquarium = aquarium,
-                minHeight = 330.dp,
+                // Low enough for the plans to show whole on a 360 × 800 dp phone; the phone and title still fit above.
+                minHeight = 290.dp,
                 animate = true,
                 modifier = Modifier.overlapNext(30.dp),
                 step = if (onboarding) 5 else null,
