@@ -597,6 +597,7 @@
     <string name="paywall_benefit_aquariums">Plus de deux aquariums</string>
     <string name="paywall_benefit_history">Historique au-delà de 90 jours</string>
     <string name="paywall_benefit_analysis">Analyse avant / après une intervention</string>
+    <string name="paywall_benefit_widgets">Widgets sur l’écran d’accueil</string>
     <string name="paywall_widget_preview_description">Aperçu : les widgets Aquagenda sur l’écran d’accueil, avec les habitants du bac qui nagent</string>
     <string name="paywall_widget_sample_name">Bac du salon</string>
     <string name="paywall_widget_sample_next">Tester pH, NO₂ et NO₃</string>

@@ -597,6 +597,7 @@
     <string name="paywall_benefit_aquariums">Mehr als zwei Aquarien</string>
     <string name="paywall_benefit_history">Verlauf über 90 Tage hinaus</string>
     <string name="paywall_benefit_analysis">Vorher-nachher-Analyse eines Eingriffs</string>
+    <string name="paywall_benefit_widgets">Widgets für den Startbildschirm</string>
     <string name="paywall_widget_preview_description">Vorschau: Aquagenda-Widgets auf dem Startbildschirm, in denen die Bewohner des Aquariums schwimmen</string>
     <string name="paywall_widget_sample_name">Wohnzimmer-Aquarium</string>
     <string name="paywall_widget_sample_next">pH, NO₂ und NO₃ testen</string>
