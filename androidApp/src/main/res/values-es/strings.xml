@@ -5,11 +5,12 @@
     <string name="due_tests_notification_channel">Pruebas pendientes</string>
     <string name="weekly_summary_notification_channel">Resumen de la semana</string>
     <string name="task_notification_text">Abre Aquagenda para completar, posponer o ignorar esta tarea.</string>
-    <string name="due_tests_notification_text">Pruebas pendientes: %1$s</string>
+    <string name="due_tests_notification_title">Pruebas para hoy</string>
     <string name="weekly_summary_notification_ready">Tu resumen de la semana está listo</string>
+    <string name="weekly_summary_notification_text">Abre Aquagenda para ver cómo fue tu semana.</string>
     <plurals name="weekly_summary_notification">
-        <item quantity="one">Tu resumen de la semana está listo · %1$d semana de cuidado regular</item>
-        <item quantity="other">Tu resumen de la semana está listo · %1$d semanas de cuidado regular</item>
+        <item quantity="one">%1$d semana de cuidado regular</item>
+        <item quantity="other">%1$d semanas de cuidado regular</item>
     </plurals>
     <string name="widget_small_label">Mi acuario</string>
     <string name="widget_medium_label">Mi acuario en detalle</string>

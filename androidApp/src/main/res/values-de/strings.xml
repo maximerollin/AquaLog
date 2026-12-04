@@ -5,11 +5,12 @@
     <string name="due_tests_notification_channel">Fällige Tests</string>
     <string name="weekly_summary_notification_channel">Wochenbilanz</string>
     <string name="task_notification_text">Öffnen Sie Aquagenda, um diesen Termin zu erledigen, zu verschieben oder zu ignorieren.</string>
-    <string name="due_tests_notification_text">Fällige Tests: %1$s</string>
+    <string name="due_tests_notification_title">Heute fällige Tests</string>
     <string name="weekly_summary_notification_ready">Ihre Wochenbilanz ist bereit</string>
+    <string name="weekly_summary_notification_text">Öffnen Sie Aquagenda, um Ihre Woche zu sehen.</string>
     <plurals name="weekly_summary_notification">
-        <item quantity="one">Ihre Wochenbilanz ist bereit · %1$d Woche regelmäßiger Pflege</item>
-        <item quantity="other">Ihre Wochenbilanz ist bereit · %1$d Wochen regelmäßiger Pflege</item>
+        <item quantity="one">%1$d Woche regelmäßiger Pflege</item>
+        <item quantity="other">%1$d Wochen regelmäßiger Pflege</item>
     </plurals>
     <string name="widget_small_label">Mein Aquarium</string>
     <string name="widget_medium_label">Mein Aquarium im Detail</string>
