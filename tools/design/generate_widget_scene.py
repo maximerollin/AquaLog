@@ -6,11 +6,14 @@ A widget runs no code of its own, so every movement of the scene is a view anima
 its group's layoutAnimation when the host lays the widget out. Writes:
 - anim/widget_swim_*, widget_sway_*, widget_bubble_* and their widget_group_* layoutAnimation wrappers;
 - layout/widget_live_scene.xml: fish slots gone, filled by WidgetScene.kt;
-- layout/widget_preview_scene.xml: the same scene with sample inhabitants, for the widget picker's previews.
+- layout/widget_preview_scene.xml: the same scene with sample inhabitants, for the widget picker's previews;
+- drawable/widget_preview_image.xml: a still of that scene, for pickers that show previewImage (API 30 and older,
+  and launchers such as realme UI's that ignore previewLayout).
 The water, plants and bubble are hand-drawn vectors (drawable/widget_scene_*.xml).
 """
 
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HEADER = '<?xml version="1.0" encoding="utf-8"?>\n'
@@ -162,6 +165,7 @@ def scene(preview):
         if preview
         else "The widget's live scene. The fish slots stay gone until the widget fills them (WidgetScene.kt)."
     )
+    lanes_id = "" if preview else '\n        android:id="@+id/widget_scene_lanes"'
     return HEADER + GENERATED + f"""<!--
   {purpose}
   Every movement is a looping view animation that its group starts when it is laid out (layoutAnimation).
@@ -189,8 +193,9 @@ def scene(preview):
         android:gravity="bottom"
         android:orientation="horizontal">
 {spacer("0.3")}{animated("widget_group_sway_a", plant("a", 22, 40))}{spacer("3")}{animated("widget_group_sway_c", plant("c", 18, 28))}{spacer("1")}{animated("widget_group_sway_b", plant("b", 24, 46))}{spacer("0.25")}    </LinearLayout>
-    <!-- The lanes share the height, so the scene keeps its depth from a 56 dp band to a tall widget. -->
-    <LinearLayout
+    <!-- The lanes share the height, so the scene keeps its depth from a 56 dp band to a tall widget.
+         WidgetScene.kt can push them below text drawn over the scene (its top padding). -->
+    <LinearLayout{lanes_id}
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false"
@@ -205,6 +210,74 @@ def scene(preview):
         android:orientation="horizontal">
 {spacer("1.1")}{animated("widget_group_bubble_a", BUBBLE)}{spacer("0.06")}{animated("widget_group_bubble_b", BUBBLE)}{spacer("0.05")}{animated("widget_group_bubble_c", BUBBLE)}{spacer("2")}    </LinearLayout>
 </FrameLayout>
+"""
+
+
+# A still of the scene: (family, tint, x, y, width in the 200 × 150 viewport, mirrored), fish facing right by default.
+STILL = [
+    ("labyrinth", "#FFC0792B", 120, 22, 30, True),
+    ("tetra", "#FF1E88E5", 34, 52, 24, False),
+    ("tetra", "#FF1E88E5", 54, 60, 24, False),
+    ("tetra", "#FF1E88E5", 40, 68, 24, False),
+    ("livebearer", "#FFFFA000", 128, 82, 26, True),
+    ("livebearer", "#FFFFA000", 150, 92, 26, True),
+    ("catfish", "#FF5D5348", 66, 116, 26, False),
+    ("shrimp", "#FF8D6E63", 150, 124, 20, False),
+]
+
+
+def vector_paths(drawable):
+    """The viewport and the paths (data, fill) of a vector drawable."""
+    root = ET.parse(drawable).getroot()
+    android = "{http://schemas.android.com/apk/res/android}"
+    viewport = (float(root.get(android + "viewportWidth")), float(root.get(android + "viewportHeight")))
+    paths = [(path.get(android + "pathData"), path.get(android + "fillColor")) for path in root.iter("path")]
+    return viewport, paths
+
+
+def still(res):
+    drawable = res / "drawable"
+    plants = []
+    for name, x, height in [("a", 8, 52), ("c", 92, 36), ("b", 160, 58)]:
+        (vw, vh), paths = vector_paths(drawable / f"widget_scene_plant_{name}.xml")
+        scale = height / vh
+        body = "".join(f'        <path android:fillColor="{fill}" android:pathData="{data}" />\n' for data, fill in paths)
+        plants.append(
+            f'    <group android:translateX="{x}" android:translateY="{146 - height}" android:scaleX="{scale:.3f}" android:scaleY="{scale:.3f}">\n{body}    </group>\n'
+        )
+    fish = []
+    for family, tint, x, y, width, mirrored in STILL:
+        (vw, vh), paths = vector_paths(drawable / f"widget_family_{family}.xml")
+        scale = width / vw
+        flip = -1 if mirrored else 1
+        outline = "".join(f'            <path android:fillColor="#FF000000" android:pathData="{data}" />\n' for data, _ in paths)
+        body = "".join(f'            <path android:fillColor="{tint}" android:pathData="{data}" />\n' for data, _ in paths)
+        # The outline is the silhouette 12 % larger behind it, as the live scene's halo.
+        fish.append(
+            f"""    <group android:translateX="{x}" android:translateY="{y}" android:scaleX="{flip * scale:.3f}" android:scaleY="{scale:.3f}"
+        android:pivotX="{vw / 2}" android:pivotY="{vh / 2}">
+        <group android:scaleX="1.12" android:scaleY="1.2" android:pivotX="{vw / 2}" android:pivotY="{vh / 2}">
+{outline}        </group>
+{body.replace("            ", "        ")}    </group>
+"""
+        )
+    _, water = vector_paths(drawable / "widget_scene_water.xml")
+    return HEADER + GENERATED + """<!-- A still of the live scene, for pickers that show previewImage instead of the layout previews. -->
+<vector xmlns:aapt="http://schemas.android.com/aapt" xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="150dp" android:viewportWidth="200" android:viewportHeight="150">
+    <path android:pathData="M0,0 H200 V150 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="150">
+                <item android:color="#FF3D9184" android:offset="0" />
+                <item android:color="#FF1F7468" android:offset="0.5" />
+                <item android:color="#FF0F4A43" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#1AFFFFFF" android:pathData="M60,0 H82 L36,150 H14 Z" />
+    <path android:fillColor="#10FFFFFF" android:pathData="M138,0 H156 L110,150 H92 Z" />
+""" + "".join(plants) + """    <path android:fillColor="#FFD6C497" android:pathData="M0,138 Q100,124 200,138 V150 H0 Z" />
+""" + "".join(fish) + """</vector>
 """
 
 
@@ -224,6 +297,7 @@ def main(res):
         (anim / f"widget_group_bubble_{name}.xml").write_text(group(f"widget_bubble_{name}"))
     (res / "layout" / "widget_live_scene.xml").write_text(scene(preview=False))
     (res / "layout" / "widget_preview_scene.xml").write_text(scene(preview=True))
+    (res / "drawable" / "widget_preview_image.xml").write_text(still(res))
 
 
 if __name__ == "__main__":

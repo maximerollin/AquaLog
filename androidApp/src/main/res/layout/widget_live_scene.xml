@@ -49,8 +49,10 @@
         </FrameLayout>
         <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="0.25" />
     </LinearLayout>
-    <!-- The lanes share the height, so the scene keeps its depth from a 56 dp band to a tall widget. -->
+    <!-- The lanes share the height, so the scene keeps its depth from a 56 dp band to a tall widget.
+         WidgetScene.kt can push them below text drawn over the scene (its top padding). -->
     <LinearLayout
+        android:id="@+id/widget_scene_lanes"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false"

@@ -72,7 +72,8 @@ private fun SmallTank(text: WidgetTankText, groups: List<PresentGroup>) {
         widgetSurface(openAppAction(text.aquariumId, WidgetTarget.HOME))
             .semantics { contentDescription = text.contentDescription },
     ) {
-        LiveScene(groups, GlanceModifier.fillMaxSize())
+        // The fish swim below the name and next step, not behind them.
+        LiveScene(groups, GlanceModifier.fillMaxSize(), topInset = TEXT_HEIGHT)
         Column(
             GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_scene_scrim_top))
                 .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 20.dp),
@@ -94,3 +95,6 @@ private fun SmallTank(text: WidgetTankText, groups: List<PresentGroup>) {
         }
     }
 }
+
+// The name (16 sp) and up to two lines of next step (13 sp) with their padding, over the top of the scene.
+private val TEXT_HEIGHT = 64.dp

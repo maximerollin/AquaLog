@@ -4,7 +4,10 @@ import android.content.Context
 import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.appwidget.AndroidRemoteViews
@@ -44,9 +47,14 @@ fun sceneLanes(groups: List<PresentGroup>): Map<SceneLane, LaneFill> = buildMap 
     }
 }
 
-/** The live scene with [groups] swimming in it; a widget cannot run code, so all the motion is in the layout. */
-fun liveScene(context: Context, groups: List<PresentGroup>): RemoteViews {
+/**
+ * The live scene with [groups] swimming in it; a widget cannot run code, so all the motion is in the layout.
+ * The fish swim below [topInset], where text drawn over the scene ends; the water still fills the whole scene.
+ */
+fun liveScene(context: Context, groups: List<PresentGroup>, topInset: Dp = 0.dp): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_live_scene)
+    val top = (LANES_TOP_PADDING + topInset).value * context.resources.displayMetrics.density
+    views.setViewPadding(R.id.widget_scene_lanes, 0, top.roundToInt(), 0, 0)
     sceneLanes(groups).forEach { (lane, fill) ->
         val drawing = familyDrawable(fill.group.family)
         val tint = (fill.group.species?.color ?: CUSTOM_TINT).toInt()
@@ -64,9 +72,12 @@ fun liveScene(context: Context, groups: List<PresentGroup>): RemoteViews {
 }
 
 @Composable
-fun LiveScene(groups: List<PresentGroup>, modifier: GlanceModifier = GlanceModifier) {
-    AndroidRemoteViews(liveScene(LocalContext.current, groups), modifier)
+fun LiveScene(groups: List<PresentGroup>, modifier: GlanceModifier = GlanceModifier, topInset: Dp = 0.dp) {
+    AndroidRemoteViews(liveScene(LocalContext.current, groups, topInset), modifier)
 }
+
+// The layout's own padding above the surface lane.
+private val LANES_TOP_PADDING = 2.dp
 
 /** The ids of a fish slot: its frame (shown or gone), its black outline and its tinted body. */
 private fun slotIds(lane: SceneLane, slot: Int): Triple<Int, Int, Int> = when (lane) {
