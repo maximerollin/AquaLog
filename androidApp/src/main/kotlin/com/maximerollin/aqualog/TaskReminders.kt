@@ -166,8 +166,8 @@ private enum class ReminderChannel(val id: String, val nameRes: Int) {
     WEEKLY_SUMMARY("weekly-summary", R.string.weekly_summary_notification_channel),
 }
 
-/** Posts on [channel]; tapping opens the app. */
-private fun postReminder(context: Context, channel: ReminderChannel, notificationId: Int, title: String, text: String?) {
+/** Posts on [channel] in the app's colour, with the time it arrived; tapping opens the app. */
+private fun postReminder(context: Context, channel: ReminderChannel, notificationId: Int, title: String, text: String) {
     val notifications = context.getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         notifications.createNotificationChannel(
@@ -185,14 +185,28 @@ private fun postReminder(context: Context, channel: ReminderChannel, notificatio
     } else {
         @Suppress("DEPRECATION")
         android.app.Notification.Builder(context)
-    }.setSmallIcon(R.drawable.ic_notification)
+    }.setSmallIcon(notificationIcon())
+        .setColor(context.getColor(R.color.notification_accent))
+        // Since Android 7 the time is hidden unless asked for.
+        .setShowWhen(true)
+        .setWhen(System.currentTimeMillis())
         .setContentTitle(title)
         .setContentText(text)
+        .setStyle(android.app.Notification.BigTextStyle().bigText(text))
         .setContentIntent(openApp)
         .setAutoCancel(true)
         .build()
     notifications.notify(notificationId, notification)
 }
+
+/**
+ * realme UI and ColorOS draw the small icon in its own colours, so there it is the app icon. Stock Android and
+ * the others draw it as a one-colour silhouette on the app's teal, where only the fish reads.
+ */
+private fun notificationIcon(): Int =
+    if (Build.MANUFACTURER.lowercase() in FULL_COLOUR_ICON_MANUFACTURERS) R.mipmap.ic_launcher_round else R.drawable.ic_notification
+
+private val FULL_COLOUR_ICON_MANUFACTURERS = setOf("realme", "oppo")
 
 private const val DUE_TESTS_NOTIFICATION_ID = 0x7e57
 private const val WEEKLY_SUMMARY_NOTIFICATION_ID = 0xb11a
@@ -208,8 +222,13 @@ class DueTestReminderReceiver : BroadcastReceiver() {
                 // Without the permission nothing is shown, but the next reminder is still scheduled: the chain
                 // must survive until the permission is granted.
                 if (summary.dueToday.isNotEmpty() && !cannotNotify(context)) {
-                    val text = context.getString(R.string.due_tests_notification_text, dueTestsLabels(summary.dueToday))
-                    postReminder(context, ReminderChannel.DUE_TESTS, DUE_TESTS_NOTIFICATION_ID, text, null)
+                    postReminder(
+                        context,
+                        ReminderChannel.DUE_TESTS,
+                        DUE_TESTS_NOTIFICATION_ID,
+                        context.getString(R.string.due_tests_notification_title),
+                        dueTestsLabels(summary.dueToday),
+                    )
                 }
                 application.taskReminderScheduler.scheduleDueTests(summary.nextDueDate)
             } catch (failure: Exception) {
@@ -238,9 +257,15 @@ class WeeklySummaryReceiver : BroadcastReceiver() {
                     val text = if (series > 0) {
                         context.resources.getQuantityString(R.plurals.weekly_summary_notification, series, series)
                     } else {
-                        context.getString(R.string.weekly_summary_notification_ready)
+                        context.getString(R.string.weekly_summary_notification_text)
                     }
-                    postReminder(context, ReminderChannel.WEEKLY_SUMMARY, WEEKLY_SUMMARY_NOTIFICATION_ID, text, null)
+                    postReminder(
+                        context,
+                        ReminderChannel.WEEKLY_SUMMARY,
+                        WEEKLY_SUMMARY_NOTIFICATION_ID,
+                        context.getString(R.string.weekly_summary_notification_ready),
+                        text,
+                    )
                 }
             } catch (failure: Exception) {
                 // An imported Tâche with a malformed zone (ZoneId.of throws) must not crash the process every Sunday.
