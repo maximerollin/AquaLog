@@ -27,12 +27,15 @@ import com.maximerollin.aqualog.HomeOverview
 import com.maximerollin.aqualog.HomeValue
 import com.maximerollin.aqualog.home.HomeHero
 import com.maximerollin.aqualog.home.MiniScene
+import com.maximerollin.aqualog.home.sceneSprites
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.BuiltInParameter
+import com.maximerollin.aqualog.shared.Inhabitant
 import com.maximerollin.aqualog.shared.ParameterDefinition
 import com.maximerollin.aqualog.shared.VolumeUnit
 import com.maximerollin.aqualog.shared.assistance.ReadingLevel
+import com.maximerollin.aqualog.shared.encyclopedia.DrawingFamily
 import com.maximerollin.aqualog.ui.theme.AquaLogTheme
 import java.time.LocalDate
 import java.time.ZoneId
@@ -82,16 +85,37 @@ class HomeHeroSemanticsTest {
         onOpenPhoto: (() -> Unit)? = {},
         onOpenStatus: (() -> Unit)? = null,
         statusActionLabel: String? = null,
+        scene: MiniScene = MiniScene.Empty,
     ) = setContent {
         AquaLogTheme(false) {
             HomeHero(
                 aquarium = SALON, overview = overview, today = TODAY, inhabitantCount = inhabitantCount,
-                scene = MiniScene.Empty, still = true, photo = null,
+                scene = scene, still = true, photo = null,
                 onChangeAquarium = {}, onOpenPhoto = onOpenPhoto, onOpenHabitants = {}, onAddHabitants = {},
                 onOpenStatus = onOpenStatus, statusActionLabel = statusActionLabel,
             )
         }
     }
+
+    @Test
+    fun `a scene past its cap says how many animals it shows`() = withEnglish {
+        runComposeUiTest {
+            val forty = sceneSprites(listOf(neons(62)), emptyMap())
+            hero(sixOfSeven, scene = MiniScene(forty, 0, 62))
+            onNodeWithText("40 of 62 animals in the scene", useUnmergedTree = true).assertExists()
+        }
+    }
+
+    @Test
+    fun `a scene showing every animal adds no note`() = withEnglish {
+        runComposeUiTest {
+            val twenty = sceneSprites(listOf(neons(20)), emptyMap())
+            hero(sixOfSeven, scene = MiniScene(twenty, 0, 20))
+            onNodeWithText("animals in the scene", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        }
+    }
+
+    private fun neons(count: Int) = Inhabitant("n", "a", null, "Neon", DrawingFamily.TETRA, count, 0L)
 
     @Test
     fun `unmeasured aquarium shows no ring and the no-measurement title`() = withEnglish {

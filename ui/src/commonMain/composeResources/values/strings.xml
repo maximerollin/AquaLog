@@ -534,6 +534,7 @@
     <string name="habitants_remove_failed">The removal could not be saved. Try again.</string>
     <string name="habitants_add_one">Add an inhabitant</string>
     <string name="habitants_add_yours">Add your inhabitants</string>
+    <string name="home_scene_partial">%1$d of %2$d animals in the scene</string>
     <string name="habitants_custom_title">Add by hand</string>
     <string name="habitants_custom_name">Species name</string>
     <string name="habitants_custom_family">Family</string>

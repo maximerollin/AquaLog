@@ -534,6 +534,7 @@
     <string name="habitants_remove_failed">No se pudo guardar la retirada. Inténtalo de nuevo.</string>
     <string name="habitants_add_one">Añadir un habitante</string>
     <string name="habitants_add_yours">Añade tus habitantes</string>
+    <string name="home_scene_partial">%1$d de %2$d animales en la escena</string>
     <string name="habitants_custom_title">Añadir a mano</string>
     <string name="habitants_custom_name">Nombre de la especie</string>
     <string name="habitants_custom_family">Familia</string>

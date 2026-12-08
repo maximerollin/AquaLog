@@ -132,7 +132,7 @@ fun TankHome(
         encyclopedia?.let { species -> sceneSprites(state.inhabitants, species.associateBy { it.id }) }.orEmpty()
     }
     // Every Aquarium's own scene, for the pages of the pager that are not the current one yet.
-    val pageScenes = remember(state.inhabitantsByAquarium, encyclopedia) { miniScenes(state.inhabitantsByAquarium, encyclopedia, max = 12) }
+    val pageScenes = remember(state.inhabitantsByAquarium, encyclopedia) { miniScenes(state.inhabitantsByAquarium, encyclopedia, max = SCENE_SPRITES) }
     val pageInhabitantCounts = remember(state.inhabitantsByAquarium) { state.inhabitantsByAquarium.mapValues { (_, list) -> list.sumOf { it.count } } }
     val snackbar = remember { SnackbarHostState() }
     val currentIndex = state.aquariums.indexOfFirst { it.id == aquarium.id }.coerceAtLeast(0)
@@ -175,7 +175,7 @@ fun TankHome(
     }
     val currentHero = CurrentHero(
         overview = overview,
-        scene = MiniScene(sprites, decorPlants(state.inhabitants)),
+        scene = MiniScene(sprites, decorPlants(state.inhabitants), sceneAnimals(state.inhabitants)),
         inhabitantCount = state.inhabitants.sumOf { it.count },
         onOpenPhoto = viewModel::openPhoto,
         onOpenHabitants = { showHabitants = true },
