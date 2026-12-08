@@ -25,7 +25,6 @@ import com.maximerollin.aqualog.ui.theme.WaterPrimaryButtonText
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -59,20 +58,28 @@ class ScenePhysicsTest {
     }
 
     @Test
+    fun `each animal gets its own sprite while they fit`() {
+        // A tester added many fish and counted fewer in the scene: up to the cap, the scene shows exactly what was added.
+        assertEquals(31, sceneSprites(listOf(group("n", "neon", 25), group("g", "guppy", 6)), byId).size)
+        assertEquals(SCENE_SPRITES, sceneSprites(listOf(group("n", "neon", SCENE_SPRITES)), byId).size)
+        assertEquals(SCENE_SPRITES, sceneSprites(listOf(group("n", "neon", 200), group("g", "guppy", 6)), byId).size)
+    }
+
+    @Test
     fun `200 neons and 10 groups give at most 12 sprites, one per group`() {
         val others = species.filter { it.id != "neon" }.take(9).mapIndexed { i, s -> group("g$i", s.id, 5, s.family) }
-        val sprites = sceneSprites(listOf(group("neons", "neon", 200)) + others, byId)
+        val sprites = sceneSprites(listOf(group("neons", "neon", 200)) + others, byId, max = 12)
         assertEquals(12, sprites.size)
         val perDrawing = sprites.groupingBy { it.drawing }.eachCount()
         assertEquals(10, perDrawing.size)
         // Proportional: the 200 neons take the spare sprites.
-        assertEquals(3, perDrawing.getValue(sceneSprites(listOf(group("n", "neon", 1)), byId).single().drawing))
+        assertEquals(3, perDrawing.getValue(sceneSprites(listOf(group("n", "neon", 1)), byId, max = 12).single().drawing))
     }
 
     @Test
     fun `more groups than sprites keep the biggest groups, one each`() {
         val groups = (1..14).map { group("g$it", "neon", it) }
-        val sprites = sceneSprites(groups, byId)
+        val sprites = sceneSprites(groups, byId, max = 12)
         assertEquals(12, sprites.size)
         assertEquals(12, sprites.map { it.seed shr 4 }.distinct().size)
     }
@@ -169,8 +176,29 @@ class ScenePhysicsTest {
     }
 
     @Test
-    fun `sprite ranks fit in the seed`() {
-        assertFailsWith<IllegalArgumentException> { sceneSprites(emptyList(), byId, max = 17) }
+    fun `a mini-scene knows how many animals it has no sprite for`() {
+        val groups = listOf(group("n", "neon", 50), group("g", "guppy", 12), group("p", null, 8, DrawingFamily.PLANT, "Anubias"))
+        val scene = miniScenes(mapOf("a" to groups), species, SCENE_SPRITES).getValue("a")
+        assertEquals(62, scene.animals)
+        assertEquals(22, scene.unshown)
+        assertEquals(0, miniScenes(mapOf("a" to listOf(group("n", "neon", 20))), species, SCENE_SPRITES).getValue("a").unshown)
+    }
+
+    @Test
+    fun `a group of more than 16 swims as several schools of at most 16`() {
+        val seeds = sceneSprites(listOf(group("n", "neon", 40)), byId).map { it.seed }
+        assertEquals(40, seeds.distinct().size)
+        val schools = seeds.groupBy { it shr 4 }
+        assertEquals(listOf(16, 16, 8), schools.values.map { it.size })
+        // The first school keeps the key the group had when it was capped at 16: a small group's scene is unchanged.
+        assertEquals("n".hashCode() and 0xFFFFF, seeds.first() shr 4)
+    }
+
+    @Test
+    fun `sprites shrink as the scene fills, never below two thirds`() {
+        assertEquals(1f, crowdScale(12))
+        assertTrue(crowdScale(20) < 1f && crowdScale(30) < crowdScale(20))
+        assertEquals(.65f, crowdScale(SCENE_SPRITES))
     }
 
     @Test

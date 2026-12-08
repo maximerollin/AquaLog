@@ -56,6 +56,7 @@ import com.maximerollin.aqualog.resources.habitants_title
 import com.maximerollin.aqualog.resources.home_change_aquarium
 import com.maximerollin.aqualog.resources.home_inhabitants_count
 import com.maximerollin.aqualog.resources.home_no_measurement_yet
+import com.maximerollin.aqualog.resources.home_scene_partial
 import com.maximerollin.aqualog.resources.photo_add
 import com.maximerollin.aqualog.resources.photo_open
 import com.maximerollin.aqualog.resources.profile_cycling
@@ -170,6 +171,13 @@ fun HomeHero(
                     stringResource(Res.string.habitants_add_yours),
                     onAddHabitants,
                     Modifier.align(Alignment.End).padding(top = 8.dp, end = 4.dp),
+                )
+            }
+            // Past the scene's cap, says why fewer fish swim than were added (a tester counted them).
+            if (photo == null && scene.unshown > 0) {
+                HeroNote(
+                    stringResource(Res.string.home_scene_partial, scene.sprites.size, scene.animals),
+                    Modifier.align(Alignment.End).padding(top = 8.dp, end = 4.dp).testTag(SCENE_PARTIAL_TAG),
                 )
             }
             Spacer(Modifier.height(HeroDotsBottom + HeroDotsBand))
@@ -289,6 +297,19 @@ private fun InRangeRing(inRange: Int, measured: Int) {
 }
 
 /** A pill of dark glass on the water, with a 48 dp target. */
+@Composable
+private fun HeroNote(text: String, modifier: Modifier) {
+    val pill = RoundedCornerShape(50)
+    Text(
+        text,
+        modifier = modifier.background(HeroTextBacking, pill).padding(horizontal = 12.dp, vertical = 6.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = HeroText,
+    )
+}
+
+internal const val SCENE_PARTIAL_TAG = "scene-partial"
+
 @Composable
 private fun GlassChip(label: String, onClick: () -> Unit, modifier: Modifier) {
     val pill = RoundedCornerShape(50)

@@ -28,6 +28,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import org.jetbrains.compose.resources.DrawableResource
 
 /** One animal drawn in the scene. [tint] recolours a family silhouette; a dedicated drawing has none. */
@@ -65,12 +66,10 @@ fun familyMotion(family: DrawingFamily): Pair<MotionFamily, SwimZone> = when (fa
 }
 
 /**
- * At most [max] sprites for the present groups, shared in proportion to their counts with at least one per group
+ * One sprite per animal, up to [max]: past it they are shared in proportion to the counts with at least one per group
  * (the biggest groups when there are more than [max]). Plants are decor, not swimmers: they add none.
- * A sprite's seed is its group's (from the group id, so it keeps its place when other groups change) times 16 plus its rank.
  */
-fun sceneSprites(present: List<Inhabitant>, species: Map<String, Species>, max: Int = 12): List<SceneSprite> {
-    require(max <= 16) { "A sprite's rank is packed in the low 4 bits of its seed" }
+fun sceneSprites(present: List<Inhabitant>, species: Map<String, Species>, max: Int = SCENE_SPRITES): List<SceneSprite> {
     val groups = present.filter { it.family != DrawingFamily.PLANT && it.count > 0 }.sortedByDescending { it.count }.take(max)
     val shown = IntArray(groups.size) { 1 }
     repeat(max - groups.size) {
@@ -82,9 +81,27 @@ fun sceneSprites(present: List<Inhabitant>, species: Map<String, Species>, max: 
         val known = group.speciesId?.let(species::get)
         val (drawing, tint) = inhabitantDrawing(group, known)
         val (motion, zone) = known?.let { it.motion to it.zone } ?: familyMotion(group.family)
-        List(shown[index]) { rank -> SceneSprite(drawing, tint, motion, zone, (group.id.hashCode() and 0xFFFFF) shl 4 or rank) }
+        List(shown[index]) { n -> SceneSprite(drawing, tint, motion, zone, spriteSeed(group.id.hashCode(), n)) }
     }
 }
+
+/** The home scene draws one sprite per animal up to this many: 40 small fish still read as a tank, not a swarm. */
+const val SCENE_SPRITES = 40
+
+/** A school's members share their seed's high bits and differ by their rank in its low 4 bits: at most 16 a school. */
+private const val SCHOOL_SIZE = 16
+
+/**
+ * The [n]th sprite of a group: its group's key (from the group id, so it keeps its place when other groups change) times 16
+ * plus its rank. A group of more than 16 swims as several schools, each after the first with a key derived from the group's.
+ */
+private fun spriteSeed(groupHash: Int, n: Int): Int {
+    val key = groupHash xor (n / SCHOOL_SIZE) * -0x61c88647
+    return (key and 0xFFFFF) shl 4 or n % SCHOOL_SIZE
+}
+
+/** The sprites are drawn smaller as the scene fills, so a big community does not hide the water: full size up to 12. */
+fun crowdScale(sprites: Int): Float = if (sprites <= 12) 1f else sqrt(12f / sprites).coerceAtLeast(.65f)
 
 /** Plants are decor, not swimmers: each plant group adds one plant to the scene's decor, up to 3. */
 fun decorPlants(present: List<Inhabitant>): Int = present.count { it.family == DrawingFamily.PLANT }.coerceAtMost(3)
@@ -137,8 +154,17 @@ private fun noise(seed: Int, salt: Int): Float {
     return (h ushr 8) / 16_777_216f
 }
 
-/** What an Aquarium's mini-scene draws: its sprites and its decor plants. */
-data class MiniScene(val sprites: List<SceneSprite>, val plants: Int) {
+/** Every animal of the present groups, the ones the scene could draw a sprite for: plants are decor. */
+fun sceneAnimals(present: List<Inhabitant>): Int = present.filter { it.family != DrawingFamily.PLANT }.sumOf { it.count.coerceAtLeast(0) }
+
+/**
+ * What an Aquarium's mini-scene draws: its sprites and its decor plants. [animals] counts every animal it stands for,
+ * more than the sprites past the scene's cap.
+ */
+data class MiniScene(val sprites: List<SceneSprite>, val plants: Int, val animals: Int = sprites.size) {
+    /** Animals the scene has no sprite for, so the hero can say so. */
+    val unshown: Int get() = (animals - sprites.size).coerceAtLeast(0)
+
     companion object {
         val Empty = MiniScene(emptyList(), 0)
     }
@@ -148,7 +174,7 @@ data class MiniScene(val sprites: List<SceneSprite>, val plants: Int) {
 fun miniScenes(byAquarium: Map<String, List<Inhabitant>>, encyclopedia: List<Species>?, max: Int): Map<String, MiniScene> {
     if (encyclopedia == null) return emptyMap()
     val species = encyclopedia.associateBy { it.id }
-    return byAquarium.mapValues { (_, groups) -> MiniScene(sceneSprites(groups, species, max), decorPlants(groups)) }
+    return byAquarium.mapValues { (_, groups) -> MiniScene(sceneSprites(groups, species, max), decorPlants(groups), sceneAnimals(groups)) }
 }
 
 /** The encyclopedia: null while loading (so a scene does not flash silhouettes), empty when the file is unreadable. */

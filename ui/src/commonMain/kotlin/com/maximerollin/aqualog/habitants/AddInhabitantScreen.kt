@@ -197,7 +197,12 @@ private fun SpeciesSearch(
                 SpeciesSearchField(add.query, actions.onQueryChange, Modifier.padding(horizontal = 16.dp))
             }
             item(key = "kinds") {
-                FlowRow(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Wrapped chips get the same gap between lines as between chips, or the 48 dp chips of two lines touch.
+                FlowRow(
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     SpeciesKind.entries.forEach { kind ->
                         FilterChip(
                             selected = add.kind == kind,
@@ -309,7 +314,7 @@ private fun CustomInhabitantFields(add: AddInhabitantUiState, aquarium: Aquarium
             errorMessage = error,
         )
         GroupLabel(stringResource(Res.string.habitants_custom_family), Modifier.padding(top = 8.dp))
-        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DrawingFamily.entries.forEach { family ->
                 FilterChip(
                     selected = add.customFamily == family,

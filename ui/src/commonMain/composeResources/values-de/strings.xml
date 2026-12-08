@@ -534,6 +534,7 @@
     <string name="habitants_remove_failed">Das Entfernen konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>
     <string name="habitants_add_one">Bewohner hinzufügen</string>
     <string name="habitants_add_yours">Ihre Bewohner hinzufügen</string>
+    <string name="home_scene_partial">%1$d von %2$d Tieren in der Szene</string>
     <string name="habitants_custom_title">Von Hand hinzufügen</string>
     <string name="habitants_custom_name">Name der Art</string>
     <string name="habitants_custom_family">Familie</string>

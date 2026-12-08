@@ -127,8 +127,8 @@ fun TankScene(
             val sandBrush = Brush.verticalGradient(listOf(Color(0xFFD6C497), Color(0xFFC3AE7E)), sandTop, h)
             val stemStroke = Stroke(3 * dp)
             val bubbleStroke = Stroke(dp)
-            // Sprites are drawn at their vector size in the 140 dp scene, smaller in a thumbnail.
-            val spriteScale = minOf(1f, h / (140 * dp))
+            // Sprites are drawn at their vector size in the 140 dp scene, smaller in a thumbnail and in a crowded tank.
+            val spriteScale = minOf(1f, h / (140 * dp)) * crowdScale(inhabitants.size)
             val tints = inhabitants.map { sprite -> sprite.tint?.let { ColorFilter.tint(it) } }
             val leafSize = Size(10 * dp, 4 * dp)
             onDrawBehind {
