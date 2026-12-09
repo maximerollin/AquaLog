@@ -4,9 +4,9 @@
     <string name="task_notification_channel">Recordatorios de tareas</string>
     <string name="due_tests_notification_channel">Pruebas pendientes</string>
     <string name="weekly_summary_notification_channel">Resumen de la semana</string>
-    <string name="task_notification_text">¿Ya está? Toca Hecho. ¿Hoy no? Toca Mañana.</string>
+    <string name="task_notification_text">¿Hecho?</string>
     <string name="task_notification_done">Hecho</string>
-    <string name="task_notification_tomorrow">Mañana</string>
+    <string name="task_notification_later">Más tarde</string>
     <string name="due_tests_notification_title">Pruebas para hoy</string>
     <string name="weekly_summary_notification_ready">Tu resumen de la semana está listo</string>
     <string name="weekly_summary_notification_text">Abre Aquagenda para ver cómo fue tu semana.</string>
