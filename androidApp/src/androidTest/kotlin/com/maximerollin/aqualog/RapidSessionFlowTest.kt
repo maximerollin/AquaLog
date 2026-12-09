@@ -145,7 +145,7 @@ class RapidSessionFlowTest {
         nitrite.assertIsFocused()
         nitrite.performTextInput("0")
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Water change"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Water change"))
         composeRule.onNodeWithText("Water change").performClick()
         save.assertIsEnabled().performClick()
 

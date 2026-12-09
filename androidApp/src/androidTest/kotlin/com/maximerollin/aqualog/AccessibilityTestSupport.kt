@@ -58,6 +58,9 @@ internal fun setFontScale(scale: Float) {
     }
 }
 
+/** The Session screen's list: its day chips also scroll (sideways), so « the » scrollable is ambiguous there. */
+internal const val SESSION_LIST = "rapid-session-list"
+
 /** Icon-only controls (floating bar, Measure) expose their name as a content description. */
 internal fun hasLabel(label: String): SemanticsMatcher = hasText(label) or hasContentDescription(label)
 
