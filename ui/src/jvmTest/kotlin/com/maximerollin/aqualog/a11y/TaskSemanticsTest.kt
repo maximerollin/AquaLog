@@ -41,6 +41,7 @@ import com.maximerollin.aqualog.shared.MaintenanceActionType
 import com.maximerollin.aqualog.shared.TaskDate
 import com.maximerollin.aqualog.shared.TaskOccurrence
 import com.maximerollin.aqualog.shared.TaskRecurrence
+import com.maximerollin.aqualog.shared.TaskRepeat
 import com.maximerollin.aqualog.shared.VolumeUnit
 import com.maximerollin.aqualog.ui.theme.AquaLogTheme
 import java.util.Locale
@@ -95,7 +96,7 @@ class TaskSemanticsTest {
             tasks(
                 TaskUiState(
                     pendingOccurrences = listOf(evening, overdue),
-                    recurrenceByTaskId = mapOf("t1" to TaskRecurrence.WEEKLY),
+                    repeatByTaskId = mapOf("t1" to TaskRepeat(TaskRecurrence.WEEKLY)),
                 ),
             )
             val dueDate = LocalizedFormatters(Locale.FRENCH).date(2026, 11, 15)

@@ -77,6 +77,9 @@ import com.maximerollin.aqualog.shared.TaskInput
 import com.maximerollin.aqualog.shared.TaskUsage
 import com.maximerollin.aqualog.shared.TaskOccurrence
 import com.maximerollin.aqualog.shared.TaskRecurrence
+import com.maximerollin.aqualog.shared.TASK_INTERVAL_DAYS
+import com.maximerollin.aqualog.shared.TaskRepeat
+import com.maximerollin.aqualog.shared.TaskCountsFrom
 import com.maximerollin.aqualog.shared.TaskResolution
 import com.maximerollin.aqualog.shared.TaskResolutionInput
 import com.maximerollin.aqualog.shared.TrendPeriod
@@ -213,18 +216,36 @@ data class TaskUiState(
     val dueDate: String = "",
     val time: String = "",
     val recurrence: TaskRecurrence = TaskRecurrence.ONCE,
+    /** The N of « every N days », kept while another recurrence is picked. */
+    val intervalDays: Int = DEFAULT_TASK_INTERVAL_DAYS,
+    val countsFrom: TaskCountsFrom = TaskCountsFrom.DUE_DATE,
+    /** Once the person picks where the next Occurrence counts from, a change of recurrence no longer resets it. */
+    val countsFromChosen: Boolean = false,
     val linkedAction: MaintenanceActionType? = null,
     /** The pending Occurrence whose Task the form edits; null while it creates one. */
     val editingOccurrenceId: String? = null,
     val pendingOccurrences: List<TaskOccurrence> = emptyList(),
-    /** Each Task's recurrence by Task id; a Task missing here shows none. */
-    val recurrenceByTaskId: Map<String, TaskRecurrence> = emptyMap(),
+    /** How each Task comes back, by Task id; a Task missing here shows none. */
+    val repeatByTaskId: Map<String, TaskRepeat> = emptyMap(),
     val showValidationError: Boolean = false,
     val isSaving: Boolean = false,
     val batteryOptimizationActive: Boolean = false,
     /** Counts the saves that succeeded: the screen closes its creation sheet when it changes. */
     val savedCount: Int = 0,
-)
+) {
+    /** Only an « every N days » Task keeps its interval; a one-off counts from nothing. */
+    val intervalDaysToSave: Int? get() = intervalDays.takeIf { recurrence == TaskRecurrence.EVERY_N_DAYS }
+}
+
+/** « Every 3 days »: the interval a new « every N days » Task starts with. */
+const val DEFAULT_TASK_INTERVAL_DAYS = 3
+
+/**
+ * Where a Task counts from unless the person picks: the day it was done for « every N days » (« 3 days after I fed
+ * the fry »), the due date for a calendar rhythm (« every Sunday »).
+ */
+fun defaultCountsFrom(recurrence: TaskRecurrence): TaskCountsFrom =
+    if (recurrence == TaskRecurrence.EVERY_N_DAYS) TaskCountsFrom.DONE_DAY else TaskCountsFrom.DUE_DATE
 
 data class TrendsUiState(
     val isLoading: Boolean = false,
@@ -708,8 +729,8 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch {
-            aquariumRepository.observeTaskRecurrences().collectLatest { recurrences ->
-                mutableUiState.update { state -> state.copy(tasks = state.tasks.copy(recurrenceByTaskId = recurrences)) }
+            aquariumRepository.observeTaskRepeats().collectLatest { repeats ->
+                mutableUiState.update { state -> state.copy(tasks = state.tasks.copy(repeatByTaskId = repeats)) }
             }
         }
         viewModelScope.launch {
@@ -1539,7 +1560,20 @@ class HomeViewModel(
     fun updateTaskTime(value: String) = updateTasks { it.copy(time = value, showValidationError = false) }
 
     fun selectTaskRecurrence(value: TaskRecurrence) = updateTasks {
-        it.copy(recurrence = value, showValidationError = false)
+        it.copy(
+            recurrence = value,
+            countsFrom = if (it.countsFromChosen) it.countsFrom else defaultCountsFrom(value),
+            showValidationError = false,
+        )
+    }
+
+    /** The N of « every N days », kept within [TASK_INTERVAL_DAYS]. */
+    fun updateTaskIntervalDays(value: Int) = updateTasks {
+        it.copy(intervalDays = value.coerceIn(TASK_INTERVAL_DAYS), showValidationError = false)
+    }
+
+    fun selectTaskCountsFrom(value: TaskCountsFrom) = updateTasks {
+        it.copy(countsFrom = value, countsFromChosen = true, showValidationError = false)
     }
 
     fun selectTaskLinkedAction(type: MaintenanceActionType?, suggestedTitle: String) = updateTasks {
@@ -1553,7 +1587,8 @@ class HomeViewModel(
     /** A blank form: nothing of the Task created or edited before is carried over. */
     fun startNewTask() = updateTasks {
         it.copy(
-            title = "", time = "", recurrence = TaskRecurrence.ONCE, linkedAction = null, editingOccurrenceId = null,
+            title = "", time = "", recurrence = TaskRecurrence.ONCE, intervalDays = DEFAULT_TASK_INTERVAL_DAYS,
+            countsFrom = TaskCountsFrom.DUE_DATE, countsFromChosen = false, linkedAction = null, editingOccurrenceId = null,
             dueDate = LocalDate.now(ZoneId.of(currentTimeZoneId())).toString(), showValidationError = false,
         )
     }
@@ -1564,7 +1599,11 @@ class HomeViewModel(
             title = occurrence.title,
             dueDate = LocalDate.of(occurrence.dueDate.year, occurrence.dueDate.month, occurrence.dueDate.day).toString(),
             time = occurrence.minuteOfDay?.let { minute -> "%02d:%02d".format(minute / 60, minute % 60) }.orEmpty(),
-            recurrence = it.recurrenceByTaskId[occurrence.taskId] ?: TaskRecurrence.ONCE,
+            recurrence = it.repeatByTaskId[occurrence.taskId]?.recurrence ?: TaskRecurrence.ONCE,
+            intervalDays = it.repeatByTaskId[occurrence.taskId]?.intervalDays ?: DEFAULT_TASK_INTERVAL_DAYS,
+            countsFrom = it.repeatByTaskId[occurrence.taskId]?.countsFrom ?: TaskCountsFrom.DUE_DATE,
+            // The Task's own choice is kept when its recurrence changes.
+            countsFromChosen = true,
             linkedAction = occurrence.maintenanceActionType,
             editingOccurrenceId = occurrence.id,
             showValidationError = false,
@@ -1584,6 +1623,8 @@ class HomeViewModel(
                         minuteOfDay = time?.let { it.hour * 60 + it.minute },
                         timeZoneId = currentTimeZoneId(),
                         maintenanceActionType = form.linkedAction,
+                        intervalDays = form.intervalDaysToSave,
+                        countsFrom = form.countsFrom,
                     ),
                 )
             }.onSuccess { updated ->
@@ -1624,6 +1665,8 @@ class HomeViewModel(
                         minuteOfDay = time?.let { it.hour * 60 + it.minute },
                         timeZoneId = currentTimeZoneId(),
                         maintenanceActionType = form.linkedAction,
+                        intervalDays = form.intervalDaysToSave,
+                        countsFrom = form.countsFrom,
                     ),
                 )
             }.onSuccess { created ->
@@ -1648,45 +1691,28 @@ class HomeViewModel(
 
     fun resolveTask(occurrence: TaskOccurrence, resolution: TaskResolution) {
         viewModelScope.launch {
-            if (resolution == TaskResolution.COMPLETED) {
-                runCatching { taskCompleter.complete(occurrence) }
-                return@launch
+            when (resolution) {
+                TaskResolution.COMPLETED -> runCatching { taskCompleter.complete(occurrence) }
+                TaskResolution.POSTPONED -> runCatching { taskCompleter.postponeOneDay(occurrence) }
+                TaskResolution.IGNORED -> skipTask(occurrence)
             }
-            val postponed = if (resolution == TaskResolution.POSTPONED) {
-                // From today when the Occurrence is late: one day after an old due date would still be overdue.
-                maxOf(
-                    LocalDate.of(occurrence.dueDate.year, occurrence.dueDate.month, occurrence.dueDate.day),
-                    LocalDate.now(ZoneId.of(currentTimeZoneId())),
-                ).plusDays(1)
-            } else {
-                null
-            }
-            runCatching {
-                aquariumRepository.resolveTaskOccurrence(
-                    TaskResolutionInput(
-                        occurrenceId = occurrence.id,
-                        resolution = resolution,
-                        resolvedAtEpochMillis = currentTimeMillis(),
-                        postponedUntil = postponed?.let {
-                            TaskDate(it.year, it.monthValue, it.dayOfMonth)
-                        },
-                        postponedMinuteOfDay = occurrence.minuteOfDay,
-                        postponedTimeZoneId = occurrence.timeZoneId,
-                    ),
-                )
-            }.onSuccess { result ->
-                taskReminderScheduler.cancel(occurrence.id)
-                result.nextOccurrence?.let(taskReminderScheduler::schedule)
-                recordProductEvent(
-                    ProductEvent.TaskUsed(
-                        when (resolution) {
-                            TaskResolution.COMPLETED -> TaskUsage.COMPLETED
-                            TaskResolution.POSTPONED -> TaskUsage.POSTPONED
-                            TaskResolution.IGNORED -> TaskUsage.SKIPPED
-                        },
-                    ),
-                )
-            }
+        }
+    }
+
+    /** Skipped: no next date shift, the Task comes back on its usual rhythm. */
+    private suspend fun skipTask(occurrence: TaskOccurrence) {
+        runCatching {
+            aquariumRepository.resolveTaskOccurrence(
+                TaskResolutionInput(
+                    occurrenceId = occurrence.id,
+                    resolution = TaskResolution.IGNORED,
+                    resolvedAtEpochMillis = currentTimeMillis(),
+                ),
+            )
+        }.onSuccess { result ->
+            taskReminderScheduler.cancel(occurrence.id)
+            result.nextOccurrence?.let(taskReminderScheduler::schedule)
+            recordProductEvent(ProductEvent.TaskUsed(TaskUsage.SKIPPED))
         }
     }
 

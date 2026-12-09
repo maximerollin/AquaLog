@@ -4,7 +4,9 @@
     <string name="task_notification_channel">Task reminders</string>
     <string name="due_tests_notification_channel">Tests due</string>
     <string name="weekly_summary_notification_channel">Weekly summary</string>
-    <string name="task_notification_text">Open Aquagenda to complete, postpone or ignore this occurrence.</string>
+    <string name="task_notification_text">Done already? Tap Done. Not today? Tap Tomorrow.</string>
+    <string name="task_notification_done">Done</string>
+    <string name="task_notification_tomorrow">Tomorrow</string>
     <string name="due_tests_notification_title">Tests due today</string>
     <string name="weekly_summary_notification_ready">Your weekly summary is ready</string>
     <string name="weekly_summary_notification_text">Open Aquagenda to see how your week went.</string>

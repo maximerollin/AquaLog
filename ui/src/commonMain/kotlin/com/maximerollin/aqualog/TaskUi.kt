@@ -1,5 +1,16 @@
 package com.maximerollin.aqualog
 
+import com.maximerollin.aqualog.shared.TASK_INTERVAL_DAYS
+import com.maximerollin.aqualog.shared.TaskRepeat
+import com.maximerollin.aqualog.shared.TaskCountsFrom
+import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -131,6 +142,8 @@ fun TaskScreen(
             onDueDateChange = viewModel::updateTaskDueDate,
             onTimeChange = viewModel::updateTaskTime,
             onRecurrenceSelect = viewModel::selectTaskRecurrence,
+            onIntervalDaysChange = viewModel::updateTaskIntervalDays,
+            onCountsFromSelect = viewModel::selectTaskCountsFrom,
             onLinkedActionSelect = viewModel::selectTaskLinkedAction,
             onSave = viewModel::createTask,
         ),
@@ -150,6 +163,8 @@ internal class TaskActions(
     val onDueDateChange: (String) -> Unit = {},
     val onTimeChange: (String) -> Unit = {},
     val onRecurrenceSelect: (TaskRecurrence) -> Unit = {},
+    val onIntervalDaysChange: (Int) -> Unit = {},
+    val onCountsFromSelect: (TaskCountsFrom) -> Unit = {},
     val onLinkedActionSelect: (type: MaintenanceActionType?, suggestedTitle: String) -> Unit = { _, _ -> },
     val onSave: () -> Unit = {},
 )
@@ -262,7 +277,7 @@ internal fun TaskContent(
                             key(occurrence.id) {
                                 TaskRow(
                                     occurrence = occurrence,
-                                    recurrence = state.recurrenceByTaskId[occurrence.taskId],
+                                    repeat = state.repeatByTaskId[occurrence.taskId],
                                     overdue = occurrence.dueDate.toEpochDay() < today.toEpochDay(),
                                     actions = actions,
                                     onEdit = {
@@ -381,9 +396,43 @@ private fun NewTaskSheet(state: TaskUiState, actions: TaskActions, onDismiss: ()
                     FilterChip(
                         selected = state.recurrence == recurrence,
                         onClick = { actions.onRecurrenceSelect(recurrence) },
-                        label = { Text(recurrence.label()) },
+                        label = { Text(TaskRepeat(recurrence, state.intervalDays).label()) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
+                }
+            }
+            if (state.recurrence == TaskRecurrence.EVERY_N_DAYS) {
+                IntervalStepper(state.intervalDays, actions.onIntervalDaysChange)
+            }
+            if (state.recurrence != TaskRecurrence.ONCE) {
+                // « Every Sunday » or « a week after the last one »: what the next Occurrence counts from once done.
+                Text(
+                    stringResource(Res.string.task_counts_from_label),
+                    modifier = Modifier.padding(top = 12.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                FlowRow(
+                    modifier = Modifier.selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TaskCountsFrom.entries.forEach { countsFrom ->
+                        FilterChip(
+                            selected = state.countsFrom == countsFrom,
+                            onClick = { actions.onCountsFromSelect(countsFrom) },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (countsFrom) {
+                                            TaskCountsFrom.DUE_DATE -> Res.string.task_counts_from_due
+                                            TaskCountsFrom.DONE_DAY -> Res.string.task_counts_from_done
+                                        },
+                                    ),
+                                )
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                        )
+                    }
                 }
             }
             Text(
@@ -513,7 +562,7 @@ private fun ReminderBanner(
 @Composable
 private fun TaskRow(
     occurrence: TaskOccurrence,
-    recurrence: TaskRecurrence?,
+    repeat: TaskRepeat?,
     overdue: Boolean,
     actions: TaskActions,
     onEdit: () -> Unit,
@@ -536,7 +585,7 @@ private fun TaskRow(
     } else {
         occurrence.minuteOfDay?.let(formatter::time) ?: stringResource(Res.string.task_no_time)
     }
-    val detail = recurrence?.let { stringResource(Res.string.task_row_detail, lead, it.label()) } ?: lead
+    val detail = repeat?.let { stringResource(Res.string.task_row_detail, lead, it.label()) } ?: lead
     val styledDetail = buildAnnotatedString {
         append(detail)
         val start = if (overdue) detail.indexOf(overdueLabel) else -1
@@ -626,14 +675,43 @@ private fun TaskRow(
 }
 
 @Composable
-private fun TaskRecurrence.label(): String = stringResource(
-    when (this) {
-        TaskRecurrence.ONCE -> Res.string.task_once
-        TaskRecurrence.DAILY -> Res.string.task_daily
-        TaskRecurrence.WEEKLY -> Res.string.task_weekly
-        TaskRecurrence.MONTHLY -> Res.string.task_monthly
-    },
-)
+private fun TaskRepeat.label(): String = when (recurrence) {
+    TaskRecurrence.ONCE -> stringResource(Res.string.task_once)
+    TaskRecurrence.DAILY -> stringResource(Res.string.task_daily)
+    TaskRecurrence.WEEKLY -> stringResource(Res.string.task_weekly)
+    TaskRecurrence.MONTHLY -> stringResource(Res.string.task_monthly)
+    TaskRecurrence.EVERY_N_DAYS -> {
+        val days = intervalDays ?: DEFAULT_TASK_INTERVAL_DAYS
+        pluralStringResource(Res.plurals.task_every_n_days, days, days)
+    }
+}
+
+/** « Interval », then − / « 3 days » / +, within [TASK_INTERVAL_DAYS]; no keyboard. */
+@Composable
+private fun IntervalStepper(days: Int, onChange: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().testTag("task-interval"), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(Res.string.task_interval_label),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onSurface,
+        )
+        FilledTonalIconButton(onClick = { onChange(days - 1) }, enabled = days > TASK_INTERVAL_DAYS.first) {
+            Icon(AquagendaIcons.Minus, contentDescription = stringResource(Res.string.task_interval_decrease))
+        }
+        Text(
+            pluralStringResource(Res.plurals.task_interval_value, days, days),
+            modifier = Modifier.widthIn(min = 88.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            color = colors.onSurface,
+        )
+        FilledTonalIconButton(onClick = { onChange(days + 1) }, enabled = days < TASK_INTERVAL_DAYS.last) {
+            Icon(AquagendaIcons.Plus, contentDescription = stringResource(Res.string.task_interval_increase))
+        }
+    }
+}
 
 internal fun TaskDate.toIsoText(): String =
     "%04d-%02d-%02d".format(year, month, day)

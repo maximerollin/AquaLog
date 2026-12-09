@@ -117,6 +117,25 @@ class TaskCompleterTest {
     }
 
     @Test
+    fun `tomorrow moves an overdue Task to the day after today, at the same time`() = runTest {
+        val fixture = Fixture()
+        val aquariumId = fixture.createAquarium().id
+        val overdue = fixture.task(aquariumId, TaskDate(2026, 10, 20), null)
+
+        assertTrue(fixture.completer.postponeOneDay(overdue))
+
+        val next = fixture.repository.observePendingTaskOccurrences().first().single()
+        assertEquals(TaskDate(2026, 11, 4), next.dueDate)
+        assertEquals(overdue.minuteOfDay, next.minuteOfDay)
+        assertTrue(overdue.id in fixture.scheduler.cancelled)
+        assertEquals(listOf(next.id), fixture.scheduler.scheduled.map { it.id })
+        assertEquals(listOf<ProductEvent>(ProductEvent.TaskUsed(TaskUsage.POSTPONED)), fixture.events)
+        // Already moved: a second tap on a stale notification does nothing.
+        assertEquals(false, fixture.completer.postponeOneDay(overdue))
+        fixture.close()
+    }
+
+    @Test
     fun `a free-text task resolves without a Session`() = runTest {
         val fixture = Fixture()
         val aquariumId = fixture.createAquarium().id

@@ -194,7 +194,7 @@ class TaskRepositoryContractTest {
             TaskInput(aquariumId, "Glass", TaskRecurrence.ONCE, TaskDate(2027, 1, 11), null, "Europe/Paris"),
         ).task
 
-        val recurrences = fixture.repository.observeTaskRecurrences().first()
+        val recurrences = fixture.repository.observeTaskRepeats().first().mapValues { it.value.recurrence }
 
         assertEquals(mapOf(weekly.id to TaskRecurrence.WEEKLY, once.id to TaskRecurrence.ONCE), recurrences)
         fixture.close()
@@ -218,7 +218,7 @@ class TaskRepositoryContractTest {
         }
 
         val reopened = taskFixture(path)
-        val recurrences = reopened.repository.observeTaskRecurrences().first()
+        val recurrences = reopened.repository.observeTaskRepeats().first().mapValues { it.value.recurrence }
 
         assertEquals(mapOf(weekly.id to TaskRecurrence.WEEKLY), recurrences)
         reopened.close()
@@ -263,7 +263,7 @@ class TaskRepositoryContractTest {
         assertEquals(TaskDate(2027, 1, 31), pending.dueDate)
         assertEquals(8 * 60, pending.minuteOfDay)
         assertEquals(MaintenanceActionType.FERTILIZATION, pending.maintenanceActionType)
-        assertEquals(mapOf(created.task.id to TaskRecurrence.MONTHLY), fixture.repository.observeTaskRecurrences().first())
+        assertEquals(mapOf(created.task.id to TaskRecurrence.MONTHLY), fixture.repository.observeTaskRepeats().first().mapValues { it.value.recurrence })
         // The month-end anchor follows the new due date.
         val next = fixture.repository.resolveTaskOccurrence(
             TaskResolutionInput(pending.id, TaskResolution.IGNORED, 1_800_000_000_000L),
@@ -288,7 +288,7 @@ class TaskRepositoryContractTest {
 
         assertTrue(fixture.repository.observePendingTaskOccurrences().first().isEmpty())
         assertEquals(listOf(done.resolved.id), fixture.repository.observeResolvedTaskOccurrences().first().map { it.id })
-        assertEquals(setOf(dosing.task.id), fixture.repository.observeTaskRecurrences().first().keys)
+        assertEquals(setOf(dosing.task.id), fixture.repository.observeTaskRepeats().first().mapValues { it.value.recurrence }.keys)
         fixture.close()
     }
 

@@ -333,6 +333,14 @@
     <string name="task_daily">Diaria</string>
     <string name="task_weekly">Semanal</string>
     <string name="task_monthly">Mensual</string>
+    <plurals name="task_every_n_days"><item quantity="one">Cada %1$d día</item><item quantity="other">Cada %1$d días</item></plurals>
+    <string name="task_interval_label">Intervalo</string>
+    <plurals name="task_interval_value"><item quantity="one">%1$d día</item><item quantity="other">%1$d días</item></plurals>
+    <string name="task_interval_decrease">Un día menos</string>
+    <string name="task_interval_increase">Un día más</string>
+    <string name="task_counts_from_label">La siguiente cuenta desde</string>
+    <string name="task_counts_from_due">la fecha prevista</string>
+    <string name="task_counts_from_done">el día en que la haces</string>
     <string name="task_validation_error">Introduce un título, una fecha válida y, si quieres, una hora válida.</string>
     <string name="save_task">Guardar tarea</string>
     <string name="no_pending_tasks">No hay tarea pendiente.</string>

@@ -43,13 +43,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.maximerollin.aqualog.AquaLogApplication
+import com.maximerollin.aqualog.taskCompleter
 import com.maximerollin.aqualog.R
-import com.maximerollin.aqualog.TaskCompleter
 import com.maximerollin.aqualog.WidgetTarget
-import com.maximerollin.aqualog.shared.TaskDate
-import java.time.Instant
-import java.time.ZoneId
-import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 
@@ -80,7 +76,7 @@ class CompleteTaskAction : ActionCallback {
             try {
                 val occurrence = application.aquariumRepository.observePendingTaskOccurrences().first()
                     .firstOrNull { it.id == occurrenceId }
-                if (occurrence != null) taskCompleter(application).complete(occurrence)
+                if (occurrence != null) application.taskCompleter().complete(occurrence)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -88,18 +84,6 @@ class CompleteTaskAction : ActionCallback {
         }
         updateAllWidgets(context)
     }
-
-    private fun taskCompleter(application: AquaLogApplication) = TaskCompleter(
-        repository = application.aquariumRepository,
-        scheduler = application.taskReminderScheduler,
-        recordEvent = { event -> runCatching { application.productTelemetry.record(event) } },
-        now = application.currentTimeMillis,
-        today = {
-            Instant.ofEpochMilli(application.currentTimeMillis()).atZone(ZoneId.of(application.currentTimeZoneId())).toLocalDate()
-                .let { TaskDate(it.year, it.monthValue, it.dayOfMonth) }
-        },
-        newId = { UUID.randomUUID().toString() },
-    )
 
     companion object {
         val OCCURRENCE_ID = ActionParameters.Key<String>("occurrence-id")

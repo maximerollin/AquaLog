@@ -333,6 +333,14 @@
     <string name="task_daily">Täglich</string>
     <string name="task_weekly">Wöchentlich</string>
     <string name="task_monthly">Monatlich</string>
+    <plurals name="task_every_n_days"><item quantity="one">Alle %1$d Tag</item><item quantity="other">Alle %1$d Tage</item></plurals>
+    <string name="task_interval_label">Intervall</string>
+    <plurals name="task_interval_value"><item quantity="one">%1$d Tag</item><item quantity="other">%1$d Tage</item></plurals>
+    <string name="task_interval_decrease">Einen Tag weniger</string>
+    <string name="task_interval_increase">Einen Tag mehr</string>
+    <string name="task_counts_from_label">Die nächste zählt ab</string>
+    <string name="task_counts_from_due">dem geplanten Datum</string>
+    <string name="task_counts_from_done">dem Tag der Erledigung</string>
     <string name="task_validation_error">Geben Sie einen Titel, ein gültiges Datum und optional eine gültige Uhrzeit ein.</string>
     <string name="save_task">Aufgabe speichern</string>
     <string name="no_pending_tasks">Keine ausstehende Aufgabe.</string>

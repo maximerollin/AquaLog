@@ -333,6 +333,14 @@
     <string name="task_daily">Daily</string>
     <string name="task_weekly">Weekly</string>
     <string name="task_monthly">Monthly</string>
+    <plurals name="task_every_n_days"><item quantity="one">Every %1$d day</item><item quantity="other">Every %1$d days</item></plurals>
+    <string name="task_interval_label">Interval</string>
+    <plurals name="task_interval_value"><item quantity="one">%1$d day</item><item quantity="other">%1$d days</item></plurals>
+    <string name="task_interval_decrease">One day less</string>
+    <string name="task_interval_increase">One day more</string>
+    <string name="task_counts_from_label">The next one counts from</string>
+    <string name="task_counts_from_due">its due date</string>
+    <string name="task_counts_from_done">the day it’s done</string>
     <string name="task_validation_error">Enter a title, a valid date and an optional valid time.</string>
     <string name="save_task">Save Task</string>
     <string name="no_pending_tasks">No pending Task.</string>

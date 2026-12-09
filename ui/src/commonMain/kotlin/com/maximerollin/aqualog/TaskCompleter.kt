@@ -10,6 +10,7 @@ import com.maximerollin.aqualog.shared.TaskOccurrence
 import com.maximerollin.aqualog.shared.TaskResolution
 import com.maximerollin.aqualog.shared.TaskResolutionInput
 import com.maximerollin.aqualog.shared.TaskUsage
+import com.maximerollin.aqualog.shared.toEpochDay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,6 +61,29 @@ class TaskCompleter(
         )
         completeLinked(recorded, alsoOccurrenceId = occurrence.id)
         recorded
+    }
+
+    /**
+     * Moves [occurrence] to the day after, at the same time: from today when it is late, since one day after an old
+     * due date would still be overdue. Returns false when it is no longer pending. Throws on failure.
+     */
+    suspend fun postponeOneDay(occurrence: TaskOccurrence): Boolean = completeLock.withLock {
+        if (repository.observePendingTaskOccurrences().first().none { it.id == occurrence.id }) return@withLock false
+        val from = maxOf(occurrence.dueDate.toEpochDay(), today().toEpochDay())
+        val result = repository.resolveTaskOccurrence(
+            TaskResolutionInput(
+                occurrenceId = occurrence.id,
+                resolution = TaskResolution.POSTPONED,
+                resolvedAtEpochMillis = now(),
+                postponedUntil = TaskDate.fromEpochDay(from + 1),
+                postponedMinuteOfDay = occurrence.minuteOfDay,
+                postponedTimeZoneId = occurrence.timeZoneId,
+            ),
+        )
+        scheduler.cancel(occurrence.id)
+        result.nextOccurrence?.let(scheduler::schedule)
+        recordEvent(ProductEvent.TaskUsed(TaskUsage.POSTPONED))
+        true
     }
 
     /**

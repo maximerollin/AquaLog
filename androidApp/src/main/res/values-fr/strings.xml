@@ -4,7 +4,9 @@
     <string name="task_notification_channel">Rappels de tâches</string>
     <string name="due_tests_notification_channel">Tests à faire</string>
     <string name="weekly_summary_notification_channel">Bilan de la semaine</string>
-    <string name="task_notification_text">Ouvrez Aquagenda pour terminer, reporter ou ignorer cette tâche.</string>
+    <string name="task_notification_text">C’est fait ? Touchez Fait. Pas aujourd’hui ? Touchez Demain.</string>
+    <string name="task_notification_done">Fait</string>
+    <string name="task_notification_tomorrow">Demain</string>
     <string name="due_tests_notification_title">Tests à faire aujourd’hui</string>
     <string name="weekly_summary_notification_ready">Votre bilan de la semaine est prêt</string>
     <string name="weekly_summary_notification_text">Ouvrez Aquagenda pour voir comment s’est passée votre semaine.</string>

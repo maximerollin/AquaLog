@@ -146,7 +146,7 @@ class SettingsEditingFlowTest {
             assertEquals("Feed once", pending.title)
             assertEquals(
                 TaskRecurrence.WEEKLY,
-                runBlocking { application.aquariumRepository.observeTaskRecurrences().first() }.getValue(pending.taskId),
+                runBlocking { application.aquariumRepository.observeTaskRepeats().first() }.getValue(pending.taskId).recurrence,
             )
         } finally {
             scenario.close()

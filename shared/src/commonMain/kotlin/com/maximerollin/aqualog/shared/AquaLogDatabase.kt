@@ -151,6 +151,10 @@ data class TaskEntity(
     val recurrence: String,
     val monthlyAnchorDay: Int,
     val maintenanceActionType: String? = null,
+    /** Days between two Occurrences of an « every N days » Task; null for the other recurrences. */
+    val intervalDays: Int? = null,
+    /** [TaskCountsFrom.storageValue]. */
+    @ColumnInfo(defaultValue = "'due'") val countsFrom: String = TaskCountsFrom.DUE_DATE.storageValue,
 )
 
 @Entity(
@@ -1432,7 +1436,7 @@ abstract class SyncDao {
         AquariumPhotoSyncEntity::class,
         InhabitantEntity::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = true,
 )
 @ConstructedBy(AquaLogDatabaseConstructor::class)
@@ -1475,6 +1479,7 @@ fun createAquaLogDatabase(
         MIGRATION_14_15,
         MIGRATION_15_16,
         MIGRATION_16_17,
+        MIGRATION_17_18,
     )
     .build()
 
@@ -1653,4 +1658,10 @@ private val MIGRATION_16_17 = Migration(16, 17) { connection ->
             "removedAtEpochMillis INTEGER, PRIMARY KEY(id))",
     )
     connection.execSQL("CREATE INDEX IF NOT EXISTS index_inhabitants_aquariumId ON inhabitants (aquariumId)")
+}
+
+/** « Every N days » Tasks and Tasks counting from the day they were done; existing Tasks keep their fixed rhythm. */
+private val MIGRATION_17_18 = Migration(17, 18) { connection ->
+    connection.execSQL("ALTER TABLE tasks ADD COLUMN intervalDays INTEGER")
+    connection.execSQL("ALTER TABLE tasks ADD COLUMN countsFrom TEXT NOT NULL DEFAULT 'due'")
 }
