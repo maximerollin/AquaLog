@@ -135,6 +135,7 @@ import kotlin.math.round
 import java.io.Serializable
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.UUID
@@ -2237,8 +2238,22 @@ class HomeViewModel(
 
     fun retryTimeline() = observeTimeline()
 
+    /** A Session never lies in the future: a step past now stops at now. */
     fun shiftSessionTimeByMinutes(minutes: Int) = updateRapidSession {
-        it.copy(occurredAtEpochMillis = it.occurredAtEpochMillis + minutes * 60_000L)
+        it.copy(occurredAtEpochMillis = (it.occurredAtEpochMillis + minutes * 60_000L).coerceAtMost(currentTimeMillis()))
+    }
+
+    /** When the Session took place, as a day and a time in the device's time zone. */
+    fun sessionDateTime(epochMillis: Long): LocalDateTime =
+        Instant.ofEpochMilli(epochMillis).atZone(ZoneId.of(currentTimeZoneId())).toLocalDateTime()
+
+    /** The last day a Session may be dated: today, in the device's time zone. */
+    fun latestSessionDate(): LocalDate = sessionDateTime(currentTimeMillis()).toLocalDate()
+
+    /** Dates the Session at [date] and [time] (a past test written down later); a moment past now stops at now. */
+    fun setSessionDateTime(date: LocalDate, time: LocalTime) = updateRapidSession {
+        val chosen = date.atTime(time).atZone(ZoneId.of(currentTimeZoneId())).toInstant().toEpochMilli()
+        it.copy(occurredAtEpochMillis = chosen.coerceAtMost(currentTimeMillis()))
     }
 
     fun updateMeasurement(parameterDefinitionId: String, value: String) = updateRapidSession {
@@ -2297,19 +2312,22 @@ class HomeViewModel(
 
     fun dismissConcerns() = updateRapidSession { it.copy(pendingConcerns = emptyMap()) }
 
-    /** Editing skips the big-jump check: the context cannot tell which reading is the edited Session's own. */
+    /**
+     * Editing skips the big-jump check: the context cannot tell which reading is the edited Session's own.
+     * A Session dated before the last reading skips it too: the jump is measured from an earlier reading, to the Session's time.
+     */
     private fun RapidSessionUiState.concerns(): Map<String, MeasurementConcern> {
         val context = context ?: return emptyMap()
-        val now = currentTimeMillis()
         return context.activeParameters.mapNotNull { definition ->
             val value = evaluateMeasurement(measurementInputs[definition.id].orEmpty(), definition).value
                 ?: return@mapNotNull null
+            val lastAt = context.lastMeasurementTimes[definition.id]
             val concern = checkMeasurement(
                 definition,
                 value,
-                context.lastMeasurements[definition.id].takeIf { editingSessionId == null },
-                context.lastMeasurementTimes[definition.id],
-                now,
+                context.lastMeasurements[definition.id].takeIf { editingSessionId == null && lastAt != null && lastAt <= occurredAtEpochMillis },
+                lastAt,
+                occurredAtEpochMillis,
             )
             concern?.let { definition.id to it }
         }.toMap()
@@ -2329,6 +2347,7 @@ class HomeViewModel(
         val previousTypes = mutableUiState.value.sessionDetail?.takeIf { draft.editingSessionId == it.session.id }
             ?.maintenanceActions?.map { it.type }?.toSet().orEmpty()
         val isFirstSession = draft.editingSessionId == null && mutableUiState.value.latestSession == null
+        val latestBefore = mutableUiState.value.latestSession
         mutableUiState.update { it.copy(rapidSession = draft.copy(isSaving = true, saveError = false, pendingConcerns = emptyMap())) }
         viewModelScope.launch {
             runCatching {
@@ -2359,10 +2378,15 @@ class HomeViewModel(
                 }
             }.onSuccess { recorded ->
                 savedStateHandle[rapidSessionDraftKey] = null
+                // A Session dated before the latest one (a past test written down later) is not the latest.
+                val isLatest = latestBefore == null ||
+                    latestBefore.session.aquariumId != recorded.session.aquariumId ||
+                    latestBefore.session.id == recorded.session.id ||
+                    recorded.session.occurredAtEpochMillis >= latestBefore.session.occurredAtEpochMillis
                 mutableUiState.update {
                     it.copy(
                         rapidSession = null,
-                        latestSession = recorded,
+                        latestSession = if (isLatest) recorded else it.latestSession,
                         sessionDetail = if (draft.editingSessionId == null) null else recorded,
                     )
                 }
@@ -2375,8 +2399,10 @@ class HomeViewModel(
                     }
                 }
                 val isNewSession = draft.editingSessionId == null
-                val pistesAdvices = if (isNewSession) showPistesAfterSave(recorded) else null
-                runCatching { taskCompleter.completeLinked(recorded, previousTypes) }
+                // Advice reads the water as it is now: an older Session written down later gets none.
+                val pistesAdvices = if (isNewSession && isLatest) showPistesAfterSave(recorded) else null
+                // An action done on a past day ticks only the Tâches due by that day.
+                runCatching { taskCompleter.completeLinked(recorded, previousTypes, doneOn = dayOf(recorded.session.occurredAtEpochMillis)) }
                 recordProductEvent(
                     ProductEvent.SessionSaved(
                         if (draft.editingSessionId == null) SessionUsage.CREATED else SessionUsage.EDITED,

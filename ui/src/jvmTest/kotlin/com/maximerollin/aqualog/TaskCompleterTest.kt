@@ -94,6 +94,29 @@ class TaskCompleterTest {
     }
 
     @Test
+    fun `an action done on a past day ticks only the Tasks due by that day, and the next one follows that day`() = runTest {
+        val fixture = Fixture()
+        val aquariumId = fixture.createAquarium().id
+        val overdue = fixture.task(aquariumId, TaskDate(2026, 10, 20), MaintenanceActionType.WATER_CHANGE)
+        val dueToday = fixture.task(aquariumId, today, MaintenanceActionType.WATER_CHANGE, TaskRecurrence.ONCE)
+        val recorded = fixture.repository.saveRapidSession(
+            RapidSessionInput(
+                aquariumId, 1_700_000_000_000L, "last-week",
+                maintenanceActions = listOf(MaintenanceActionInput(MaintenanceActionType.WATER_CHANGE, "30", "L")),
+            ),
+        )
+
+        fixture.completer.completeLinked(recorded, doneOn = TaskDate(2026, 10, 28))
+
+        val pending = fixture.repository.observePendingTaskOccurrences().first()
+        assertTrue(pending.none { it.id == overdue.id })
+        assertTrue(pending.any { it.id == dueToday.id })
+        // Weekly from 20 October, caught up past the 28th: 3 November.
+        assertEquals(TaskDate(2026, 11, 3), pending.single { it.taskId == overdue.taskId }.dueDate)
+        fixture.close()
+    }
+
+    @Test
     fun `a free-text task resolves without a Session`() = runTest {
         val fixture = Fixture()
         val aquariumId = fixture.createAquarium().id

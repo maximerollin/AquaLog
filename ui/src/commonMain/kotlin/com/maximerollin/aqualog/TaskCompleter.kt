@@ -62,15 +62,19 @@ class TaskCompleter(
         recorded
     }
 
-    /** Resolves the linked Tâches that [recorded]'s actions satisfy. Throws when the resolution fails, so a caller that must know can react. */
+    /**
+     * Resolves the linked Tâches that [recorded]'s actions satisfy: those due by [doneOn], the day the actions were done
+     * (earlier than today for a Session dated in the past). Throws when the resolution fails, so a caller that must know can react.
+     */
     suspend fun completeLinked(
         recorded: RecordedSession,
         alreadyRecorded: Set<MaintenanceActionType> = emptySet(),
         alsoOccurrenceId: String? = null,
+        doneOn: TaskDate = today(),
     ) {
         val types = recorded.maintenanceActions.map { it.type }.toSet() - alreadyRecorded
         if (types.isEmpty() && alsoOccurrenceId == null) return
-        repository.completeLinkedTasks(recorded.session.aquariumId, types, today(), now(), alsoOccurrenceId)
+        repository.completeLinkedTasks(recorded.session.aquariumId, types, doneOn, now(), alsoOccurrenceId)
             .forEach { result ->
                 scheduler.cancel(result.resolved.id)
                 result.nextOccurrence?.let(scheduler::schedule)

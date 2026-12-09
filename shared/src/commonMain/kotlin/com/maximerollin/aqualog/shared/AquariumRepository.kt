@@ -125,13 +125,14 @@ interface AquariumRepository {
     suspend fun deleteTask(taskId: String)
 
     /**
-     * Resolves as COMPLETED every pending linked Occurrence of the Aquarium due on or before [today], plus
-     * [alsoOccurrenceId] whatever its date. Each next Occurrence falls strictly after [today].
+     * Resolves as COMPLETED every pending linked Occurrence of the Aquarium due on or before [doneOn], the day the
+     * actions were done (today, or a past day for a Session dated later), plus [alsoOccurrenceId] whatever its date.
+     * Each next Occurrence falls strictly after [doneOn].
      */
     suspend fun completeLinkedTasks(
         aquariumId: String,
         actionTypes: Set<MaintenanceActionType>,
-        today: TaskDate,
+        doneOn: TaskDate,
         resolvedAtEpochMillis: Long,
         alsoOccurrenceId: String? = null,
     ): List<TaskResolutionResult>
@@ -814,7 +815,7 @@ class RoomAquariumRepository(
     override suspend fun completeLinkedTasks(
         aquariumId: String,
         actionTypes: Set<MaintenanceActionType>,
-        today: TaskDate,
+        doneOn: TaskDate,
         resolvedAtEpochMillis: Long,
         alsoOccurrenceId: String?,
     ): List<TaskResolutionResult> {
@@ -822,12 +823,12 @@ class RoomAquariumRepository(
             it.aquariumId == aquariumId && (
                 it.id == alsoOccurrenceId || (
                     it.maintenanceActionType in actionTypes &&
-                        compareValuesBy(it.dueDate, today, TaskDate::year, TaskDate::month, TaskDate::day) <= 0
+                        compareValuesBy(it.dueDate, doneOn, TaskDate::year, TaskDate::month, TaskDate::day) <= 0
                     )
                 )
         }
         return due.map {
-            resolve(TaskResolutionInput(it.id, TaskResolution.COMPLETED, resolvedAtEpochMillis), catchUpAfter = today)
+            resolve(TaskResolutionInput(it.id, TaskResolution.COMPLETED, resolvedAtEpochMillis), catchUpAfter = doneOn)
         }
     }
 
