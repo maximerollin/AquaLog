@@ -4,7 +4,9 @@
     <string name="task_notification_channel">Aufgabenerinnerungen</string>
     <string name="due_tests_notification_channel">Fällige Tests</string>
     <string name="weekly_summary_notification_channel">Wochenbilanz</string>
-    <string name="task_notification_text">Öffnen Sie Aquagenda, um diesen Termin zu erledigen, zu verschieben oder zu ignorieren.</string>
+    <string name="task_notification_text">Schon erledigt? Tippen Sie auf Erledigt. Nicht heute? Tippen Sie auf Morgen.</string>
+    <string name="task_notification_done">Erledigt</string>
+    <string name="task_notification_tomorrow">Morgen</string>
     <string name="due_tests_notification_title">Heute fällige Tests</string>
     <string name="weekly_summary_notification_ready">Ihre Wochenbilanz ist bereit</string>
     <string name="weekly_summary_notification_text">Öffnen Sie Aquagenda, um Ihre Woche zu sehen.</string>

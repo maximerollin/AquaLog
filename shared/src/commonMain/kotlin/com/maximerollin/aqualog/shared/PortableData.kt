@@ -173,6 +173,8 @@ data class PortableTask(
     val recurrence: String,
     val monthlyAnchorDay: Int,
     val maintenanceActionType: String? = null,
+    val intervalDays: Int? = null,
+    val countsFrom: String = TaskCountsFrom.DUE_DATE.storageValue,
 )
 
 @Serializable
@@ -411,7 +413,8 @@ private fun PortableDataDocument.validationProblem(): PortableImportProblem? {
     }
     if (tasks.any {
             it.aquariumId !in aquariumsById || it.title.isBlank() || it.monthlyAnchorDay !in 1..31 ||
-                runCatching { TaskRecurrence.fromStorageValue(it.recurrence) }.isFailure ||
+                runCatching { requireValidInterval(TaskRecurrence.fromStorageValue(it.recurrence), it.intervalDays) }.isFailure ||
+                runCatching { TaskCountsFrom.fromStorageValue(it.countsFrom) }.isFailure ||
                 !it.maintenanceActionType.isKnownActionType()
         }
     ) {
@@ -581,10 +584,10 @@ private fun SessionEventEntity.toPortable() = PortableEvent(id, sessionId, type,
 private fun PortableEvent.toEntity() = SessionEventEntity(id, sessionId, type, note)
 
 private fun TaskEntity.toPortable() =
-    PortableTask(id, aquariumId, title, recurrence, monthlyAnchorDay, maintenanceActionType)
+    PortableTask(id, aquariumId, title, recurrence, monthlyAnchorDay, maintenanceActionType, intervalDays, countsFrom)
 
 private fun PortableTask.toEntity() =
-    TaskEntity(id, aquariumId, title, recurrence, monthlyAnchorDay, maintenanceActionType)
+    TaskEntity(id, aquariumId, title, recurrence, monthlyAnchorDay, maintenanceActionType, intervalDays, countsFrom)
 
 private fun TaskOccurrenceEntity.toPortable() = PortableTaskOccurrence(
     id,

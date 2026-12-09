@@ -42,6 +42,9 @@
             android:name=".TaskReminderReceiver"
             android:exported="false" />
         <receiver
+            android:name=".TaskNotificationActionReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".DueTestReminderReceiver"
             android:exported="false" />
         <receiver

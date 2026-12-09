@@ -24,12 +24,38 @@ data class TaskDate(val year: Int, val month: Int, val day: Int) {
 }
 
 enum class TaskRecurrence(val storageValue: String) {
-    ONCE("once"), DAILY("daily"), WEEKLY("weekly"), MONTHLY("monthly");
+    ONCE("once"), DAILY("daily"), WEEKLY("weekly"), MONTHLY("monthly"),
+
+    /** Every [AquariumTask.intervalDays] days, within [TASK_INTERVAL_DAYS]. */
+    EVERY_N_DAYS("every_n_days");
 
     companion object {
         fun fromStorageValue(value: String) = entries.first { it.storageValue == value }
     }
 }
+
+/** The days an « every N days » Task may leave between two Occurrences. */
+val TASK_INTERVAL_DAYS = 2..60
+
+/**
+ * Where the next Occurrence of a recurring Task counts from once one is done: the date it was due (a fixed rhythm,
+ * « every Sunday ») or the day it was done (« a week after the last water change », however late it was).
+ * Skipping an Occurrence always counts from its due date: nothing was done.
+ */
+enum class TaskCountsFrom(val storageValue: String) {
+    DUE_DATE("due"), DONE_DAY("done");
+
+    companion object {
+        fun fromStorageValue(value: String) = entries.first { it.storageValue == value }
+    }
+}
+
+/** How a Task comes back, as the form and a row show it. */
+data class TaskRepeat(
+    val recurrence: TaskRecurrence,
+    val intervalDays: Int? = null,
+    val countsFrom: TaskCountsFrom = TaskCountsFrom.DUE_DATE,
+)
 
 enum class TaskResolution(val storageValue: String) {
     COMPLETED("completed"), POSTPONED("postponed"), IGNORED("ignored");
@@ -46,7 +72,11 @@ data class AquariumTask(
     val recurrence: TaskRecurrence,
     val monthlyAnchorDay: Int,
     val maintenanceActionType: MaintenanceActionType? = null,
-)
+    val intervalDays: Int? = null,
+    val countsFrom: TaskCountsFrom = TaskCountsFrom.DUE_DATE,
+) {
+    val repeat: TaskRepeat get() = TaskRepeat(recurrence, intervalDays, countsFrom)
+}
 
 data class TaskOccurrence(
     val id: String,
@@ -69,6 +99,8 @@ data class TaskInput(
     val minuteOfDay: Int?,
     val timeZoneId: String,
     val maintenanceActionType: MaintenanceActionType? = null,
+    val intervalDays: Int? = null,
+    val countsFrom: TaskCountsFrom = TaskCountsFrom.DUE_DATE,
 )
 
 data class CreatedTask(val task: AquariumTask, val occurrence: TaskOccurrence)
@@ -82,6 +114,8 @@ data class TaskEditInput(
     val minuteOfDay: Int?,
     val timeZoneId: String,
     val maintenanceActionType: MaintenanceActionType? = null,
+    val intervalDays: Int? = null,
+    val countsFrom: TaskCountsFrom = TaskCountsFrom.DUE_DATE,
 )
 
 data class TaskResolutionInput(
@@ -95,11 +129,21 @@ data class TaskResolutionInput(
 
 data class TaskResolutionResult(val resolved: TaskOccurrence, val nextOccurrence: TaskOccurrence?)
 
-fun nextTaskDate(current: TaskDate, recurrence: TaskRecurrence, monthlyAnchorDay: Int): TaskDate =
+/** An « every N days » Task needs its interval, within [TASK_INTERVAL_DAYS]; the other recurrences have none. */
+fun requireValidInterval(recurrence: TaskRecurrence, intervalDays: Int?) {
+    if (recurrence == TaskRecurrence.EVERY_N_DAYS) {
+        require(intervalDays != null && intervalDays in TASK_INTERVAL_DAYS) { "Interval must be within $TASK_INTERVAL_DAYS days" }
+    } else {
+        require(intervalDays == null) { "Only an every-N-days Task has an interval" }
+    }
+}
+
+fun nextTaskDate(current: TaskDate, recurrence: TaskRecurrence, monthlyAnchorDay: Int, intervalDays: Int? = null): TaskDate =
     when (recurrence) {
         TaskRecurrence.ONCE -> current
         TaskRecurrence.DAILY -> current.plusDays(1)
         TaskRecurrence.WEEKLY -> current.plusDays(7)
+        TaskRecurrence.EVERY_N_DAYS -> current.plusDays(requireNotNull(intervalDays) { "An every-N-days Task needs its interval" })
         TaskRecurrence.MONTHLY -> {
             val nextMonth = if (current.month == 12) 1 else current.month + 1
             val nextYear = if (current.month == 12) current.year + 1 else current.year

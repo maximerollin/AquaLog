@@ -47,6 +47,7 @@ import com.maximerollin.aqualog.shared.SyncWorkScheduler
 import com.maximerollin.aqualog.shared.AquariumTask
 import com.maximerollin.aqualog.shared.TaskDate
 import com.maximerollin.aqualog.shared.TaskOccurrence
+import com.maximerollin.aqualog.shared.TaskCountsFrom
 import com.maximerollin.aqualog.shared.TaskRecurrence
 import com.maximerollin.aqualog.shared.TaskResolution
 import com.maximerollin.aqualog.shared.VolumeUnit
@@ -529,6 +530,7 @@ internal fun AquariumTask.toRemoteJson(accountId: String) = JSONObject()
     .put("id", id).put("account_id", accountId).put("aquarium_id", aquariumId).put("title", title)
     .put("recurrence", recurrence.storageValue).put("monthly_anchor_day", monthlyAnchorDay)
     .putNullable("maintenance_action_type", maintenanceActionType?.storageValue)
+    .putNullable("interval_days", intervalDays).put("counts_from", countsFrom.storageValue)
 
 internal fun TaskOccurrence.toRemoteJson(accountId: String) = JSONObject()
     .put("id", id).put("account_id", accountId).put("task_id", taskId).put("aquarium_id", aquariumId)
@@ -542,6 +544,7 @@ internal fun TaskOccurrence.toRemoteJson(accountId: String) = JSONObject()
 internal fun List<JSONObject>.withKnownTaskValues() = filter { row ->
     fun known(name: String, values: List<String>) = row.isNull(name) || row.optString(name) in values
     known("recurrence", TaskRecurrence.entries.map { it.storageValue }) &&
+        known("counts_from", TaskCountsFrom.entries.map { it.storageValue }) &&
         known("resolution", TaskResolution.entries.map { it.storageValue }) &&
         known("maintenance_action_type", MaintenanceActionType.entries.map { it.storageValue })
 }
@@ -553,6 +556,9 @@ internal fun JSONObject.toTask() = AquariumTask(
     recurrence = TaskRecurrence.fromStorageValue(getString("recurrence")),
     monthlyAnchorDay = getInt("monthly_anchor_day"),
     maintenanceActionType = nullableString("maintenance_action_type")?.let(MaintenanceActionType::fromStorageValue),
+    intervalDays = nullableInt("interval_days"),
+    // A server from before « counts from » sends none: the fixed rhythm every Task had then.
+    countsFrom = nullableString("counts_from")?.let(TaskCountsFrom::fromStorageValue) ?: TaskCountsFrom.DUE_DATE,
 )
 
 internal fun JSONObject.toTaskOccurrence() = TaskOccurrence(

@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.maximerollin.aqualog.widget.updateAllWidgets
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -132,7 +133,18 @@ class TaskReminderReceiver : BroadcastReceiver() {
         if (cannotNotify(context)) return
         val title = intent.getStringExtra(AndroidTaskReminderScheduler.EXTRA_TASK_TITLE).orEmpty()
         val occurrenceId = intent.getStringExtra(AndroidTaskReminderScheduler.EXTRA_OCCURRENCE_ID) ?: return
-        postReminder(context, ReminderChannel.TASKS, occurrenceId.hashCode(), title, context.getString(R.string.task_notification_text))
+        val notificationId = occurrenceId.hashCode()
+        postReminder(
+            context,
+            ReminderChannel.TASKS,
+            notificationId,
+            title,
+            context.getString(R.string.task_notification_text),
+            actions = listOf(
+                taskAction(context, TaskNotificationActionReceiver.ACTION_DONE, occurrenceId, R.string.task_notification_done),
+                taskAction(context, TaskNotificationActionReceiver.ACTION_TOMORROW, occurrenceId, R.string.task_notification_tomorrow),
+            ),
+        )
         val preferences = context.getSharedPreferences(
             AndroidTaskReminderScheduler.REMINDER_PREFERENCES,
             Context.MODE_PRIVATE,
@@ -166,8 +178,15 @@ private enum class ReminderChannel(val id: String, val nameRes: Int) {
     WEEKLY_SUMMARY("weekly-summary", R.string.weekly_summary_notification_channel),
 }
 
-/** Posts on [channel] in the app's colour, with the time it arrived; tapping opens the app. */
-private fun postReminder(context: Context, channel: ReminderChannel, notificationId: Int, title: String, text: String) {
+/** Posts on [channel] in the app's colour, with the time it arrived and its [actions]; tapping opens the app. */
+private fun postReminder(
+    context: Context,
+    channel: ReminderChannel,
+    notificationId: Int,
+    title: String,
+    text: String,
+    actions: List<android.app.Notification.Action> = emptyList(),
+) {
     val notifications = context.getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         notifications.createNotificationChannel(
@@ -195,9 +214,75 @@ private fun postReminder(context: Context, channel: ReminderChannel, notificatio
         .setStyle(android.app.Notification.BigTextStyle().bigText(text))
         .setContentIntent(openApp)
         .setAutoCancel(true)
+        .apply { actions.forEach(::addAction) }
         .build()
     notifications.notify(notificationId, notification)
 }
+
+/** A button of a Tâche reminder, handled without opening the app by [TaskNotificationActionReceiver]. */
+private fun taskAction(context: Context, action: String, occurrenceId: String, label: Int): android.app.Notification.Action {
+    val intent = Intent(context, TaskNotificationActionReceiver::class.java)
+        .setAction(action)
+        // One PendingIntent per Occurrence and button: the data keeps them apart.
+        .setData(android.net.Uri.fromParts("aquagenda-task", occurrenceId, action))
+        .putExtra(AndroidTaskReminderScheduler.EXTRA_OCCURRENCE_ID, occurrenceId)
+    val pending = PendingIntent.getBroadcast(
+        context,
+        occurrenceId.hashCode(),
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+    return android.app.Notification.Action.Builder(null, context.getString(label), pending).build()
+}
+
+/**
+ * « Fait » and « Demain » on a Tâche reminder: ticks it the way the home and the widget do (a linked Tâche records its
+ * action with the usual quantity), or moves it to tomorrow at the same time. The notification goes either way: a
+ * Tâche already resolved elsewhere has nothing left to do.
+ */
+class TaskNotificationActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val application = context.applicationContext as? AquaLogApplication ?: return
+        val occurrenceId = intent.getStringExtra(AndroidTaskReminderScheduler.EXTRA_OCCURRENCE_ID) ?: return
+        val action = intent.action
+        if (action != ACTION_DONE && action != ACTION_TOMORROW) return
+        context.getSystemService(NotificationManager::class.java).cancel(occurrenceId.hashCode())
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                val occurrence = application.aquariumRepository.observePendingTaskOccurrences().first()
+                    .firstOrNull { it.id == occurrenceId }
+                if (occurrence != null) {
+                    val completer = application.taskCompleter()
+                    if (action == ACTION_DONE) completer.complete(occurrence) else completer.postponeOneDay(occurrence)
+                    updateAllWidgets(context)
+                }
+            } catch (failure: Exception) {
+                application.recordBackgroundFailure()
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    companion object {
+        internal const val ACTION_DONE = "com.maximerollin.aqualog.TASK_DONE"
+        internal const val ACTION_TOMORROW = "com.maximerollin.aqualog.TASK_TOMORROW"
+    }
+}
+
+/** The Tâche completer of the home, for what runs outside it: widgets and notification buttons. */
+internal fun AquaLogApplication.taskCompleter() = TaskCompleter(
+    repository = aquariumRepository,
+    scheduler = taskReminderScheduler,
+    recordEvent = { event -> runCatching { productTelemetry.record(event) } },
+    now = currentTimeMillis,
+    today = {
+        java.time.Instant.ofEpochMilli(currentTimeMillis()).atZone(ZoneId.of(currentTimeZoneId())).toLocalDate()
+            .let { TaskDate(it.year, it.monthValue, it.dayOfMonth) }
+    },
+    newId = { java.util.UUID.randomUUID().toString() },
+)
 
 /**
  * realme UI and ColorOS draw the small icon in its own colours, so there it is the app icon. Stock Android and

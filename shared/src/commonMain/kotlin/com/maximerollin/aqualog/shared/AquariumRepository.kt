@@ -141,8 +141,8 @@ interface AquariumRepository {
 
     fun observeResolvedTaskOccurrences(): Flow<List<TaskOccurrence>>
 
-    /** Each Task's recurrence, by Task id: what an Occurrence alone does not say. */
-    fun observeTaskRecurrences(): Flow<Map<String, TaskRecurrence>> = flowOf(emptyMap())
+    /** How each Task comes back, by Task id: what an Occurrence alone does not say. */
+    fun observeTaskRepeats(): Flow<Map<String, TaskRepeat>> = flowOf(emptyMap())
 
     /** Emits each time what a widget shows may have changed (no initial emission). */
     fun observeChanges(): Flow<Unit> = emptyFlow()
@@ -694,6 +694,7 @@ class RoomAquariumRepository(
         require(input.title.isNotBlank()) { "Task title must not be blank" }
         require(input.minuteOfDay == null || input.minuteOfDay in 0 until 24 * 60)
         require(input.timeZoneId.isNotBlank())
+        requireValidInterval(input.recurrence, input.intervalDays)
         val task = AquariumTask(
             id = generateId(),
             aquariumId = input.aquariumId,
@@ -701,6 +702,8 @@ class RoomAquariumRepository(
             recurrence = input.recurrence,
             monthlyAnchorDay = input.firstDueDate.day,
             maintenanceActionType = input.maintenanceActionType,
+            intervalDays = input.intervalDays,
+            countsFrom = input.countsFrom,
         )
         val occurrence = TaskOccurrence(
             id = generateId(),
@@ -733,6 +736,7 @@ class RoomAquariumRepository(
         require(input.title.isNotBlank()) { "Task title must not be blank" }
         require(input.minuteOfDay == null || input.minuteOfDay in 0 until 24 * 60)
         require(input.timeZoneId.isNotBlank())
+        requireValidInterval(input.recurrence, input.intervalDays)
         val pending = observePendingTaskOccurrences().first().firstOrNull { it.id == input.occurrenceId }
             ?: error("Occurrence is not pending")
         val task = taskDao.taskForOccurrence(input.occurrenceId).toDomain().copy(
@@ -740,6 +744,8 @@ class RoomAquariumRepository(
             recurrence = input.recurrence,
             monthlyAnchorDay = input.dueDate.day,
             maintenanceActionType = input.maintenanceActionType,
+            intervalDays = input.intervalDays,
+            countsFrom = input.countsFrom,
         )
         val occurrence = pending.copy(
             title = task.title,
@@ -774,7 +780,10 @@ class RoomAquariumRepository(
         onSyncNeeded()
     }
 
-    /** [catchUpAfter] skips the recurrence dates up to that day, so a late Occurrence is not completed again at once. */
+    /**
+     * [catchUpAfter] skips the recurrence dates up to that day, so a late Occurrence is not completed again at once;
+     * it is also the day the work was done (a linked action), else the day of [TaskResolutionInput.resolvedAtEpochMillis].
+     */
     private suspend fun resolve(input: TaskResolutionInput, catchUpAfter: TaskDate?): TaskResolutionResult {
         require(input.resolvedAtEpochMillis > 0)
         val task = taskDao.taskForOccurrence(input.occurrenceId).toDomain()
@@ -789,9 +798,14 @@ class RoomAquariumRepository(
             TaskResolution.COMPLETED, TaskResolution.IGNORED -> if (task.recurrence == TaskRecurrence.ONCE) {
                 null
             } else {
+                // Done, a Task counting from the done day starts again from that day (its monthly day with it).
+                val doneDay = (catchUpAfter ?: dayOf(input.resolvedAtEpochMillis, pending.timeZoneId))
+                    .takeIf { input.resolution == TaskResolution.COMPLETED && task.countsFrom == TaskCountsFrom.DONE_DAY }
+                val from = doneDay ?: pending.dueDate
+                val anchorDay = doneDay?.day ?: task.monthlyAnchorDay
                 pending.following(
-                    date = generateSequence(nextTaskDate(pending.dueDate, task.recurrence, task.monthlyAnchorDay)) {
-                        nextTaskDate(it, task.recurrence, task.monthlyAnchorDay)
+                    date = generateSequence(nextTaskDate(from, task.recurrence, anchorDay, task.intervalDays)) {
+                        nextTaskDate(it, task.recurrence, anchorDay, task.intervalDays)
                     }.first {
                         catchUpAfter == null ||
                             compareValuesBy(it, catchUpAfter, TaskDate::year, TaskDate::month, TaskDate::day) > 0
@@ -839,10 +853,12 @@ class RoomAquariumRepository(
         taskDao.observeResolved().map { occurrences -> occurrences.map(TaskOccurrenceEntity::toDomain) }
 
     /** A stored recurrence this version does not know is left out (the row reads without one) rather than failing the flow. */
-    override fun observeTaskRecurrences(): Flow<Map<String, TaskRecurrence>> =
+    override fun observeTaskRepeats(): Flow<Map<String, TaskRepeat>> =
         taskDao.observeTasks().map { tasks ->
             tasks.mapNotNull { task ->
-                TaskRecurrence.entries.firstOrNull { it.storageValue == task.recurrence }?.let { task.id to it }
+                val recurrence = TaskRecurrence.entries.firstOrNull { it.storageValue == task.recurrence } ?: return@mapNotNull null
+                val countsFrom = TaskCountsFrom.entries.firstOrNull { it.storageValue == task.countsFrom } ?: TaskCountsFrom.DUE_DATE
+                task.id to TaskRepeat(recurrence, task.intervalDays, countsFrom)
             }.toMap()
         }
 
@@ -1112,6 +1128,8 @@ private fun AquariumTask.toEntity() = TaskEntity(
     recurrence.storageValue,
     monthlyAnchorDay,
     maintenanceActionType?.storageValue,
+    intervalDays,
+    countsFrom.storageValue,
 )
 
 private fun TaskEntity.toDomain() = AquariumTask(
@@ -1121,7 +1139,13 @@ private fun TaskEntity.toDomain() = AquariumTask(
     TaskRecurrence.fromStorageValue(recurrence),
     monthlyAnchorDay,
     maintenanceActionType?.let(MaintenanceActionType::fromStorageValue),
+    intervalDays,
+    TaskCountsFrom.fromStorageValue(countsFrom),
 )
+
+/** The calendar day of [epochMillis] where an Occurrence is due. */
+private fun dayOf(epochMillis: Long, timeZoneId: String): TaskDate =
+    Instant.ofEpochMilli(epochMillis).atZone(ZoneId.of(timeZoneId)).toLocalDate().let { TaskDate(it.year, it.monthValue, it.dayOfMonth) }
 
 private fun TaskOccurrence.toEntity() = TaskOccurrenceEntity(
     id = id,

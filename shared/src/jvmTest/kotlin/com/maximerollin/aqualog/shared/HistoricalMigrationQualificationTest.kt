@@ -67,6 +67,10 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
                             TaskResolution.COMPLETED,
                             repository.observeResolvedTaskOccurrences().first().single().resolution,
                         )
+                        // A Task from before « every N days » keeps its fixed rhythm.
+                        val repeat = repository.observeTaskRepeats().first().values.single()
+                        assertNull(repeat.intervalDays)
+                        assertEquals(TaskCountsFrom.DUE_DATE, repeat.countsFrom)
                     }
                     if (version >= 7) {
                         val pending = repository.pendingSyncBatch().operations.single()
@@ -173,6 +177,6 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "Room {0} to current")
-        fun versions() = (3..16).map { arrayOf(it) }
+        fun versions() = (3..17).map { arrayOf(it) }
     }
 }

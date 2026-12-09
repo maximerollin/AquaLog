@@ -333,6 +333,14 @@
     <string name="task_daily">Chaque jour</string>
     <string name="task_weekly">Chaque semaine</string>
     <string name="task_monthly">Chaque mois</string>
+    <plurals name="task_every_n_days"><item quantity="one">Tous les %1$d jour</item><item quantity="other">Tous les %1$d jours</item></plurals>
+    <string name="task_interval_label">Intervalle</string>
+    <plurals name="task_interval_value"><item quantity="one">%1$d jour</item><item quantity="other">%1$d jours</item></plurals>
+    <string name="task_interval_decrease">Un jour de moins</string>
+    <string name="task_interval_increase">Un jour de plus</string>
+    <string name="task_counts_from_label">La suivante compte à partir de</string>
+    <string name="task_counts_from_due">la date prévue</string>
+    <string name="task_counts_from_done">le jour où elle est faite</string>
     <string name="task_validation_error">Saisissez un titre, une date valide et, si vous le souhaitez, une heure valide.</string>
     <string name="save_task">Enregistrer la tâche</string>
     <string name="no_pending_tasks">Aucune tâche en attente.</string>
