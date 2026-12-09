@@ -90,6 +90,7 @@ fun MoreScreen(
     externalLinks: ExternalLinks,
     rateApp: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onExportSpreadsheet: () -> Unit = {},
 ) {
     // Archiving cannot be undone from the app, so it is never a single tap.
     var confirmArchive by remember { mutableStateOf(false) }
@@ -107,6 +108,7 @@ fun MoreScreen(
             onAddInhabitant = viewModel::openAddInhabitant,
             onOpenPaywall = viewModel::openProPaywall,
             onExportData = onExportData,
+            onExportSpreadsheet = onExportSpreadsheet,
             onRequestImport = viewModel::requestPortableImport,
             onReauthenticateDeletionWithGoogle = viewModel::reauthenticateAccountDeletionWithGoogle,
             onRequestDeletionMagicLink = viewModel::requestDeletionMagicLink,
@@ -160,6 +162,8 @@ internal class MoreActions(
     val onAddInhabitant: () -> Unit = {},
     val onOpenPaywall: () -> Unit = {},
     val onExportData: () -> Unit = {},
+    /** The journal as one CSV for a spreadsheet; free, like the backup. */
+    val onExportSpreadsheet: () -> Unit = {},
     val onRequestImport: () -> Unit = {},
     val onReauthenticateDeletionWithGoogle: () -> Unit = {},
     val onRequestDeletionMagicLink: () -> Unit = {},
@@ -322,6 +326,10 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                     SettingsRow(
                         stringResource(Res.string.export_data), AquagendaIcons.Download,
                         onClick = actions.onExportData, enabled = !portable.isWorking,
+                    )
+                    SettingsRow(
+                        stringResource(Res.string.export_csv), AquagendaIcons.Download,
+                        onClick = actions.onExportSpreadsheet, enabled = !portable.isWorking,
                     )
                     SettingsRow(
                         stringResource(Res.string.restore_from_export), AquagendaIcons.Upload,

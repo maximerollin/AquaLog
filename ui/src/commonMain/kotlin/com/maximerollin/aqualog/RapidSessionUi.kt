@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -461,16 +462,16 @@ private fun ActionDetails(action: MaintenanceActionInput, viewModel: HomeViewMod
 }
 
 @Composable
-internal fun MaintenanceActionType.label(): String = stringResource(
-    when (this) {
-        MaintenanceActionType.WATER_CHANGE -> Res.string.action_water_change
-        MaintenanceActionType.FERTILIZATION -> Res.string.action_fertilization
-        MaintenanceActionType.FILTER_MAINTENANCE -> Res.string.action_filter
-        MaintenanceActionType.VACUUM -> Res.string.action_vacuum
-        MaintenanceActionType.GLASS_CLEANING -> Res.string.action_glass
-        MaintenanceActionType.PRUNING -> Res.string.action_pruning
-    },
-)
+internal fun MaintenanceActionType.label(): String = stringResource(labelResource())
+
+internal fun MaintenanceActionType.labelResource(): StringResource = when (this) {
+    MaintenanceActionType.WATER_CHANGE -> Res.string.action_water_change
+    MaintenanceActionType.FERTILIZATION -> Res.string.action_fertilization
+    MaintenanceActionType.FILTER_MAINTENANCE -> Res.string.action_filter
+    MaintenanceActionType.VACUUM -> Res.string.action_vacuum
+    MaintenanceActionType.GLASS_CLEANING -> Res.string.action_glass
+    MaintenanceActionType.PRUNING -> Res.string.action_pruning
+}
 
 /** Stroke icon of an action: on its Session chip and beside the title of a task linked to it. */
 internal fun MaintenanceActionType.icon(): ImageVector = when (this) {

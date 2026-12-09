@@ -59,6 +59,7 @@ fun AquaLogApp(
     onImportData: () -> Unit,
     externalLinks: ExternalLinks,
     rateApp: (() -> Unit)? = null,
+    onExportSpreadsheet: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // A notification tap brings back a home computed on an earlier day.
@@ -73,6 +74,7 @@ fun AquaLogApp(
             state = uiState,
             viewModel = viewModel,
             onExportData = onExportData,
+            onExportSpreadsheet = onExportSpreadsheet,
             onImportData = onImportData,
             externalLinks = externalLinks,
             rateApp = rateApp,

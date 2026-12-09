@@ -95,6 +95,7 @@ fun AquaLogContent(
     state: HomeUiState,
     viewModel: HomeViewModel,
     onExportData: () -> Unit = {},
+    onExportSpreadsheet: () -> Unit = {},
     onImportData: () -> Unit = {},
     externalLinks: ExternalLinks = ExternalLinks(),
     rateApp: (() -> Unit)? = null,
@@ -177,7 +178,7 @@ fun AquaLogContent(
             ),
             modifier = framed,
         )
-        state.setup != null -> AquariumShell(state, viewModel, onExportData, externalLinks, rateApp, framed)
+        state.setup != null -> AquariumShell(state, viewModel, onExportData, onExportSpreadsheet, externalLinks, rateApp, framed)
         state.step == OnboardingStep.WELCOME -> WelcomeContent(state.portableData, onboardingActions, modifier)
         state.step == OnboardingStep.PROFILE -> ProfileContent(state.profile, onboardingActions, framed)
         state.step == OnboardingStep.AQUARIUM -> AquariumStepContent(
@@ -441,6 +442,7 @@ private fun AquariumShell(
     state: HomeUiState,
     viewModel: HomeViewModel,
     onExportData: () -> Unit,
+    onExportSpreadsheet: () -> Unit,
     externalLinks: ExternalLinks,
     rateApp: (() -> Unit)?,
     modifier: Modifier,
@@ -460,7 +462,7 @@ private fun AquariumShell(
             // Like the home, History, Trends and More draw their water under the status bar and clear the floating bar themselves.
             MainDestination.HISTORY -> TimelineScreen(state, viewModel, Modifier)
             MainDestination.TRENDS -> TrendsScreen(state, viewModel, Modifier)
-            MainDestination.MORE -> MoreScreen(state, viewModel, onExportData, externalLinks, rateApp, Modifier)
+            MainDestination.MORE -> MoreScreen(state, viewModel, onExportData, externalLinks, rateApp, Modifier, onExportSpreadsheet)
         }
         FloatingNavBar(
             selected = state.destination,
