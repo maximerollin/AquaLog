@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -57,9 +56,9 @@ class SessionReliabilityFlowTest {
         composeRule.onNode(hasLabel("Measure")).performClick()
         waitForText("Measurements")
         composeRule.onNodeWithContentDescription("Measurement for Temperature").performTextInput("24,5")
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Water change"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Water change"))
         composeRule.onNodeWithText("Water change").performClick()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Add observation"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Add observation"))
         composeRule.onNodeWithText("Add observation").performClick()
         composeRule.onNodeWithText("Observation").performTextInput("Eau claire")
         composeRule.saveSession()
@@ -86,19 +85,19 @@ class SessionReliabilityFlowTest {
         temperature.performTextClearance()
         temperature.performTextInput("25,1")
         closeSoftKeyboard()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Water change"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Water change"))
         composeRule.onNodeWithText("Water change").performClick()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Fertilization"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Fertilization"))
         composeRule.onNodeWithText("Fertilization").assertIsDisplayed().performClick()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("1 mL"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("1 mL"))
         waitForText("1 mL")
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Hide observation"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Hide observation"))
         composeRule.onNodeWithText("Observation").performTextClearance()
         closeSoftKeyboard()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Add incident"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Add incident"))
         composeRule.onNodeWithText("Add incident").performClick()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Hide incident"))
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Incident"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Hide incident"))
+        composeRule.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText("Incident"))
         composeRule.onNodeWithText("Incident").performTextInput("Filtre corrigé")
         composeRule.saveSession()
 
