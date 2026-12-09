@@ -711,25 +711,44 @@ private fun RowScope.LabelAndValue(label: @Composable () -> Unit, value: @Compos
     }
 }
 
-/** A pill laid over the water: 36 dp of deep-water glass in a 48 dp touch target, white label, optional leading icon. */
+/**
+ * A pill laid over the water: 36 dp of deep-water glass in a 48 dp touch target, white label, optional leading icon.
+ * Given [selected], it is one choice of a group (a radio button): the chosen one turns white, its label deep water.
+ */
 @Composable
-fun GlassChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+fun GlassChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    selected: Boolean? = null,
+) {
+    val chosen = selected == true
+    val content = if (chosen) GlassChipChosenText else Color.White
+    val touch = if (selected == null) {
+        Modifier.clickable(role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+    }
     Box(
-        modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
+        modifier.heightIn(min = 48.dp).clip(CircleShape).then(touch),
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.heightIn(min = 36.dp).background(HeroTextBacking, CircleShape)
-                .border(1.dp, Color.White.copy(alpha = .3f), CircleShape).padding(horizontal = 14.dp, vertical = 6.dp),
+            Modifier.heightIn(min = 36.dp).background(if (chosen) Color.White else HeroTextBacking, CircleShape)
+                .border(1.dp, Color.White.copy(alpha = if (chosen) 1f else .3f), CircleShape).padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.padding(end = 6.dp).size(16.dp))
+                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.padding(end = 6.dp).size(16.dp))
             }
-            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = content)
         }
     }
 }
+
+/** The label of a chosen [GlassChip]: the deep water of [HeroTextBacking], opaque on white. */
+private val GlassChipChosenText = Color(0xFF0F4A43)
 
 private val FieldShape = RoundedCornerShape(18.dp)
 

@@ -35,6 +35,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerDefaults
 import com.maximerollin.aqualog.resources.cancel
 import com.maximerollin.aqualog.resources.delete
 import com.maximerollin.aqualog.resources.task_delete
@@ -47,6 +48,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -425,10 +427,18 @@ private fun NewTaskSheet(state: TaskUiState, actions: TaskActions, onDismiss: ()
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun TaskDatePickerDialog(selectedDate: LocalDate, onDateSelected: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+internal fun TaskDatePickerDialog(
+    selectedDate: LocalDate,
+    onDateSelected: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    latestDate: LocalDate? = null,
+    testTag: String = "task-date-picker",
+) {
     // Material3 date pickers work in UTC midnight milliseconds.
     val state = rememberDatePickerState(
         initialSelectedDateMillis = selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        yearRange = latestDate?.let { DatePickerDefaults.YearRange.first..it.year } ?: DatePickerDefaults.YearRange,
+        selectableDates = latestDate?.let(::NotAfter) ?: DatePickerDefaults.AllDates,
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -440,8 +450,17 @@ internal fun TaskDatePickerDialog(selectedDate: LocalDate, onDateSelected: (Loca
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     ) {
-        DatePicker(state, Modifier.testTag("task-date-picker"))
+        DatePicker(state, Modifier.testTag(testTag))
     }
+}
+
+/** Days up to [latest] included, and the years that hold them. */
+@OptIn(ExperimentalMaterial3Api::class)
+private class NotAfter(private val latest: LocalDate) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long) =
+        !Instant.ofEpochMilli(utcTimeMillis).atOffset(ZoneOffset.UTC).toLocalDate().isAfter(latest)
+
+    override fun isSelectableYear(year: Int) = year <= latest.year
 }
 
 @Composable

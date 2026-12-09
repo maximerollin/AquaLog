@@ -84,6 +84,10 @@
     <string name="remove_action">Remove %1$s</string>
     <string name="earlier_time">−15 min</string>
     <string name="later_time">+15 min</string>
+    <string name="session_day_today">Today</string>
+    <string name="session_day_yesterday">Yesterday</string>
+    <string name="session_day_before_yesterday">2 days ago</string>
+    <string name="session_day_other">Other day…</string>
     <string name="measurements_heading">Measurements</string>
     <string name="measurement_for_parameter">Measurement for %1$s</string>
     <string name="last_measurement">Last: %1$s %2$s · new value stays empty</string>

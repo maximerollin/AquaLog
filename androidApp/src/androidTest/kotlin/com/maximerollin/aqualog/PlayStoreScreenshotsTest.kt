@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -91,12 +90,12 @@ class PlayStoreScreenshotsTest {
             NEW_SESSION.forEach { (parameter, value) ->
                 val name = strings.getString(parameter)
                 val field = hasContentDescription(strings.getString(Res.string.measurement_for_parameter, name))
-                compose.onNode(hasScrollAction()).performScrollToNode(field)
+                compose.onNodeWithTag(SESSION_LIST).performScrollToNode(field)
                 compose.onNode(field).performTextInput(value.replace('.', demo.decimalSeparator))
             }
             closeSoftKeyboard()
             val waterChange = strings.getString(Res.string.action_water_change)
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText(waterChange))
+            compose.onNodeWithTag(SESSION_LIST).performScrollToNode(hasText(waterChange))
             compose.onNode(hasText(waterChange) and hasClickAction()).performClick()
             closeSoftKeyboard()
             compose.onNodeWithTag("rapid-session-list").performScrollToIndex(0)

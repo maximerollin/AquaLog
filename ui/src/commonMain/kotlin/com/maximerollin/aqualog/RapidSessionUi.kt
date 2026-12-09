@@ -3,6 +3,11 @@ package com.maximerollin.aqualog
 import com.maximerollin.aqualog.ui.icon.*
 import com.maximerollin.aqualog.resources.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import java.time.temporal.ChronoUnit
+import com.maximerollin.aqualog.ui.theme.GlassChip
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +45,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,6 +139,7 @@ fun RapidSessionScreen(
         // Once per screen, not per composition of the first row: scrolling it back in must not steal the focus.
         val firstFieldFocus = remember { FocusRequester() }
         val listState = rememberLazyListState()
+        var pickingDay by remember { mutableStateOf(false) }
         val firstParameterId = context?.activeParameters?.firstOrNull()?.id
         LaunchedEffect(firstParameterId) {
             if (firstParameterId != null) {
@@ -164,11 +173,29 @@ fun RapidSessionScreen(
                         modifier = Modifier.overlapNext(30.dp),
                     ) {
                         SessionTimeChip(
-                            time = formatter.shortDateTime(state.occurredAtEpochMillis),
+                            time = formatter.clock(state.occurredAtEpochMillis),
                             onEarlier = { viewModel.shiftSessionTimeByMinutes(-15) },
                             onLater = { viewModel.shiftSessionTimeByMinutes(15) },
                             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
                         )
+                        val chosen = viewModel.sessionDateTime(state.occurredAtEpochMillis)
+                        val today = viewModel.latestSessionDate()
+                        SessionDayChips(
+                            daysAgo = ChronoUnit.DAYS.between(chosen.toLocalDate(), today),
+                            otherDayLabel = formatter.date(state.occurredAtEpochMillis),
+                            onDaysAgo = { viewModel.setSessionDateTime(today.minusDays(it), chosen.toLocalTime()) },
+                            onOtherDay = { pickingDay = true },
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                        )
+                        if (pickingDay) {
+                            TaskDatePickerDialog(
+                                selectedDate = chosen.toLocalDate(),
+                                latestDate = today,
+                                onDateSelected = { viewModel.setSessionDateTime(it, chosen.toLocalTime()) },
+                                onDismiss = { pickingDay = false },
+                                testTag = "session-date-picker",
+                            )
+                        }
                     }
                 }
                 item(key = "sheet-top") { PaperSheetTop() }
@@ -328,6 +355,48 @@ private fun SessionTimeChip(time: String, onEarlier: () -> Unit, onLater: () -> 
         }
     }
 }
+
+/**
+ * The day of the Session, a tap away for a test written down later: today, yesterday, the day before, or another day
+ * from the calendar, which then shows that day. [daysAgo] counts back from today.
+ */
+@Composable
+private fun SessionDayChips(
+    daysAgo: Long,
+    otherDayLabel: String,
+    onDaysAgo: (Long) -> Unit,
+    onOtherDay: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+) {
+    val older = daysAgo >= RecentSessionDays.size
+    val scroll = rememberScrollState()
+    // An older day sits in the last chip: bring it into view (an edited Session from last month).
+    LaunchedEffect(older, scroll.maxValue) { if (older) scroll.animateScrollTo(scroll.maxValue) }
+    // One line that scrolls rather than wraps: the measurements stay where the eye expects them.
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(scroll).padding(contentPadding)
+            .selectableGroup().testTag("session-day-chips"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RecentSessionDays.forEachIndexed { ago, label ->
+            GlassChip(stringResource(label), onClick = { onDaysAgo(ago.toLong()) }, selected = daysAgo == ago.toLong())
+        }
+        GlassChip(
+            if (older) otherDayLabel else stringResource(Res.string.session_day_other),
+            onClick = onOtherDay,
+            icon = AquagendaIcons.Calendar,
+            selected = older,
+        )
+    }
+}
+
+/** Today, yesterday and the day before, in that order: the index is the number of days back. */
+private val RecentSessionDays = listOf(
+    Res.string.session_day_today,
+    Res.string.session_day_yesterday,
+    Res.string.session_day_before_yesterday,
+)
 
 @Composable
 private fun GlassStepButton(icon: ImageVector, description: String, onClick: () -> Unit) {
