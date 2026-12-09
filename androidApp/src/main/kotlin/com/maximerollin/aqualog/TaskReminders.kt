@@ -142,7 +142,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
             context.getString(R.string.task_notification_text),
             actions = listOf(
                 taskAction(context, TaskNotificationActionReceiver.ACTION_DONE, occurrenceId, R.string.task_notification_done),
-                taskAction(context, TaskNotificationActionReceiver.ACTION_TOMORROW, occurrenceId, R.string.task_notification_tomorrow),
+                taskAction(context, TaskNotificationActionReceiver.ACTION_TOMORROW, occurrenceId, R.string.task_notification_later),
             ),
         )
         val preferences = context.getSharedPreferences(
