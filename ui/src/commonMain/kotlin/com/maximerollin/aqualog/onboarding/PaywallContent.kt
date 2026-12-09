@@ -84,6 +84,7 @@ import com.maximerollin.aqualog.resources.terms_of_use
 import com.maximerollin.aqualog.resources.pro_lifetime_offer_summary
 import com.maximerollin.aqualog.resources.pro_message_active
 import com.maximerollin.aqualog.resources.pro_message_authentication_required
+import com.maximerollin.aqualog.resources.pro_message_account_needed
 import com.maximerollin.aqualog.resources.pro_message_play_unavailable
 import com.maximerollin.aqualog.resources.pro_message_purchase_cancelled
 import com.maximerollin.aqualog.resources.pro_message_purchase_pending
@@ -450,6 +451,7 @@ internal fun ProMessage.resourceId(): StringResource = when (this) {
     ProMessage.PURCHASE_PENDING -> Res.string.pro_message_purchase_pending
     ProMessage.PURCHASE_CANCELLED -> Res.string.pro_message_purchase_cancelled
     ProMessage.AUTHENTICATION_REQUIRED -> Res.string.pro_message_authentication_required
+    ProMessage.ACCOUNT_NEEDED -> Res.string.pro_message_account_needed
     ProMessage.ACTIVE -> Res.string.pro_message_active
     ProMessage.VERIFICATION_FAILED -> Res.string.pro_message_verification_failed
     ProMessage.SAVE_FAILED -> Res.string.pro_message_save_failed

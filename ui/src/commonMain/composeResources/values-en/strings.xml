@@ -66,6 +66,7 @@
     <string name="pro_message_purchase_pending">Google Play is still processing this purchase. You can restore it later.</string>
     <string name="pro_message_purchase_cancelled">Purchase cancelled. You can continue free or try again.</string>
     <string name="pro_message_authentication_required">Sign in again to bind or refresh this Google Play purchase. Pro stays locked until verification succeeds.</string>
+    <string name="pro_message_account_needed">Create a free account or sign in to buy Pro: the account keeps your purchase on all your devices.</string>
     <string name="pro_message_active">Pro is active on this account.</string>
     <string name="pro_message_verification_failed">The purchase could not be verified. Try restoring it later.</string>
     <string name="pro_message_save_failed">Purchase confirmed, but the Aquarium could not be saved. Try restoring later.</string>
@@ -126,6 +127,8 @@
     <string name="not_now">Not now</string>
     <string name="account_methods_title">Create your account</string>
     <string name="account_methods_description">Choose Google or a magic link. Your local Aquarium and Chronology stay available if you cancel.</string>
+    <string name="account_methods_pro_title">One account for Pro</string>
+    <string name="account_methods_pro_description">Pro is bought with a free account: it keeps your purchase on all your devices and restores it on a new phone. Choose Google or a magic link. Your local Aquarium and Chronology stay available if you cancel.</string>
     <string name="continue_with_google">Continue with Google</string>
     <string name="continue_with_email">Continue with email</string>
     <string name="magic_link_title">Email magic link</string>

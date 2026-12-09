@@ -289,7 +289,12 @@ internal fun AccountContent(state: AccountUiState, aquarium: Aquarium?, actions:
                 WaterTextButton(Res.string.not_now, actions.onDismiss)
             }
             AccountStep.METHODS -> {
-                AccountHeading(Res.string.account_methods_title, Res.string.account_methods_description)
+                // Before Google Play, not after: Pro is bought with an account, which keeps it on every device.
+                if (state.forPro) {
+                    AccountHeading(Res.string.account_methods_pro_title, Res.string.account_methods_pro_description)
+                } else {
+                    AccountHeading(Res.string.account_methods_title, Res.string.account_methods_description)
+                }
                 WaterPrimaryButton(Res.string.continue_with_google, actions.onSignInWithGoogle)
                 WaterGlassButton(Res.string.continue_with_email, actions.onOpenMagicEmail)
                 WaterTextButton(Res.string.cancel, actions.onDismiss)

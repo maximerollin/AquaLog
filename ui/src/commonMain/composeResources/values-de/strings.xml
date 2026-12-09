@@ -66,6 +66,7 @@
     <string name="pro_message_purchase_pending">Google Play verarbeitet diesen Kauf noch. Sie können ihn später wiederherstellen.</string>
     <string name="pro_message_purchase_cancelled">Kauf abgebrochen. Sie können kostenlos fortfahren oder es erneut versuchen.</string>
     <string name="pro_message_authentication_required">Melden Sie sich erneut an, um diesen Google-Play-Kauf zuzuordnen oder zu aktualisieren. Pro bleibt bis zur Prüfung gesperrt.</string>
+    <string name="pro_message_account_needed">Erstellen Sie ein kostenloses Konto oder melden Sie sich an, um Pro zu kaufen: Das Konto behält Ihren Kauf auf allen Ihren Geräten.</string>
     <string name="pro_message_active">Pro ist für dieses Konto aktiv.</string>
     <string name="pro_message_verification_failed">Der Kauf konnte nicht geprüft werden. Versuchen Sie später, ihn wiederherzustellen.</string>
     <string name="pro_message_save_failed">Der Kauf wurde bestätigt, aber das Aquarium konnte nicht gespeichert werden. Versuchen Sie später eine Wiederherstellung.</string>
@@ -126,6 +127,8 @@
     <string name="not_now">Nicht jetzt</string>
     <string name="account_methods_title">Erstellen Sie Ihr Konto</string>
     <string name="account_methods_description">Wählen Sie Google oder einen Anmeldelink per E-Mail. Ihr lokales Aquarium und Ihre Chronologie bleiben verfügbar, wenn Sie abbrechen.</string>
+    <string name="account_methods_pro_title">Ein Konto für Pro</string>
+    <string name="account_methods_pro_description">Pro wird mit einem kostenlosen Konto gekauft: Es behält Ihren Kauf auf allen Ihren Geräten und stellt ihn auf einem neuen Telefon wieder her. Wählen Sie Google oder einen Anmeldelink per E-Mail. Ihr lokales Aquarium und Ihre Chronologie bleiben verfügbar, wenn Sie abbrechen.</string>
     <string name="continue_with_google">Weiter mit Google</string>
     <string name="continue_with_email">Weiter mit E-Mail</string>
     <string name="magic_link_title">Anmeldelink per E-Mail</string>

@@ -66,6 +66,7 @@
     <string name="pro_message_purchase_pending">Google Play sta ancora elaborando l’acquisto. Potrai ripristinarlo più tardi.</string>
     <string name="pro_message_purchase_cancelled">Acquisto annullato. Puoi continuare gratis o riprovare.</string>
     <string name="pro_message_authentication_required">Accedi di nuovo per associare o aggiornare questo acquisto Google Play. Pro resta bloccato fino alla verifica.</string>
+    <string name="pro_message_account_needed">Crea un account gratuito o accedi per acquistare Pro: l’account conserva l’acquisto su tutti i tuoi dispositivi.</string>
     <string name="pro_message_active">Pro è attivo su questo account.</string>
     <string name="pro_message_verification_failed">Impossibile verificare l’acquisto. Prova a ripristinarlo più tardi.</string>
     <string name="pro_message_save_failed">Acquisto confermato, ma non è stato possibile salvare l’acquario. Prova a ripristinarlo più tardi.</string>
@@ -126,6 +127,8 @@
     <string name="not_now">Non adesso</string>
     <string name="account_methods_title">Crea il tuo account</string>
     <string name="account_methods_description">Scegli Google o un link di accesso via e-mail. Il tuo acquario locale e la tua Cronologia restano disponibili se annulli.</string>
+    <string name="account_methods_pro_title">Un account per Pro</string>
+    <string name="account_methods_pro_description">Pro si acquista con un account gratuito: conserva l’acquisto su tutti i tuoi dispositivi e lo ritrova su un nuovo telefono. Scegli Google o un link di accesso via e-mail. Il tuo acquario locale e la tua Cronologia restano disponibili se annulli.</string>
     <string name="continue_with_google">Continua con Google</string>
     <string name="continue_with_email">Continua con l’e-mail</string>
     <string name="magic_link_title">Link di accesso via e-mail</string>

@@ -66,6 +66,7 @@
     <string name="pro_message_purchase_pending">Google Play sigue procesando esta compra. Podrás restaurarla más tarde.</string>
     <string name="pro_message_purchase_cancelled">Compra cancelada. Puedes continuar gratis o intentarlo de nuevo.</string>
     <string name="pro_message_authentication_required">Vuelve a iniciar sesión para asociar o actualizar esta compra de Google Play. Pro permanece bloqueado hasta verificarla.</string>
+    <string name="pro_message_account_needed">Crea una cuenta gratuita o inicia sesión para comprar Pro: la cuenta guarda tu compra en todos tus dispositivos.</string>
     <string name="pro_message_active">Pro está activo en esta cuenta.</string>
     <string name="pro_message_verification_failed">No se pudo verificar la compra. Intenta restaurarla más tarde.</string>
     <string name="pro_message_save_failed">Compra confirmada, pero no se pudo guardar el acuario. Intenta restaurarla más tarde.</string>
@@ -126,6 +127,8 @@
     <string name="not_now">Ahora no</string>
     <string name="account_methods_title">Crea tu cuenta</string>
     <string name="account_methods_description">Elige Google o un enlace de acceso por correo. Tu acuario local y tu Cronología siguen disponibles si cancelas.</string>
+    <string name="account_methods_pro_title">Una cuenta para Pro</string>
+    <string name="account_methods_pro_description">Pro se compra con una cuenta gratuita: guarda tu compra en todos tus dispositivos y la recupera en un teléfono nuevo. Elige Google o un enlace de acceso por correo. Tu acuario local y tu Cronología siguen disponibles si cancelas.</string>
     <string name="continue_with_google">Continuar con Google</string>
     <string name="continue_with_email">Continuar con el correo electrónico</string>
     <string name="magic_link_title">Enlace de acceso por correo electrónico</string>
