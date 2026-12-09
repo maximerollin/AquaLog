@@ -64,6 +64,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val createSpreadsheetDocument = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri == null) {
+            homeViewModel.cancelPortableDataOperation()
+        } else {
+            writeSpreadsheetExport(uri)
+        }
+    }
+
     private val openImportDocument = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -119,6 +129,10 @@ class MainActivity : ComponentActivity() {
                     onExportData = {
                         homeViewModel.startPortableDataOperation()
                         createExportDocument.launch("aqualog-export-v1.json")
+                    },
+                    onExportSpreadsheet = {
+                        homeViewModel.startPortableDataOperation()
+                        createSpreadsheetDocument.launch("aquagenda-${java.time.LocalDate.now()}.csv")
                     },
                     onImportData = {
                         homeViewModel.startPortableDataOperation()
@@ -203,6 +217,28 @@ class MainActivity : ComponentActivity() {
                     requireNotNull(contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
                         it.write(payload)
                     }
+                }
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            if (succeeded) homeViewModel.completePortableExport() else homeViewModel.failPortableDataAccess()
+        }
+    }
+
+    /** The journal as one CSV, in the app's language and the device's region (separators, time zone). */
+    private fun writeSpreadsheetExport(uri: Uri) {
+        lifecycleScope.launch {
+            val succeeded = try {
+                withContext(Dispatchers.IO) {
+                    val application = application as AquaLogApplication
+                    val csv = exportCsvJournal(
+                        application.aquariumRepository,
+                        java.time.ZoneId.of(application.currentTimeZoneId()),
+                    )
+                    requireNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(csv.toByteArray(Charsets.UTF_8)) }
                 }
                 true
             } catch (cancelled: CancellationException) {
