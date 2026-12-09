@@ -35,6 +35,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.input.ImeAction
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.services.storage.TestStorage
@@ -210,6 +211,8 @@ class LocalizedAccessibilityFlowTest {
                     awaitText(toParameters)
                     compose.onNodeWithTag("aquarium-name").performTextInput("Salon")
                     compose.onNodeWithTag("aquarium-volume").performTextInput("120")
+                    // The keyboard slides the bottom action up; a tap during that animation lands where it was.
+                    closeSoftKeyboard()
                     assertEssentialActions(toParameters)
                     captureAndInspect("aquarium-$language-$mode.png")
 
@@ -232,6 +235,7 @@ class LocalizedAccessibilityFlowTest {
                     val toOffer = localized.getString(Res.string.continue_to_offer)
                     awaitText(toOffer)
                     compose.onNodeWithTag("practice-ph").performTextInput("7.2")
+                    closeSoftKeyboard()
                     assertEssentialActions(toOffer)
                     captureAndInspect("practice-$language-$mode.png")
 
