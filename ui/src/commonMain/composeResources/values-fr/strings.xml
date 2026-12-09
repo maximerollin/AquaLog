@@ -66,6 +66,7 @@
     <string name="pro_message_purchase_pending">Google Play traite encore cet achat. Vous pourrez le restaurer plus tard.</string>
     <string name="pro_message_purchase_cancelled">Achat annulé. Vous pouvez continuer gratuitement ou réessayer.</string>
     <string name="pro_message_authentication_required">Reconnectez-vous pour associer ou actualiser cet achat Google Play. Pro reste verrouillé jusqu’à sa vérification.</string>
+    <string name="pro_message_account_needed">Créez un compte gratuit ou connectez-vous pour acheter Pro : le compte garde votre achat sur tous vos appareils.</string>
     <string name="pro_message_active">Pro est actif sur ce compte.</string>
     <string name="pro_message_verification_failed">L’achat n’a pas pu être vérifié. Essayez de le restaurer plus tard.</string>
     <string name="pro_message_save_failed">Achat confirmé, mais l’aquarium n’a pas pu être enregistré. Essayez de le restaurer plus tard.</string>
@@ -130,6 +131,8 @@
     <string name="not_now">Pas maintenant</string>
     <string name="account_methods_title">Créez votre compte</string>
     <string name="account_methods_description">Choisissez Google ou un lien de connexion par e-mail. Votre aquarium local et votre Chronologie restent disponibles si vous annulez.</string>
+    <string name="account_methods_pro_title">Un compte pour Pro</string>
+    <string name="account_methods_pro_description">Pro s’achète avec un compte gratuit : il garde votre achat sur tous vos appareils et le retrouve sur un nouveau téléphone. Choisissez Google ou un lien de connexion par e-mail. Votre aquarium local et votre Chronologie restent disponibles si vous annulez.</string>
     <string name="continue_with_google">Continuer avec Google</string>
     <string name="continue_with_email">Continuer avec l’e-mail</string>
     <string name="magic_link_title">Lien de connexion par e-mail</string>

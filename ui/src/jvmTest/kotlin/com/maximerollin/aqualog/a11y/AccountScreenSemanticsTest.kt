@@ -134,6 +134,16 @@ class AccountScreenSemanticsTest {
     }
 
     @Test
+    fun `opened for Pro, methods say why an account is asked, with the same actions`() = french {
+        runComposeUiTest {
+            account(AccountUiState(AccountStep.METHODS, forPro = true))
+            onNode(hasText("Un compte pour Pro") and isHeading()).assertIsDisplayed()
+            onNode(hasText("garde votre achat sur tous vos appareils", substring = true)).assertIsDisplayed()
+            listOf("Continuer avec Google", "Continuer avec l’e-mail", "Annuler").forEach { assertFullWidthAction(it) }
+        }
+    }
+
+    @Test
     fun `magic email field is named and typed`() = french {
         runComposeUiTest {
             // The field is controlled: like the ViewModel, the test feeds the typed address back.

@@ -313,8 +313,9 @@ class ProPurchaseCoordinatorTest {
     }
 
     @Test
-    fun `an unreachable server keeps Pro for a day after its last confirmation, never past the expiry`() = runTest {
-        val day = PRO_OFFLINE_GRACE_MILLIS
+    fun `an unreachable server keeps Pro for a week after its last confirmation, never past the expiry`() = runTest {
+        assertEquals(7L * 24 * 60 * 60 * 1000, PRO_OFFLINE_GRACE_MILLIS)
+        val grace = PRO_OFFLINE_GRACE_MILLIS
         val entitlement = ProEntitlement(LIFETIME_PRO_PRODUCT_ID, null)
         val cache = InMemoryProEntitlementCache()
         var now = 1_000L
@@ -326,11 +327,11 @@ class ProPurchaseCoordinatorTest {
         coordinator.refreshEntitlement()
         verifier.loadedEntitlement = PurchaseVerificationResult.Failed("offline")
 
-        now = 1_000L + day - 1
+        now = 1_000L + grace - 1
         assertEquals(entitlement, coordinator.restoreCachedEntitlement())
         assertEquals(ProPurchaseOutcome.Entitled(entitlement), coordinator.refreshEntitlement())
 
-        now = 1_000L + day
+        now = 1_000L + grace
         assertEquals(ProPurchaseOutcome.Failed("offline"), coordinator.refreshEntitlement())
         assertFalse(coordinator.hasProEntitlement)
         // The widget still reads the cache: only a server answer clears it.

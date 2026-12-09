@@ -67,8 +67,12 @@ interface ProEntitlementCache {
     fun markConfirmed(atEpochMillis: Long) {}
 }
 
-/** How long the app itself trusts the last server answer while the server cannot be reached. */
-const val PRO_OFFLINE_GRACE_MILLIS = 24L * 60 * 60 * 1000
+/**
+ * How long the app itself trusts the last server answer while the server cannot be reached: a week, so a paying
+ * user keeps Pro through a weekend or a holiday without network. An annual entitlement still ends on its known date;
+ * only what the device cannot see offline (a refund) waits for the network or this delay.
+ */
+const val PRO_OFFLINE_GRACE_MILLIS = 7L * 24 * 60 * 60 * 1000
 
 sealed interface PurchaseVerificationResult {
     data class Verified(val entitlement: ProEntitlement) : PurchaseVerificationResult
@@ -118,7 +122,7 @@ class ProPurchaseCoordinator(
 
     /**
      * Pro as the server last answered it, usable before (or without) a network answer, for [PRO_OFFLINE_GRACE_MILLIS]
-     * after that answer: a refund or an expiry the device has not heard of is honoured within a day.
+     * after that answer: a refund the device has not heard of is honoured within a week.
      */
     fun restoreCachedEntitlement(): ProEntitlement? {
         val cache = entitlementCache ?: return null
@@ -131,7 +135,7 @@ class ProPurchaseCoordinator(
     suspend fun refreshEntitlement(): ProPurchaseOutcome {
         val result = purchaseVerifier.loadEntitlement()
         if (result is PurchaseVerificationResult.Failed) {
-            // The server gave no verdict (offline, outage): a paying user keeps what it confirmed within the last day.
+            // The server gave no verdict (offline, outage): a paying user keeps what it confirmed within the last week.
             restoreCachedEntitlement()?.let { return ProPurchaseOutcome.Entitled(it) }
             entitlement = null
             return ProPurchaseOutcome.Failed(result.reason)

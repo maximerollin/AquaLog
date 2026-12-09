@@ -180,6 +180,8 @@ data class AccountUiState(
     val step: AccountStep = AccountStep.HIDDEN,
     val email: String = "",
     val error: AccountError? = null,
+    /** Opened by « Choose Pro » without an account: the sheet says why one is asked before Google Play. */
+    val forPro: Boolean = false,
 )
 
 enum class MainDestination {
@@ -304,6 +306,9 @@ val lifetimeOffer: LifetimeProOffer? = null,
 
 enum class ProMessage {
     PLAY_UNAVAILABLE, PURCHASE_PENDING, PURCHASE_CANCELLED, AUTHENTICATION_REQUIRED,
+
+    /** No account is signed in yet: Pro is bought with a free one, created or signed into now. */
+    ACCOUNT_NEEDED,
     ACTIVE, VERIFICATION_FAILED, SAVE_FAILED,
 }
 
@@ -2655,17 +2660,19 @@ class HomeViewModel(
             ProPurchaseOutcome.Cancelled -> updatePro(ProPurchaseStatus.CANCELLED, ProMessage.PURCHASE_CANCELLED)
             ProPurchaseOutcome.NotEntitled -> updatePro(ProPurchaseStatus.IDLE)
             ProPurchaseOutcome.AuthenticationRequired -> {
+                // « Sign in again » only speaks to someone who has an account on this device.
+                val message = if (hasAccountOnDevice()) ProMessage.AUTHENTICATION_REQUIRED else ProMessage.ACCOUNT_NEEDED
                 mutableUiState.update { state ->
                     state.copy(
                         pro = state.pro.copy(
                             purchaseStatus = ProPurchaseStatus.ERROR,
-                            message = ProMessage.AUTHENTICATION_REQUIRED,
+                            message = message,
                             actionAfterAuthentication = continuation,
                         ),
                     )
                 }
                 if (accountCoordinator != null && persistOnboardingAquarium(keepPaywallOpen = true)) {
-                    updateAccount { it.copy(step = AccountStep.METHODS, error = null) }
+                    updateAccount { it.copy(step = AccountStep.METHODS, error = null, forPro = true) }
                 }
             }
             is ProPurchaseOutcome.Entitled -> {
@@ -2677,6 +2684,9 @@ class HomeViewModel(
             is ProPurchaseOutcome.Failed -> updatePro(ProPurchaseStatus.ERROR, ProMessage.VERIFICATION_FAILED)
         }
     }
+
+    private suspend fun hasAccountOnDevice(): Boolean =
+        runCatching { accountControlCoordinator?.identity() != null }.getOrDefault(false)
 
     private suspend fun refreshProEntitlement() {
         val coordinator = proPurchaseCoordinator ?: return
@@ -2690,10 +2700,12 @@ class HomeViewModel(
             ProPurchaseOutcome.NotEntitled -> {
                 updatePro(ProPurchaseStatus.IDLE)
             }
-            ProPurchaseOutcome.AuthenticationRequired -> updatePro(
-                ProPurchaseStatus.ERROR,
-                ProMessage.AUTHENTICATION_REQUIRED,
-            )
+            // Without an account there is no Pro to refresh and nothing to say; with one, its session needs renewing.
+            ProPurchaseOutcome.AuthenticationRequired -> if (hasAccountOnDevice()) {
+                updatePro(ProPurchaseStatus.ERROR, ProMessage.AUTHENTICATION_REQUIRED)
+            } else {
+                updatePro(ProPurchaseStatus.IDLE)
+            }
             is ProPurchaseOutcome.Failed -> updatePro(
                 ProPurchaseStatus.ERROR,
                 ProMessage.VERIFICATION_FAILED,
