@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.Aquarium
+import com.maximerollin.aqualog.shared.proApplies
 import com.maximerollin.aqualog.shared.AquariumCreationAccess
 import com.maximerollin.aqualog.shared.FREE_AQUARIUM_LIMIT
 import com.maximerollin.aqualog.shared.AccountActivationCoordinator
@@ -501,6 +502,21 @@ data class HomeUiState(
     val addInhabitant: AddInhabitantUiState? = null,
 )
 
+/** The account's own Pro: the number of Aquariums, the paywall and the « Pro » status read this. */
+val HomeUiState.accountProActive: Boolean get() = pro.purchaseStatus == ProPurchaseStatus.ACTIVE
+
+/**
+ * Whether Pro applies to the Aquarium [aquariumId] (see [proApplies]): the account's Pro, or a shared Aquarium whose
+ * owner is Pro. History beyond 90 days, advanced analyses and the weekly summary details read this.
+ */
+fun HomeUiState.proAppliesTo(aquariumId: String?): Boolean = proApplies(
+    aquariums.firstOrNull { it.id == aquariumId } ?: setup?.aquarium?.takeIf { it.id == aquariumId },
+    accountProActive,
+)
+
+/** Whether Pro applies to the Aquarium on screen. */
+val HomeUiState.proAppliesToShownAquarium: Boolean get() = proAppliesTo(setup?.aquarium?.id)
+
 /** The photo flow of one Aquarium: the one shown when [HomeViewModel.openPhoto] was called, even if the home moves on. */
 sealed interface PhotoUiState {
     data object None : PhotoUiState
@@ -628,11 +644,17 @@ class HomeViewModel(
         taskReminderScheduler.scheduleWeeklySummary()
         viewModelScope.launch {
             aquariumRepository.observeAquariums().collect { aquariums ->
+                val coveredBefore = mutableUiState.value.proAppliesToShownAquarium
                 mutableUiState.update { state ->
                     // An Aquarium that is gone (archived, removed by a sync) ends its photo flow.
                     val target = (state.photo as? PhotoUiState.Targeted)?.aquariumId
                     val photo = if (target != null && aquariums.none { it.id == target }) PhotoUiState.None else state.photo
                     state.copy(aquariums = aquariums, photo = photo)
+                }
+                // A sync gave or took the owner's Pro on the shown Aquarium: the graphs follow, as on a purchase.
+                val state = mutableUiState.value
+                if (state.proAppliesToShownAquarium != coveredBefore && state.destination == MainDestination.TRENDS) {
+                    observeTrends()
                 }
                 savePhotoTarget()
                 photoCache.keys.retainAll(aquariums.mapNotNull { it.photoId }.toSet())
@@ -854,8 +876,8 @@ class HomeViewModel(
                 withTimeoutOrNull(WIDGET_WAIT_MILLIS) { uiState.first { it.setup?.aquarium?.id == aquariumId } } ?: return@launch
                 if (uiState.value.holdsInput()) return@launch
             }
-            // A stale invitation tapped by a Pro user just brings the app forward.
-            val proActive = uiState.value.pro.purchaseStatus == ProPurchaseStatus.ACTIVE
+            // A stale invitation tapped where Pro now applies (the account's, or the shared Aquarium's) just brings the app forward.
+            val proActive = uiState.value.proAppliesToShownAquarium
             // Read-only views lose nothing: close them so the Aquarium home, entry or paywall is what shows.
             closeTasks()
             closeSessionDetails()
@@ -875,7 +897,7 @@ class HomeViewModel(
 
     fun openCreateAquarium() {
         val state = mutableUiState.value
-        if (state.aquariums.size >= FREE_AQUARIUM_LIMIT && state.pro.purchaseStatus != ProPurchaseStatus.ACTIVE) {
+        if (state.aquariums.size >= FREE_AQUARIUM_LIMIT && !state.accountProActive) {
             openProPaywall()
             return
         }
@@ -924,7 +946,7 @@ class HomeViewModel(
             runCatching {
                 val aquariumId = editor.aquariumId
                 if (aquariumId == null) {
-                    val access = if (mutableUiState.value.pro.purchaseStatus == ProPurchaseStatus.ACTIVE) {
+                    val access = if (mutableUiState.value.accountProActive) {
                         AquariumCreationAccess.PRO
                     } else {
                         AquariumCreationAccess.FREE
@@ -972,7 +994,7 @@ class HomeViewModel(
     /** Free at its limit is shown the offer instead: nothing is restored until a place is free. */
     fun unarchiveAquarium(aquariumId: String) {
         val state = mutableUiState.value
-        val proActive = state.pro.purchaseStatus == ProPurchaseStatus.ACTIVE
+        val proActive = state.accountProActive
         if (!proActive && state.aquariums.size >= FREE_AQUARIUM_LIMIT) {
             openProPaywall()
             return
@@ -2178,7 +2200,7 @@ class HomeViewModel(
     }
 
     fun showCompleteProHistory() {
-        if (mutableUiState.value.pro.purchaseStatus != ProPurchaseStatus.ACTIVE) {
+        if (!mutableUiState.value.proAppliesToShownAquarium) {
             openProPaywall()
             return
         }
@@ -2206,7 +2228,7 @@ class HomeViewModel(
     fun applyTrendCustomPeriod() {
         val trends = mutableUiState.value.trends
         val window = trends.customWindowOrNull()
-        if (mutableUiState.value.pro.purchaseStatus != ProPurchaseStatus.ACTIVE || window == null) {
+        if (!mutableUiState.value.proAppliesToShownAquarium || window == null) {
             mutableUiState.update { state ->
                 state.copy(trends = state.trends.copy(customDateError = true))
             }
@@ -2929,8 +2951,7 @@ class HomeViewModel(
         }
         trendsJob = viewModelScope.launch {
             val trendsState = mutableUiState.value.trends
-            val isProAdvanced = mutableUiState.value.pro.purchaseStatus == ProPurchaseStatus.ACTIVE &&
-                trendsState.advancedEnabled
+            val isProAdvanced = mutableUiState.value.proAppliesTo(selectedAquariumId) && trendsState.advancedEnabled
             if (isProAdvanced) {
                 aquariumRepository.observeAdvancedTrends(
                     aquariumId = selectedAquariumId,

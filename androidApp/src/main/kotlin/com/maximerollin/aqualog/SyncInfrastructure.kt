@@ -161,7 +161,8 @@ class SupabaseSyncBackend(
 
     override suspend fun pullVersioned(session: SyncSession): RemoteSyncSnapshot = withContext(Dispatchers.IO) {
         require(configuration.isConfigured) { "Supabase is not configured for this build" }
-        val aquariums = get("aquariums", session.accessToken)
+        // pro_covered is computed by the server (the owner has an active Pro), so it is asked for by name.
+        val aquariums = get("aquariums", session.accessToken, select = "*,pro_covered")
         val parameters = get("parameter_definitions", session.accessToken)
         val sessions = get("sessions", session.accessToken)
         val measurements = get("measurements", session.accessToken)
@@ -172,18 +173,7 @@ class SupabaseSyncBackend(
         val taskOccurrences = get("task_occurrences", session.accessToken).withKnownTaskValues()
         RemoteSyncSnapshot(
             copy = InitialAccountCopy(
-            aquariums = aquariums.filterLive().map { value ->
-                Aquarium(
-                    id = value.getString("id"),
-                    name = value.getString("name"),
-                    volume = value.getDouble("volume"),
-                    volumeUnit = VolumeUnit.fromStorageValue(value.getString("volume_unit")),
-                    createdAtEpochMillis = value.getLong("created_at_epoch_millis"),
-                    profile = AquariumProfile.fromStorageValue(value.getString("profile")),
-                    isArchived = value.optBoolean("is_archived", false),
-                    photoId = value.nullableString("photo_id"),
-                )
-            },
+            aquariums = aquariums.filterLive().map { it.toAquarium() },
             parameterDefinitions = parameters.filterLive().map { value ->
                 ParameterDefinition(
                     id = value.getString("id"),
@@ -198,40 +188,10 @@ class SupabaseSyncBackend(
                     analysisIntervalDays = value.nullableInt("analysis_interval_days"),
                 )
             },
-            sessions = sessions.filterLive().map { value ->
-                Session(
-                    id = value.getString("id"),
-                    aquariumId = value.getString("aquarium_id"),
-                    occurredAtEpochMillis = value.getLong("occurred_at_epoch_millis"),
-                    createdAtEpochMillis = value.getLong("created_at_epoch_millis"),
-                )
-            },
-            measurements = measurements.filterLive().map { value ->
-                Measurement(
-                    id = value.getString("id"),
-                    sessionId = value.getString("session_id"),
-                    parameterDefinitionId = value.getString("parameter_definition_id"),
-                    value = value.getDouble("value"),
-                )
-            },
-            maintenanceActions = actions.filterLive().map { value ->
-                MaintenanceAction(
-                    id = value.getString("id"),
-                    sessionId = value.getString("session_id"),
-                    type = MaintenanceActionType.fromStorageValue(value.getString("type")),
-                    quantity = value.nullableDouble("quantity"),
-                    unit = value.nullableString("unit"),
-                    product = value.nullableString("product"),
-                )
-            },
-            events = events.filterLive().map { value ->
-                SessionEvent(
-                    id = value.getString("id"),
-                    sessionId = value.getString("session_id"),
-                    type = EventType.fromStorageValue(value.getString("type")),
-                    note = value.getString("note"),
-                )
-            },
+            sessions = sessions.filterLive().map { it.toSession() },
+            measurements = measurements.filterLive().map { it.toMeasurement() },
+            maintenanceActions = actions.filterLive().map { it.toMaintenanceAction() },
+            events = events.filterLive().map { it.toSessionEvent() },
             inhabitants = inhabitants.filterLive().map { it.toInhabitant() },
             tasks = tasks.filterLive().map { it.toTask() },
             taskOccurrences = taskOccurrences.filterLive().map { it.toTaskOccurrence() },
@@ -251,16 +211,17 @@ class SupabaseSyncBackend(
     }
 
     /** PostgREST caps a response at its max_rows (1000), so a table is read page by page. */
-    private fun get(table: String, accessToken: String): List<JSONObject> = readAllPages(PULL_PAGE_SIZE) { offset ->
-        val values = JSONArray(
-            request(
-                path = "/rest/v1/$table?select=*&order=id&limit=$PULL_PAGE_SIZE&offset=$offset",
-                method = "GET",
-                accessToken = accessToken,
-            ),
-        )
-        List(values.length()) { index -> values.getJSONObject(index) }
-    }.distinctBy { it.getString("id") }
+    private fun get(table: String, accessToken: String, select: String = "*"): List<JSONObject> =
+        readAllPages(PULL_PAGE_SIZE) { offset ->
+            val values = JSONArray(
+                request(
+                    path = "/rest/v1/$table?select=$select&order=id&limit=$PULL_PAGE_SIZE&offset=$offset",
+                    method = "GET",
+                    accessToken = accessToken,
+                ),
+            )
+            List(values.length()) { index -> values.getJSONObject(index) }
+        }.distinctBy { it.getString("id") }
 
     override suspend fun uploadAquariumPhoto(session: SyncSession, aquariumId: String, jpeg: ByteArray) {
         withContext(Dispatchers.IO) {
@@ -476,6 +437,55 @@ object AndroidSyncScheduler {
     }
 }
 
+// Pulled rows: created_by and pro_covered are the server's, never pushed back. A missing key (a server from before
+// shared Aquariums) reads as null or false, like a null.
+
+internal fun JSONObject.toAquarium() = Aquarium(
+    id = getString("id"),
+    name = getString("name"),
+    volume = getDouble("volume"),
+    volumeUnit = VolumeUnit.fromStorageValue(getString("volume_unit")),
+    createdAtEpochMillis = getLong("created_at_epoch_millis"),
+    profile = AquariumProfile.fromStorageValue(getString("profile")),
+    isArchived = optBoolean("is_archived", false),
+    photoId = nullableString("photo_id"),
+    proCovered = !isNull("pro_covered") && getBoolean("pro_covered"),
+)
+
+internal fun JSONObject.toSession() = Session(
+    id = getString("id"),
+    aquariumId = getString("aquarium_id"),
+    occurredAtEpochMillis = getLong("occurred_at_epoch_millis"),
+    createdAtEpochMillis = getLong("created_at_epoch_millis"),
+    createdBy = nullableString("created_by"),
+)
+
+internal fun JSONObject.toMeasurement() = Measurement(
+    id = getString("id"),
+    sessionId = getString("session_id"),
+    parameterDefinitionId = getString("parameter_definition_id"),
+    value = getDouble("value"),
+    createdBy = nullableString("created_by"),
+)
+
+internal fun JSONObject.toMaintenanceAction() = MaintenanceAction(
+    id = getString("id"),
+    sessionId = getString("session_id"),
+    type = MaintenanceActionType.fromStorageValue(getString("type")),
+    quantity = nullableDouble("quantity"),
+    unit = nullableString("unit"),
+    product = nullableString("product"),
+    createdBy = nullableString("created_by"),
+)
+
+internal fun JSONObject.toSessionEvent() = SessionEvent(
+    id = getString("id"),
+    sessionId = getString("session_id"),
+    type = EventType.fromStorageValue(getString("type")),
+    note = getString("note"),
+    createdBy = nullableString("created_by"),
+)
+
 /** Without [withPhotoId] the key is absent and the server keeps its photo_id: a stale one never overrides it. */
 internal fun Aquarium.toRemoteJson(accountId: String, withPhotoId: Boolean) = JSONObject()
     .put("id", id).put("account_id", accountId).put("name", name).put("volume", volume)
@@ -489,19 +499,19 @@ private fun ParameterDefinition.toRemoteJson(accountId: String) = JSONObject()
     .put("unit", unit).put("precision", precision).putNullable("indicative_minimum", indicativeMinimum)
     .putNullable("indicative_maximum", indicativeMaximum).putNullable("analysis_interval_days", analysisIntervalDays)
 
-private fun Session.toRemoteJson(accountId: String) = JSONObject()
+internal fun Session.toRemoteJson(accountId: String) = JSONObject()
     .put("id", id).put("account_id", accountId).put("aquarium_id", aquariumId)
     .put("occurred_at_epoch_millis", occurredAtEpochMillis).put("created_at_epoch_millis", createdAtEpochMillis)
 
-private fun Measurement.toRemoteJson(accountId: String) = JSONObject()
+internal fun Measurement.toRemoteJson(accountId: String) = JSONObject()
     .put("id", id).put("account_id", accountId).put("session_id", sessionId)
     .put("parameter_definition_id", parameterDefinitionId).put("value", value)
 
-private fun MaintenanceAction.toRemoteJson(accountId: String) = JSONObject()
+internal fun MaintenanceAction.toRemoteJson(accountId: String) = JSONObject()
     .put("id", id).put("account_id", accountId).put("session_id", sessionId).put("type", type.storageValue)
     .putNullable("quantity", quantity).putNullable("unit", unit).putNullable("product", product)
 
-private fun SessionEvent.toRemoteJson(accountId: String) = JSONObject()
+internal fun SessionEvent.toRemoteJson(accountId: String) = JSONObject()
     .put("id", id).put("account_id", accountId).put("session_id", sessionId)
     .put("type", type.storageValue).put("note", note)
 
@@ -559,6 +569,7 @@ internal fun JSONObject.toTask() = AquariumTask(
     intervalDays = nullableInt("interval_days"),
     // A server from before « counts from » sends none: the fixed rhythm every Task had then.
     countsFrom = nullableString("counts_from")?.let(TaskCountsFrom::fromStorageValue) ?: TaskCountsFrom.DUE_DATE,
+    createdBy = nullableString("created_by"),
 )
 
 internal fun JSONObject.toTaskOccurrence() = TaskOccurrence(
@@ -572,6 +583,7 @@ internal fun JSONObject.toTaskOccurrence() = TaskOccurrence(
     resolution = nullableString("resolution")?.let(TaskResolution::fromStorageValue),
     resolvedAtEpochMillis = if (isNull("resolved_at_epoch_millis")) null else getLong("resolved_at_epoch_millis"),
     maintenanceActionType = nullableString("maintenance_action_type")?.let(MaintenanceActionType::fromStorageValue),
+    createdBy = nullableString("created_by"),
 )
 
 private fun JSONObject.putNullable(name: String, value: Any?): JSONObject = put(name, value ?: JSONObject.NULL)

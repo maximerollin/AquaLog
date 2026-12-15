@@ -94,6 +94,10 @@ class AquariumRepositoryContractTest {
             connection.execSQL("ALTER TABLE tasks DROP COLUMN intervalDays")
             connection.execSQL("ALTER TABLE tasks DROP COLUMN countsFrom")
             connection.execSQL("ALTER TABLE task_occurrences DROP COLUMN maintenanceActionType")
+            connection.execSQL("ALTER TABLE aquariums DROP COLUMN proCovered")
+            listOf("sessions", "measurements", "maintenance_actions", "session_events", "tasks", "task_occurrences").forEach {
+                connection.execSQL("ALTER TABLE $it DROP COLUMN createdBy")
+            }
             connection.execSQL(
                 "UPDATE room_master_table SET identity_hash = '954d0dd95a58b7427e20e1a1f515177e' WHERE id = 42",
             )

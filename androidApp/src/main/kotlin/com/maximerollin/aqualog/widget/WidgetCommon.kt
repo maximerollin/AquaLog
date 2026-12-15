@@ -68,18 +68,19 @@ suspend fun tankWidgetContent(context: Context, pinnedId: String?): WidgetConten
     val (today, taskDate) = application.widgetToday()
     val state = application.aquariumRepository.loadWidgetAquarium(pinnedId, taskDate, application.currentTimeZoneId())
         ?: return WidgetContent.NoAquarium
-    if (!application.isProCached()) return WidgetContent.NeedsPro
-    return WidgetContent.Tank(widgetText(state, today), state.groups)
+    val shown = listOf(state).underPro(application.isProCached()).singleOrNull() ?: return WidgetContent.NeedsPro
+    return WidgetContent.Tank(widgetText(shown, today), shown.groups)
 }
 
-/** What « Mes bacs » shows: every non-archived Aquarium, gated like [tankWidgetContent]. */
+/** What « Mes bacs » shows: every non-archived Aquarium Pro applies to, gated like [tankWidgetContent]. */
 suspend fun tanksWidgetContent(context: Context): WidgetContent {
     val application = context.applicationContext as AquaLogApplication
     val (today, taskDate) = application.widgetToday()
     val states = application.aquariumRepository.loadWidgetAquariums(taskDate, application.currentTimeZoneId())
     if (states.isEmpty()) return WidgetContent.NoAquarium
-    if (!application.isProCached()) return WidgetContent.NeedsPro
-    return WidgetContent.Tanks(states.map { widgetText(it, today) }, states.first().groups)
+    // Without the account's Pro, only the shared Aquariums a Pro owner covers are listed.
+    val shown = states.underPro(application.isProCached()).ifEmpty { return WidgetContent.NeedsPro }
+    return WidgetContent.Tanks(shown.map { widgetText(it, today) }, shown.first().groups)
 }
 
 /**
