@@ -472,22 +472,6 @@
     <string name="widget_task_today">%1$s aujourd’hui</string>
     <string name="widget_nothing_to_do">Rien à faire</string>
     <string name="widget_tank_content_description">%1$s, %2$s, %3$s</string>
-    <string name="photo_crop_title">Recadrer la photo</string>
-    <string name="photo_crop_confirm">Utiliser cette photo</string>
-    <string name="photo_crop_preview">Aperçu du recadrage</string>
-    <string name="photo_open">Voir la photo de %1$s</string>
-    <string name="photo_add">Ajouter une photo de %1$s</string>
-    <string name="photo_take">Prendre une photo</string>
-    <string name="photo_choose">Choisir dans la galerie</string>
-    <string name="photo_of">Photo de %1$s</string>
-    <string name="photo_change">Changer la photo</string>
-    <string name="photo_remove">Retirer la photo</string>
-    <string name="photo_remove_title">Retirer la photo ?</string>
-    <string name="photo_remove_text">La photo sera supprimée de cet appareil et de votre compte.</string>
-    <string name="photo_remove_confirm">Retirer</string>
-    <string name="photo_unreadable">Cette image ne peut pas être lue.</string>
-    <string name="photo_save_failed">La photo n’a pas pu être enregistrée. Réessayez.</string>
-    <string name="photo_processing">Préparation de la photo…</string>
     <string name="habitants_title">Habitants</string>
     <string name="habitants_search_hint">Rechercher une espèce…</string>
     <string name="habitants_kind_fish">Poissons</string>
@@ -610,7 +594,6 @@
     <string name="habitants_fit_caution">Avec précautions pour %1$s</string>
     <string name="habitants_fit_bad">Déconseillé pour %1$s</string>
     <string name="habitants_count_in_aquarium">%1$d dans %2$s</string>
-    <string name="photo_crop_hint">Pincez pour zoomer, glissez pour cadrer. Ce carré est exactement ce qui sera enregistré.</string>
     <string name="onboarding_step_of">Étape %1$d sur %2$d</string>
     <string name="parameters_hint">Glissez pour réordonner, touchez une ligne pour régler sa plage</string>
     <plurals name="parameters_count_active"><item quantity="one">%1$d suivi</item><item quantity="other">%1$d suivis</item></plurals>

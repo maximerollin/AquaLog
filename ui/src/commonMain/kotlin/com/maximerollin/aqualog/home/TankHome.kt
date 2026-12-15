@@ -42,7 +42,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,7 +68,6 @@ import com.maximerollin.aqualog.homeOverview
 import com.maximerollin.aqualog.joinLabels
 import com.maximerollin.aqualog.otherAquariumAlerts
 import com.maximerollin.aqualog.overdueLinkedAction
-import com.maximerollin.aqualog.photo.PhotoSheets
 import com.maximerollin.aqualog.pistesAdvices
 import com.maximerollin.aqualog.resources.*
 import com.maximerollin.aqualog.shared.Aquarium
@@ -177,7 +175,6 @@ fun TankHome(
         overview = overview,
         scene = MiniScene(sprites, decorPlants(state.inhabitants), sceneAnimals(state.inhabitants)),
         inhabitantCount = state.inhabitants.sumOf { it.count },
-        onOpenPhoto = viewModel::openPhoto,
         onOpenHabitants = { showHabitants = true },
         // Only once the list is loaded, so an Aquarium with inhabitants does not flash the chip.
         onAddHabitants = (viewModel::openAddInhabitant).takeIf { state.inhabitantsLoaded },
@@ -204,7 +201,6 @@ fun TankHome(
             item(key = "hero") {
                 AquariumHeroes(
                     state.aquariums, aquarium, pager, todayDate, currentHero, pageScenes, pageInhabitantCounts,
-                    viewModel::aquariumPhoto, viewModel::cachedAquariumPhoto,
                     onChangeAquarium = { showPicker = true },
                     // The sheet's top edge, the next item, covers the water's bottom.
                     modifier = Modifier.overlapNext(HeroSheetOverlap),
@@ -306,7 +302,6 @@ fun TankHome(
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = FloatingNavBarClearance.dp))
     }
     if (showPistes && pistes.isNotEmpty()) PistesSheet(pistes, today, onDismiss = { showPistes = false })
-    PhotoSheets(state, viewModel, snackbar)
     if (state.pistesAfterSave.isNotEmpty()) PistesSheet(state.pistesAfterSave, viewModel.today(), viewModel::dismissPistes)
     if (state.reviewDiscoveryVisible) {
         androidx.compose.material3.AlertDialog(
@@ -355,8 +350,6 @@ fun TankHome(
                 viewModel.openCreateAquarium()
             },
             onDismiss = { showPicker = false },
-            loadPhoto = viewModel::aquariumPhoto,
-            cachedPhoto = viewModel::cachedAquariumPhoto,
             inhabitantsByAquarium = state.inhabitantsByAquarium,
         )
     }
@@ -382,7 +375,6 @@ private class CurrentHero(
     val overview: HomeOverview,
     val scene: MiniScene,
     val inhabitantCount: Int,
-    val onOpenPhoto: () -> Unit,
     val onOpenHabitants: () -> Unit,
     val onAddHabitants: (() -> Unit)?,
     val onOpenStatus: (() -> Unit)?,
@@ -399,18 +391,16 @@ private fun AquariumHeroes(
     hero: CurrentHero,
     pageScenes: Map<String, MiniScene>,
     pageInhabitantCounts: Map<String, Int>,
-    loadPhoto: suspend (String) -> ImageBitmap?,
-    cachedPhoto: (String) -> ImageBitmap?,
     onChangeAquarium: () -> Unit,
     modifier: Modifier,
 ) {
     if (aquariums.size < 2) {
-        HeroPage(current, current, today, hero, pageScenes, pageInhabitantCounts, loadPhoto, cachedPhoto, onChangeAquarium, modifier)
+        HeroPage(current, current, today, hero, pageScenes, pageInhabitantCounts, onChangeAquarium, modifier)
         return
     }
     Box(modifier) {
         HorizontalPager(pager, Modifier.testTag("home-pager")) { page ->
-            HeroPage(aquariums[page], current, today, hero, pageScenes, pageInhabitantCounts, loadPhoto, cachedPhoto, onChangeAquarium)
+            HeroPage(aquariums[page], current, today, hero, pageScenes, pageInhabitantCounts, onChangeAquarium)
         }
         PagerDots(aquariums.size, pager.currentPage, onWater = true, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = HeroDotsBottom))
     }
@@ -424,17 +414,12 @@ private fun HeroPage(
     hero: CurrentHero,
     pageScenes: Map<String, MiniScene>,
     pageInhabitantCounts: Map<String, Int>,
-    loadPhoto: suspend (String) -> ImageBitmap?,
-    cachedPhoto: (String) -> ImageBitmap?,
     onChangeAquarium: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The status, the photo flow and the habitants sheet belong to the current Aquarium: a page still sliding in has none
+    // The status and the habitants sheet belong to the current Aquarium: a page still sliding in has none
     // of them, but it draws its own Aquarium's inhabitants. It is only seen mid-swipe, so it stays still (one frame loop).
     val isCurrent = aquarium.id == current.id
-    val photoId = aquarium.photoId
-    var photo by remember(photoId) { mutableStateOf(photoId?.let(cachedPhoto)) }
-    LaunchedEffect(photoId) { if (photoId != null && photo == null) photo = loadPhoto(photoId) }
     HomeHero(
         aquarium = aquarium,
         overview = hero.overview.takeIf { isCurrent },
@@ -442,9 +427,7 @@ private fun HeroPage(
         inhabitantCount = if (isCurrent) hero.inhabitantCount else pageInhabitantCounts[aquarium.id] ?: 0,
         scene = if (isCurrent) hero.scene else pageScenes[aquarium.id] ?: MiniScene.Empty,
         still = !isCurrent,
-        photo = photo,
         onChangeAquarium = onChangeAquarium,
-        onOpenPhoto = hero.onOpenPhoto.takeIf { isCurrent },
         onOpenHabitants = hero.onOpenHabitants.takeIf { isCurrent },
         onAddHabitants = hero.onAddHabitants.takeIf { isCurrent },
         onOpenStatus = hero.onOpenStatus.takeIf { isCurrent },

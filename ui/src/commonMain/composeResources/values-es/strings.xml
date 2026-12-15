@@ -472,22 +472,6 @@
     <string name="widget_task_today">%1$s hoy</string>
     <string name="widget_nothing_to_do">Nada que hacer</string>
     <string name="widget_tank_content_description">%1$s, %2$s, %3$s</string>
-    <string name="photo_crop_title">Recortar la foto</string>
-    <string name="photo_crop_confirm">Usar esta foto</string>
-    <string name="photo_crop_preview">Vista previa del recorte</string>
-    <string name="photo_open">Ver la foto de %1$s</string>
-    <string name="photo_add">Añadir una foto de %1$s</string>
-    <string name="photo_take">Hacer una foto</string>
-    <string name="photo_choose">Elegir de la galería</string>
-    <string name="photo_of">Foto de %1$s</string>
-    <string name="photo_change">Cambiar la foto</string>
-    <string name="photo_remove">Quitar la foto</string>
-    <string name="photo_remove_title">¿Quitar la foto?</string>
-    <string name="photo_remove_text">La foto se eliminará de este dispositivo y de tu cuenta.</string>
-    <string name="photo_remove_confirm">Quitar</string>
-    <string name="photo_unreadable">Esta imagen no se puede leer.</string>
-    <string name="photo_save_failed">No se pudo guardar la foto. Inténtalo de nuevo.</string>
-    <string name="photo_processing">Preparando la foto…</string>
     <string name="habitants_title">Habitantes</string>
     <string name="habitants_search_hint">Buscar una especie…</string>
     <string name="habitants_kind_fish">Peces</string>
@@ -610,7 +594,6 @@
     <string name="habitants_fit_caution">Con precauciones para %1$s</string>
     <string name="habitants_fit_bad">No recomendado para %1$s</string>
     <string name="habitants_count_in_aquarium">%1$d en %2$s</string>
-    <string name="photo_crop_hint">Pellizca para ampliar, arrastra para encuadrar. Este cuadrado es exactamente lo que se guardará.</string>
     <string name="onboarding_step_of">Paso %1$d de %2$d</string>
     <string name="parameters_hint">Arrastra para reordenar, toca una fila para ajustar su rango</string>
     <plurals name="parameters_count_active"><item quantity="one">%1$d seguido</item><item quantity="other">%1$d seguidos</item></plurals>

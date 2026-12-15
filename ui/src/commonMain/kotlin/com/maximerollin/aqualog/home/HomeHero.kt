@@ -1,7 +1,6 @@
 package com.maximerollin.aqualog.home
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,11 +29,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -57,16 +54,11 @@ import com.maximerollin.aqualog.resources.home_change_aquarium
 import com.maximerollin.aqualog.resources.home_inhabitants_count
 import com.maximerollin.aqualog.resources.home_no_measurement_yet
 import com.maximerollin.aqualog.resources.home_scene_partial
-import com.maximerollin.aqualog.resources.photo_add
-import com.maximerollin.aqualog.resources.photo_open
 import com.maximerollin.aqualog.resources.profile_cycling
 import com.maximerollin.aqualog.resources.profile_established
 import com.maximerollin.aqualog.resources.profile_planted_shrimp
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.AquariumProfile
-import com.maximerollin.aqualog.ui.icon.AquagendaIcons
-import com.maximerollin.aqualog.ui.icon.Camera
-import com.maximerollin.aqualog.ui.theme.GlassIconButton
 import com.maximerollin.aqualog.ui.theme.HeroTextBacking
 import com.maximerollin.aqualog.ui.theme.frauncesFamily
 import java.time.LocalDate
@@ -76,7 +68,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Height of the home's water hero, status bar included; it grows when its content needs more (large fonts). */
 private val HeroHeight = 430.dp
 
-/** The hero's photo or scene, for device tests that check which one is shown. */
+/** The hero's scene, for device tests. */
 const val HERO_BACKDROP_TAG = "hero-backdrop"
 
 /** How much of the hero's bottom the paper sheet covers. */
@@ -94,9 +86,6 @@ internal val HeroText = Color.White
 /** Darkens the top for the status bar and the name, and the bottom where the sheet lands. */
 private val HeroTopShade = Color.Black.copy(alpha = .4f)
 
-/** A photo can be white at the top: the status-bar icons keep 3:1 over this (ScenePhysicsTest); the painted scene never is. */
-internal val HeroPhotoTopShade = Color.Black.copy(alpha = .6f)
-
 private fun heroShade(top: Color) = Brush.verticalGradient(
     0f to top,
     .35f to Color.Transparent,
@@ -105,12 +94,11 @@ private fun heroShade(top: Color) = Brush.verticalGradient(
 )
 
 private val HeroShade = heroShade(HeroTopShade)
-private val HeroPhotoShade = heroShade(HeroPhotoTopShade)
 
 private val TextShadow = Shadow(Color.Black.copy(alpha = .45f), Offset(0f, 1f), blurRadius = 3f)
 
 /**
- * The home's water: the tank scene (or the Aquarium's photo) from the top edge, the name block, and the status card.
+ * The home's water: the tank scene from the top edge, the name block, and the status card.
  * [overview] is null on a pager page that is not the current Aquarium: it has no status card.
  * [statusActionLabel] says what tapping the status card does (« Show ideas », « View Session details »).
  */
@@ -122,9 +110,7 @@ fun HomeHero(
     inhabitantCount: Int,
     scene: MiniScene,
     still: Boolean,
-    photo: ImageBitmap?,
     onChangeAquarium: () -> Unit,
-    onOpenPhoto: (() -> Unit)?,
     onOpenHabitants: (() -> Unit)?,
     onAddHabitants: (() -> Unit)?,
     onOpenStatus: (() -> Unit)?,
@@ -134,7 +120,7 @@ fun HomeHero(
     val habitantsLabel = stringResource(Res.string.habitants_title)
     val habitantsOpen = stringResource(Res.string.habitants_open)
     Box(
-        // The water opens the habitants sheet; the name block, the camera, the card and the chip keep their own actions.
+        // The water opens the habitants sheet; the name block, the card and the chip keep their own actions.
         modifier.fillMaxWidth().let {
             if (onOpenHabitants == null) {
                 it
@@ -144,22 +130,14 @@ fun HomeHero(
         },
     ) {
         // The water fills whatever height the content takes.
-        if (photo != null) {
-            Image(photo, contentDescription = null, modifier = Modifier.matchParentSize().testTag(HERO_BACKDROP_TAG), contentScale = ContentScale.Crop)
-        } else {
-            TankScene(aquarium, scene.sprites, Modifier.matchParentSize().testTag(HERO_BACKDROP_TAG), scene.plants, animate = !still && !rememberReducedMotion())
-        }
-        Box(Modifier.matchParentSize().background(if (photo != null) HeroPhotoShade else HeroShade))
+        TankScene(aquarium, scene.sprites, Modifier.matchParentSize().testTag(HERO_BACKDROP_TAG), scene.plants, animate = !still && !rememberReducedMotion())
+        Box(Modifier.matchParentSize().background(HeroShade))
         // At least HeroHeight; with large fonts it grows, and the chip, the dots band and the sheet's overlap stay below the content.
         Column(
             Modifier.fillMaxWidth().heightIn(min = HeroHeight).windowInsetsPadding(WindowInsets.statusBars)
                 .padding(start = 12.dp, end = 8.dp, top = 4.dp),
         ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.weight(1f)) { NameBlock(aquarium, inhabitantCount, onChangeAquarium) }
-                val photoLabel = stringResource(if (aquarium.photoId != null) Res.string.photo_open else Res.string.photo_add, aquarium.name)
-                GlassIconButton(AquagendaIcons.Camera, photoLabel, onClick = { onOpenPhoto?.invoke() })
-            }
+            NameBlock(aquarium, inhabitantCount, onChangeAquarium)
             if (overview != null) {
                 Spacer(Modifier.height(16.dp))
                 StatusCard(overview, today, onOpenStatus, statusActionLabel, Modifier.padding(start = 8.dp, end = 12.dp))
@@ -174,7 +152,7 @@ fun HomeHero(
                 )
             }
             // Past the scene's cap, says why fewer fish swim than were added (a tester counted them).
-            if (photo == null && scene.unshown > 0) {
+            if (scene.unshown > 0) {
                 HeroNote(
                     stringResource(Res.string.home_scene_partial, scene.sprites.size, scene.animals),
                     Modifier.align(Alignment.End).padding(top = 8.dp, end = 4.dp).testTag(SCENE_PARTIAL_TAG),

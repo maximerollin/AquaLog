@@ -2,7 +2,6 @@ package com.maximerollin.aqualog.ui.theme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,7 +67,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeJoin
@@ -76,7 +74,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
@@ -142,8 +139,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Deep water behind every text block and button on the hero: white keeps 4.5:1 over the lightest sprite and over a white
- * photo (ScenePhysicsTest). The hero shade alone cannot, since the water under it can be anything.
+ * Deep water behind every text block and button on the hero: white keeps 4.5:1 over the lightest sprite
+ * (ScenePhysicsTest). The hero shade alone cannot, since the water under it can be anything.
  */
 internal val HeroTextBacking = Color(0xFF0F4A43).copy(alpha = .75f)
 
@@ -153,7 +150,7 @@ internal val ValueTileMinWidth = 96.dp
 /** Test tag of the shape that marks an out-of-range [ValueTile], so its state is never carried by colour alone. */
 const val LEVEL_MARK_TAG = "value-level-mark"
 
-/** Round button laid over the full-bleed water scene: deep-water glass with a light rim, white icon; it stays visible over a white photo. */
+/** Round button laid over the full-bleed water scene: deep-water glass with a light rim, white icon. */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
@@ -425,12 +422,8 @@ internal val WaterHeaderShadeTop = Color.Black.copy(alpha = .45f)
 internal val WaterHeaderShadeBottom = Color.Black.copy(alpha = .25f)
 internal val WaterHeaderShade: Brush = Brush.verticalGradient(0f to WaterHeaderShadeTop, 1f to WaterHeaderShadeBottom)
 
-/** Uniform shade over a [WaterHeader]'s photo: white text over a white photo keeps 4.5:1 (ScenePhysicsTest). */
-internal val WaterHeaderPhotoShade = Color.Black.copy(alpha = .6f)
-
 /**
- * The compact water of a screen opened over the home: the tank scene (or the Aquarium's [photo], cropped, under
- * [WaterHeaderPhotoShade]), an optional [leading] slot left of the title (a back button), a title (and subtitle) with an [action]
+ * The compact water of a screen opened over the home: the still tank scene, an optional [leading] slot left of the title (a back button), a title (and subtitle) with an [action]
  * slot at the right (a glass button), then [below]. The paper sheet that follows overlaps its bottom by 30 dp ([overlapNext]);
  * it grows with large fonts.
  */
@@ -441,20 +434,14 @@ fun WaterHeader(
     subtitle: String,
     modifier: Modifier = Modifier,
     minHeight: Dp = 170.dp,
-    photo: ImageBitmap? = null,
     leading: (@Composable () -> Unit)? = null,
     action: @Composable () -> Unit = {},
     below: @Composable () -> Unit = {},
 ) {
     Box(modifier.fillMaxWidth().heightIn(min = minHeight)) {
-        if (photo != null) {
-            Image(photo, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.matchParentSize().background(WaterHeaderPhotoShade))
-        } else {
-            // Still water: motion belongs to the large headers only (spec §3).
-            TankScene(aquarium, inhabitants = emptyList(), modifier = Modifier.matchParentSize(), decorPlants = 0, animate = false)
-            Box(Modifier.matchParentSize().background(WaterHeaderShade))
-        }
+        // Still water: motion belongs to the large headers only (spec §3).
+        TankScene(aquarium, inhabitants = emptyList(), modifier = Modifier.matchParentSize(), decorPlants = 0, animate = false)
+        Box(Modifier.matchParentSize().background(WaterHeaderShade))
         Column(Modifier.fillMaxWidth()) {
             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
             Row(
