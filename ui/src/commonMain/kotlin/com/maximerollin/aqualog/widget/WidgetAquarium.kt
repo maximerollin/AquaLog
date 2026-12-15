@@ -18,6 +18,7 @@ import com.maximerollin.aqualog.shared.assistance.dueTests
 import com.maximerollin.aqualog.shared.encyclopedia.DrawingFamily
 import com.maximerollin.aqualog.shared.encyclopedia.PresentGroup
 import com.maximerollin.aqualog.shared.encyclopedia.Species
+import com.maximerollin.aqualog.shared.proApplies
 import com.maximerollin.aqualog.shared.toEpochDay
 import com.maximerollin.aqualog.todayTasks
 import kotlin.coroutines.cancellation.CancellationException
@@ -117,6 +118,13 @@ suspend fun AquariumRepository.loadWidgetAquarium(pinnedId: String?, today: Task
         ?: return null
     return widgetAquarium(id, observePendingTaskOccurrences().first(), today, timeZoneId)
 }
+
+/**
+ * What a widget may show of [this]: every Aquarium with the account's Pro, else those whose owner's Pro covers them
+ * (shared Aquariums). Empty means the widget invites to Pro.
+ */
+fun List<WidgetAquarium>.underPro(accountProActive: Boolean): List<WidgetAquarium> =
+    filter { proApplies(it.aquarium, accountProActive) }
 
 /** Every non-archived Aquarium, in the app's order. */
 suspend fun AquariumRepository.loadWidgetAquariums(today: TaskDate, timeZoneId: String): List<WidgetAquarium> {

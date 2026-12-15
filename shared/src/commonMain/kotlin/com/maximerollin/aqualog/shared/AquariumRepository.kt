@@ -473,6 +473,8 @@ class RoomAquariumRepository(
                 sessionId = input.sessionId,
                 parameterDefinitionId = parameterId,
                 value = requireNotNull(feedback.value),
+                // An edited row keeps its author: the server only names the creator.
+                createdBy = existingMeasurements[parameterId]?.createdBy,
             )
         }
         val actions = input.maintenanceActions.map { draft ->
@@ -485,6 +487,7 @@ class RoomAquariumRepository(
                 quantity = quantity,
                 unit = draft.unit.trim().ifBlank { null },
                 product = draft.product.trim().ifBlank { null },
+                createdBy = existingActions[draft.type]?.createdBy,
             )
         }
         val events = buildList {
@@ -495,6 +498,7 @@ class RoomAquariumRepository(
                         input.sessionId,
                         EventType.OBSERVATION,
                         note,
+                        existingEvents[EventType.OBSERVATION]?.createdBy,
                     ),
                 )
             }
@@ -505,6 +509,7 @@ class RoomAquariumRepository(
                         input.sessionId,
                         EventType.INCIDENT,
                         note,
+                        existingEvents[EventType.INCIDENT]?.createdBy,
                     ),
                 )
             }
@@ -1130,6 +1135,7 @@ private fun AquariumTask.toEntity() = TaskEntity(
     maintenanceActionType?.storageValue,
     intervalDays,
     countsFrom.storageValue,
+    createdBy,
 )
 
 private fun TaskEntity.toDomain() = AquariumTask(
@@ -1141,6 +1147,7 @@ private fun TaskEntity.toDomain() = AquariumTask(
     maintenanceActionType?.let(MaintenanceActionType::fromStorageValue),
     intervalDays,
     TaskCountsFrom.fromStorageValue(countsFrom),
+    createdBy,
 )
 
 /** The calendar day of [epochMillis] where an Occurrence is due. */
@@ -1160,6 +1167,7 @@ private fun TaskOccurrence.toEntity() = TaskOccurrenceEntity(
     resolution = resolution?.storageValue,
     resolvedAtEpochMillis = resolvedAtEpochMillis,
     maintenanceActionType = maintenanceActionType?.storageValue,
+    createdBy = createdBy,
 )
 
 private fun TaskOccurrenceEntity.toDomain() = TaskOccurrence(
@@ -1173,6 +1181,7 @@ private fun TaskOccurrenceEntity.toDomain() = TaskOccurrence(
     resolution = resolution?.let(TaskResolution::fromStorageValue),
     resolvedAtEpochMillis = resolvedAtEpochMillis,
     maintenanceActionType = maintenanceActionType?.let(MaintenanceActionType::fromStorageValue),
+    createdBy = createdBy,
 )
 
 private fun TaskOccurrence.following(date: TaskDate, minute: Int?, zone: String) = copy(
@@ -1182,6 +1191,8 @@ private fun TaskOccurrence.following(date: TaskDate, minute: Int?, zone: String)
     timeZoneId = zone,
     resolution = null,
     resolvedAtEpochMillis = null,
+    // Created here: the server names its author once pushed.
+    createdBy = null,
 )
 
 private fun AquariumEntity.toDomain() = Aquarium(
@@ -1193,6 +1204,7 @@ private fun AquariumEntity.toDomain() = Aquarium(
     profile = AquariumProfile.fromStorageValue(profile),
     isArchived = isArchived,
     photoId = photoId,
+    proCovered = proCovered,
 )
 
 private fun Aquarium.toEntity() = AquariumEntity(
@@ -1204,6 +1216,7 @@ private fun Aquarium.toEntity() = AquariumEntity(
     profile = profile.storageValue,
     isArchived = isArchived,
     photoId = photoId,
+    proCovered = proCovered,
 )
 
 private fun AquariumSetupEntity.toDomain() = AquariumSetup(
@@ -1243,6 +1256,7 @@ private fun Session.toEntity(idempotencyKey: String) = SessionEntity(
     occurredAtEpochMillis = occurredAtEpochMillis,
     createdAtEpochMillis = createdAtEpochMillis,
     idempotencyKey = idempotencyKey,
+    createdBy = createdBy,
 )
 
 private fun InhabitantEntity.toDomain() = Inhabitant(
@@ -1254,11 +1268,11 @@ private fun Inhabitant.toEntity() = InhabitantEntity(
     id, aquariumId, speciesId, customName, family.name, count, addedAtEpochMillis, removedAtEpochMillis,
 )
 
-private fun SessionEntity.toDomain() = Session(id, aquariumId, occurredAtEpochMillis, createdAtEpochMillis)
+private fun SessionEntity.toDomain() = Session(id, aquariumId, occurredAtEpochMillis, createdAtEpochMillis, createdBy)
 
-private fun Measurement.toEntity() = MeasurementEntity(id, sessionId, parameterDefinitionId, value)
+private fun Measurement.toEntity() = MeasurementEntity(id, sessionId, parameterDefinitionId, value, createdBy)
 
-private fun MeasurementEntity.toDomain() = Measurement(id, sessionId, parameterDefinitionId, value)
+private fun MeasurementEntity.toDomain() = Measurement(id, sessionId, parameterDefinitionId, value, createdBy)
 
 private fun MaintenanceAction.toEntity() = MaintenanceActionEntity(
     id,
@@ -1267,6 +1281,7 @@ private fun MaintenanceAction.toEntity() = MaintenanceActionEntity(
     quantity,
     unit,
     product,
+    createdBy,
 )
 
 private fun MaintenanceActionEntity.toDomain() = MaintenanceAction(
@@ -1276,11 +1291,12 @@ private fun MaintenanceActionEntity.toDomain() = MaintenanceAction(
     quantity,
     unit,
     product,
+    createdBy,
 )
 
-private fun SessionEvent.toEntity() = SessionEventEntity(id, sessionId, type.storageValue, note)
+private fun SessionEvent.toEntity() = SessionEventEntity(id, sessionId, type.storageValue, note, createdBy)
 
-private fun SessionEventEntity.toDomain() = SessionEvent(id, sessionId, EventType.fromStorageValue(type), note)
+private fun SessionEventEntity.toDomain() = SessionEvent(id, sessionId, EventType.fromStorageValue(type), note, createdBy)
 
 private fun RecordedSessionEntity.toDomain() = RecordedSession(
     session = session.toDomain(),

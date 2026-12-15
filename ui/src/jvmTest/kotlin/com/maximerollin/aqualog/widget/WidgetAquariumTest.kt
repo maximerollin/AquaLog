@@ -62,6 +62,18 @@ class WidgetAquariumTest {
     ) = widgetAquarium(setup, readings, tests, pending, today)
 
     @Test
+    fun `without the account's Pro a widget shows only the shared Aquariums a Pro owner covers`() {
+        val own = widget()
+        val shared = widgetAquarium(
+            setup.copy(aquarium = setup.aquarium.copy(id = "a2", proCovered = true)), allOk, emptyList(), emptyList(), today,
+        )
+
+        assertEquals(listOf(own, shared), listOf(own, shared).underPro(accountProActive = true))
+        assertEquals(listOf(shared), listOf(own, shared).underPro(accountProActive = false))
+        assertEquals(emptyList(), listOf(own).underPro(accountProActive = false))
+    }
+
+    @Test
     fun `an alert value comes before an overdue task`() {
         val result = widget(listOf(reading(ph, 7.0), reading(nitrite, 0.5), reading(nitrate, 10.0)), pending = listOf(occurrence("1", yesterday)))
         assertEquals(NextStep.Value(nitrite, ReadingLevel.ALERT), result.next)

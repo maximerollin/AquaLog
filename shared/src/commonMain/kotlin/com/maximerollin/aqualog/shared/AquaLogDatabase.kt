@@ -34,6 +34,8 @@ data class AquariumEntity(
     @ColumnInfo(defaultValue = "'established'") val profile: String,
     @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
     val photoId: String? = null,
+    /** Server-computed (the owner is Pro); only a pull writes it, local edits keep it. */
+    @ColumnInfo(defaultValue = "0") val proCovered: Boolean = false,
 )
 
 /**
@@ -102,6 +104,8 @@ data class SessionEntity(
     val occurredAtEpochMillis: Long,
     val createdAtEpochMillis: Long,
     val idempotencyKey: String,
+    /** Account that created the row, from the server copy; null for a row not synced yet. Same on the child tables. */
+    val createdBy: String? = null,
 )
 
 @Entity(tableName = "measurements")
@@ -110,6 +114,7 @@ data class MeasurementEntity(
     val sessionId: String,
     val parameterDefinitionId: String,
     val value: Double,
+    val createdBy: String? = null,
 )
 
 @Entity(tableName = "maintenance_actions")
@@ -120,6 +125,7 @@ data class MaintenanceActionEntity(
     val quantity: Double?,
     val unit: String?,
     val product: String?,
+    val createdBy: String? = null,
 )
 
 @Entity(tableName = "session_events")
@@ -128,6 +134,7 @@ data class SessionEventEntity(
     val sessionId: String,
     val type: String,
     val note: String,
+    val createdBy: String? = null,
 )
 
 /** One Measurement with its Session date, as read for the latest values; not a table. */
@@ -155,6 +162,7 @@ data class TaskEntity(
     val intervalDays: Int? = null,
     /** [TaskCountsFrom.storageValue]. */
     @ColumnInfo(defaultValue = "'due'") val countsFrom: String = TaskCountsFrom.DUE_DATE.storageValue,
+    val createdBy: String? = null,
 )
 
 @Entity(
@@ -176,6 +184,7 @@ data class TaskOccurrenceEntity(
     val resolution: String?,
     val resolvedAtEpochMillis: Long?,
     val maintenanceActionType: String? = null,
+    val createdBy: String? = null,
 )
 
 /** Local-only: which Session last dismissed an assistant card of [kind] for an Aquarium. */
@@ -479,8 +488,9 @@ abstract class AquariumDao {
     @Transaction
     open suspend fun updateAquarium(aquarium: AquariumEntity, syncOperation: SyncOperationEntity): AquariumEntity {
         val existing = requireNotNull(getSetup(aquarium.id)) { "Aquarium does not exist" }.aquarium
-        // The photo only changes through updateAquariumPhoto, so a stale Aquarium cannot wipe it.
-        val stored = aquarium.copy(photoId = existing.photoId)
+        // The photo only changes through updateAquariumPhoto, so a stale Aquarium cannot wipe it; Pro coverage only
+        // comes from the server.
+        val stored = aquarium.copy(photoId = existing.photoId, proCovered = existing.proCovered)
         upsertAquarium(stored)
         insertSyncOperations(listOf(syncOperation))
         return stored
@@ -488,8 +498,8 @@ abstract class AquariumDao {
 
     @Transaction
     open suspend fun updateAquariumPhoto(aquarium: AquariumEntity, syncOperation: SyncOperationEntity) {
-        requireNotNull(getSetup(aquarium.id)) { "Aquarium does not exist" }
-        upsertAquarium(aquarium)
+        val existing = requireNotNull(getSetup(aquarium.id)) { "Aquarium does not exist" }.aquarium
+        upsertAquarium(aquarium.copy(proCovered = existing.proCovered))
         upsertPhotoSync(AquariumPhotoSyncEntity(aquarium.id))
         insertSyncOperations(listOf(syncOperation))
     }
@@ -876,6 +886,9 @@ abstract class AccountControlDao {
     @Query("DELETE FROM aquariums")
     protected abstract suspend fun deleteAquariums()
 
+    @Query("UPDATE aquariums SET proCovered = 0")
+    protected abstract suspend fun clearProCoverage()
+
     @Query("DELETE FROM assistant_dismissals")
     protected abstract suspend fun deleteAssistantDismissals()
 
@@ -893,6 +906,8 @@ abstract class AccountControlDao {
 
     @Transaction
     open suspend fun detachAccountKeepingLocalCopy() {
+        // Coverage comes from the account's pulls: a copy no longer synced no longer knows the owner is Pro.
+        clearProCoverage()
         deleteAccountState()
         deleteAccountInvitation()
         deleteSyncOperations()
@@ -1183,14 +1198,62 @@ abstract class SyncDao {
 
     @Query(
         "UPDATE sessions SET aquariumId = :aquariumId, occurredAtEpochMillis = :occurredAtEpochMillis, " +
-            "createdAtEpochMillis = :createdAtEpochMillis WHERE id = :id",
+            "createdAtEpochMillis = :createdAtEpochMillis, createdBy = :createdBy WHERE id = :id",
     )
     protected abstract suspend fun updateRemoteSession(
         id: String,
         aquariumId: String,
         occurredAtEpochMillis: Long,
         createdAtEpochMillis: Long,
+        createdBy: String?,
     )
+
+    // The server-owned fields below change without a new row version, so they are written apart from the rows.
+    // Each write is a no-op when the value is already stored: it neither costs a row change nor wakes observers.
+
+    @Query("UPDATE aquariums SET proCovered = :covered WHERE id = :id AND proCovered != :covered")
+    protected abstract suspend fun updateProCoverage(id: String, covered: Boolean)
+
+    @Query("UPDATE sessions SET createdBy = :createdBy WHERE id = :id AND createdBy IS NOT :createdBy")
+    protected abstract suspend fun updateSessionAuthor(id: String, createdBy: String?)
+
+    @Query("UPDATE measurements SET createdBy = :createdBy WHERE id = :id AND createdBy IS NOT :createdBy")
+    protected abstract suspend fun updateMeasurementAuthor(id: String, createdBy: String?)
+
+    @Query("UPDATE maintenance_actions SET createdBy = :createdBy WHERE id = :id AND createdBy IS NOT :createdBy")
+    protected abstract suspend fun updateActionAuthor(id: String, createdBy: String?)
+
+    @Query("UPDATE session_events SET createdBy = :createdBy WHERE id = :id AND createdBy IS NOT :createdBy")
+    protected abstract suspend fun updateEventAuthor(id: String, createdBy: String?)
+
+    @Query("UPDATE tasks SET createdBy = :createdBy WHERE id = :id AND createdBy IS NOT :createdBy")
+    protected abstract suspend fun updateTaskAuthor(id: String, createdBy: String?)
+
+    @Query("UPDATE task_occurrences SET createdBy = :createdBy WHERE id = :id AND createdBy IS NOT :createdBy")
+    protected abstract suspend fun updateTaskOccurrenceAuthor(id: String, createdBy: String?)
+
+    /**
+     * Applies what only the server knows to every pulled row, whatever its version or a pending local edit: the
+     * owner's Pro coverage (computed from their entitlement), and each row's author (backfilled on existing rows,
+     * cleared when a participant deletes their account, both without a new version).
+     */
+    private suspend fun applyServerFields(
+        aquariums: List<AquariumEntity>,
+        sessions: List<SessionEntity>,
+        measurements: List<MeasurementEntity>,
+        actions: List<MaintenanceActionEntity>,
+        events: List<SessionEventEntity>,
+        tasks: List<TaskEntity>,
+        taskOccurrences: List<TaskOccurrenceEntity>,
+    ) {
+        aquariums.forEach { updateProCoverage(it.id, it.proCovered) }
+        sessions.forEach { updateSessionAuthor(it.id, it.createdBy) }
+        measurements.forEach { updateMeasurementAuthor(it.id, it.createdBy) }
+        actions.forEach { updateActionAuthor(it.id, it.createdBy) }
+        events.forEach { updateEventAuthor(it.id, it.createdBy) }
+        tasks.forEach { updateTaskAuthor(it.id, it.createdBy) }
+        taskOccurrences.forEach { updateTaskOccurrenceAuthor(it.id, it.createdBy) }
+    }
 
     @Upsert
     protected abstract suspend fun upsertMeasurements(measurements: List<MeasurementEntity>)
@@ -1320,6 +1383,7 @@ abstract class SyncDao {
                     session.aquariumId,
                     session.occurredAtEpochMillis,
                     session.createdAtEpochMillis,
+                    session.createdBy,
                 )
             }
         }
@@ -1330,6 +1394,7 @@ abstract class SyncDao {
         tasks.filterNot { SyncEntityType.TASK.storageValue to it.id in dirty }
             .takeIf(List<TaskEntity>::isNotEmpty)?.let { upsertTasks(it) }
         upsertTaskOccurrences(taskOccurrences.filterNot { SyncEntityType.TASK_OCCURRENCE.storageValue to it.id in dirty })
+        applyServerFields(aquariums, sessions, measurements, actions, events, tasks, taskOccurrences)
     }
 
     @Transaction
@@ -1369,6 +1434,7 @@ abstract class SyncDao {
                 session.aquariumId,
                 session.occurredAtEpochMillis,
                 session.createdAtEpochMillis,
+                session.createdBy,
             )
         }
         measurements.filter { accepted(SyncEntityType.MEASUREMENT, it.id) }
@@ -1382,6 +1448,7 @@ abstract class SyncDao {
         tasks.filter { accepted(SyncEntityType.TASK, it.id) }
             .takeIf(List<TaskEntity>::isNotEmpty)?.let { upsertTasks(it) }
         upsertTaskOccurrences(taskOccurrences.filter { accepted(SyncEntityType.TASK_OCCURRENCE, it.id) })
+        applyServerFields(aquariums, sessions, measurements, actions, events, tasks, taskOccurrences)
 
         val tombstones = acceptedVersions.filter { it.deletedAtEpochMillis != null }.groupBy { it.entityType }
         tombstones[SyncEntityType.MEASUREMENT.storageValue]?.map(SyncEntityVersionEntity::entityId)
@@ -1436,7 +1503,7 @@ abstract class SyncDao {
         AquariumPhotoSyncEntity::class,
         InhabitantEntity::class,
     ],
-    version = 18,
+    version = 19,
     exportSchema = true,
 )
 @ConstructedBy(AquaLogDatabaseConstructor::class)
@@ -1480,6 +1547,7 @@ fun createAquaLogDatabase(
         MIGRATION_15_16,
         MIGRATION_16_17,
         MIGRATION_17_18,
+        MIGRATION_18_19,
     )
     .build()
 
@@ -1664,4 +1732,12 @@ private val MIGRATION_16_17 = Migration(16, 17) { connection ->
 private val MIGRATION_17_18 = Migration(17, 18) { connection ->
     connection.execSQL("ALTER TABLE tasks ADD COLUMN intervalDays INTEGER")
     connection.execSQL("ALTER TABLE tasks ADD COLUMN countsFrom TEXT NOT NULL DEFAULT 'due'")
+}
+
+/** Shared Aquariums: Pro coverage from the owner (false until the next pull) and each row's author (unknown until synced). */
+private val MIGRATION_18_19 = Migration(18, 19) { connection ->
+    connection.execSQL("ALTER TABLE aquariums ADD COLUMN proCovered INTEGER NOT NULL DEFAULT 0")
+    listOf("sessions", "measurements", "maintenance_actions", "session_events", "tasks", "task_occurrences").forEach {
+        connection.execSQL("ALTER TABLE $it ADD COLUMN createdBy TEXT")
+    }
 }

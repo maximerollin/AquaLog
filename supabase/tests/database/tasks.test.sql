@@ -110,7 +110,7 @@ select throws_ok(
       'other-into-foreign-aquarium', 'task', '92000000-0000-0000-0000-000000000004', 'upsert', 7, 0,
       '{"id":"92000000-0000-0000-0000-000000000004","aquarium_id":"91000000-0000-0000-0000-000000000001","title":"Foreign","recurrence":"once","monthly_anchor_day":1}'::jsonb
   )$$,
-  '23503',
+  '42501',
   null,
   'another account cannot add a task to a foreign Aquarium'
 );

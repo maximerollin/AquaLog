@@ -199,7 +199,8 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
     val aquarium = setup.aquarium
     val account = state.accountSettings
     val portable = state.portableData
-    val proActive = state.pro.purchaseStatus == ProPurchaseStatus.ACTIVE
+    // Account-level: the « Pro » banner and the Aquarium limit are about the account, not a shared Aquarium.
+    val proActive = state.accountProActive
     val inhabitantCount = state.inhabitants.sumOf { it.count }
     val pendingTasks = state.tasks.pendingOccurrences.count { it.aquariumId == aquarium.id }
     val formatter = currentLocalizedFormatters()

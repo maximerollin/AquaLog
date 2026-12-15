@@ -494,6 +494,8 @@ private fun PortableDataDocument.toSnapshot(photoIds: Map<String, String>) = Por
     inhabitants = inhabitants.map(PortableInhabitant::toEntity),
 )
 
+// Shared-Aquarium fields stay out of the file, and import as unknown: proCovered is the server's verdict on the owner's
+// Pro (a file must not grant it), and createdBy holds other accounts' ids that the server sets again when rows are pushed.
 private fun AquariumEntity.toPortable() = PortableAquarium(
     id,
     name,
