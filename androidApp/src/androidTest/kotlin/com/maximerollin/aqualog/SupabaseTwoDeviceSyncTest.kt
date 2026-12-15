@@ -246,7 +246,11 @@ class SupabaseTwoDeviceSyncTest {
                 ),
             )
             synchronizeBoth()
-            assertEquals(listOf(created.occurrence), second.observePendingTaskOccurrences().first())
+            // The server names the author: the second device gets the Occurrence created by this account.
+            assertEquals(
+                listOf(created.occurrence.copy(createdBy = authenticated.accountId)),
+                second.observePendingTaskOccurrences().first(),
+            )
 
             // Resolved on both before they synchronize: one next Occurrence, the same row on each.
             val completed = TaskResolutionInput(created.occurrence.id, TaskResolution.COMPLETED, 1_800_000_000_000L)
