@@ -9,7 +9,20 @@ data class Aquarium(
     val profile: AquariumProfile = AquariumProfile.ESTABLISHED,
     val isArchived: Boolean = false,
     val photoId: String? = null,
+    /**
+     * Server-computed: the Aquarium's owner has an active Pro entitlement, so Pro applies to it for every participant.
+     * Never pushed; refreshed by each pull, and false for a local copy that is not synced.
+     */
+    val proCovered: Boolean = false,
 )
+
+/**
+ * Whether Pro applies to [aquarium]: the account's own Pro, or the owner's Pro covering it ([Aquarium.proCovered]).
+ * Per-Aquarium features read this (history beyond 90 days, advanced analyses, weekly summary details, widgets);
+ * account features (number of Aquariums, purchase) read the account's Pro alone.
+ */
+fun proApplies(aquarium: Aquarium?, accountProActive: Boolean): Boolean =
+    accountProActive || aquarium?.proCovered == true
 
 enum class AquariumCreationAccess {
     FREE,

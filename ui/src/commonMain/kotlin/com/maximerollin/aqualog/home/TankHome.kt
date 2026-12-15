@@ -61,7 +61,6 @@ import com.maximerollin.aqualog.HomeViewModel
 import com.maximerollin.aqualog.LinkedTaskTitle
 import com.maximerollin.aqualog.MainDestination
 import com.maximerollin.aqualog.PistesSheet
-import com.maximerollin.aqualog.ProPurchaseStatus
 import com.maximerollin.aqualog.SEPARATOR
 import com.maximerollin.aqualog.StatusBarOverHeader
 import com.maximerollin.aqualog.currentLocalizedFormatters
@@ -71,6 +70,7 @@ import com.maximerollin.aqualog.otherAquariumAlerts
 import com.maximerollin.aqualog.overdueLinkedAction
 import com.maximerollin.aqualog.photo.PhotoSheets
 import com.maximerollin.aqualog.pistesAdvices
+import com.maximerollin.aqualog.proAppliesToShownAquarium
 import com.maximerollin.aqualog.resources.*
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.MaintenanceActionType
@@ -279,7 +279,7 @@ fun TankHome(
             }
             state.weeklySummary?.let { summary ->
                 sheetItem("weekly-summary") {
-                    WeeklySummaryCard(summary, state.pro.purchaseStatus == ProPurchaseStatus.ACTIVE, viewModel::openProPaywall, gutter)
+                    WeeklySummaryCard(summary, state.proAppliesToShownAquarium, viewModel::openProPaywall, gutter)
                 }
             }
             if (state.syncState.status == SyncStatus.FAILED) {

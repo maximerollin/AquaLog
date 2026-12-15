@@ -98,10 +98,12 @@ select throws_ok(
       'other-into-foreign-aquarium', 'inhabitant', '82000000-0000-0000-0000-000000000004', 'upsert', 5, 0,
       '{"id":"82000000-0000-0000-0000-000000000004","aquarium_id":"81000000-0000-0000-0000-000000000001","species_id":"neon","family":"TETRA","count":1,"added_at_epoch_millis":10}'::jsonb
   )$$,
-  '23503',
+  '42501',
   null,
   'another account cannot add an inhabitant to a foreign Aquarium'
 );
+-- Value checks are exercised by the owner: a foreign account is refused before any check runs.
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000081","role":"authenticated"}';
 select throws_ok(
   $$select public.apply_sync_operation(
       'zero-count', 'inhabitant', '82000000-0000-0000-0000-000000000005', 'upsert', 5, 0,

@@ -5,6 +5,8 @@ data class Session(
     val aquariumId: String,
     val occurredAtEpochMillis: Long,
     val createdAtEpochMillis: Long,
+    /** Account that created the Session, filled by the server; null until synced, or for a former participant. */
+    val createdBy: String? = null,
 )
 
 data class Measurement(
@@ -12,6 +14,7 @@ data class Measurement(
     val sessionId: String,
     val parameterDefinitionId: String,
     val value: Double,
+    val createdBy: String? = null,
 )
 
 enum class MaintenanceActionType(val storageValue: String) {
@@ -34,6 +37,7 @@ data class MaintenanceAction(
     val quantity: Double?,
     val unit: String?,
     val product: String?,
+    val createdBy: String? = null,
 )
 
 enum class EventType(val storageValue: String) {
@@ -50,6 +54,7 @@ data class SessionEvent(
     val sessionId: String,
     val type: EventType,
     val note: String,
+    val createdBy: String? = null,
 )
 
 data class RecordedSession(

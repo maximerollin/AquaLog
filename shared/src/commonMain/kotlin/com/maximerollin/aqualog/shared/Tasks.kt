@@ -74,6 +74,8 @@ data class AquariumTask(
     val maintenanceActionType: MaintenanceActionType? = null,
     val intervalDays: Int? = null,
     val countsFrom: TaskCountsFrom = TaskCountsFrom.DUE_DATE,
+    /** Account that created the Task, filled by the server; null until synced, or for a former participant. */
+    val createdBy: String? = null,
 ) {
     val repeat: TaskRepeat get() = TaskRepeat(recurrence, intervalDays, countsFrom)
 }
@@ -89,6 +91,8 @@ data class TaskOccurrence(
     val resolution: TaskResolution?,
     val resolvedAtEpochMillis: Long?,
     val maintenanceActionType: MaintenanceActionType? = null,
+    /** Account that created this Occurrence, filled by the server; null until synced, or for a former participant. */
+    val createdBy: String? = null,
 )
 
 data class TaskInput(

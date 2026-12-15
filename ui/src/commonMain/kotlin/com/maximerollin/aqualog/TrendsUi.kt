@@ -98,7 +98,7 @@ fun TrendsScreen(
     val listState = rememberLazyListState()
     var showCustomPeriod by rememberSaveable { mutableStateOf(false) }
     val onCustomPeriod = {
-        if (state.pro.purchaseStatus == ProPurchaseStatus.ACTIVE) showCustomPeriod = true else viewModel.openProPaywall()
+        if (state.proAppliesToShownAquarium) showCustomPeriod = true else viewModel.openProPaywall()
     }
     Box(modifier.fillMaxSize()) {
         LazyColumn(
@@ -301,7 +301,7 @@ private fun TrendProRow(state: HomeUiState, viewModel: HomeViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
-        if (state.pro.purchaseStatus != ProPurchaseStatus.ACTIVE) {
+        if (!state.proAppliesToShownAquarium) {
             TextButton(
                 onClick = viewModel::openProPaywall,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

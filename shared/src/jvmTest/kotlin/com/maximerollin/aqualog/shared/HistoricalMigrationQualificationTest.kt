@@ -38,8 +38,12 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
                     assertEquals("Historical Aquarium", aquarium.name)
                     assertEquals(false, aquarium.isArchived)
                     assertNull(aquarium.photoId)
+                    // Coverage and authors come from the server: unknown until the next pull.
+                    assertEquals(false, aquarium.proCovered)
                     val session = assertNotNull(repository.observeLatestSession(aquarium.id).first())
                     assertEquals("session-19", session.session.id)
+                    assertNull(session.session.createdBy)
+                    assertNull(session.measurements.single().createdBy)
                     assertEquals(1, repository.sessionCount(aquarium.id))
                     assertEquals(24.5, session.measurements.single().value)
                     assertEquals(MaintenanceActionType.WATER_CHANGE, session.maintenanceActions.single().type)
@@ -177,6 +181,6 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "Room {0} to current")
-        fun versions() = (3..17).map { arrayOf(it) }
+        fun versions() = (3..18).map { arrayOf(it) }
     }
 }
