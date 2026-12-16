@@ -18,12 +18,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.maximerollin.aqualog.resources.*
-import com.maximerollin.aqualog.photo.AquariumThumbnail
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.Inhabitant
 import com.maximerollin.aqualog.ui.icon.AquagendaIcons
@@ -40,8 +38,6 @@ fun AquariumPickerSheet(
     onSelect: (String) -> Unit,
     onAdd: () -> Unit,
     onDismiss: () -> Unit,
-    loadPhoto: suspend (String) -> ImageBitmap?,
-    cachedPhoto: (String) -> ImageBitmap? = { null },
     inhabitantsByAquarium: Map<String, List<Inhabitant>> = emptyMap(),
 ) {
     val scenes = rememberThumbnailScenes(inhabitantsByAquarium)
@@ -56,7 +52,7 @@ fun AquariumPickerSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val scene = scenes[aquarium.id] ?: MiniScene.Empty
-                    AquariumThumbnail(aquarium, 40.dp, loadPhoto, Modifier.clearAndSetSemantics {}, cachedPhoto, scene.sprites, scene.plants)
+                    AquariumThumbnail(aquarium, 40.dp, Modifier.clearAndSetSemantics {}, scene.sprites, scene.plants)
                     Text(aquarium.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     // The current Aquarium carries a check, as the plan cards do; the row's selected state says it to TalkBack.
                     if (aquarium.id == currentId) {

@@ -19,7 +19,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -82,7 +81,6 @@ class HomeHeroSemanticsTest {
     private fun androidx.compose.ui.test.ComposeUiTest.hero(
         overview: HomeOverview?,
         inhabitantCount: Int = 16,
-        onOpenPhoto: (() -> Unit)? = {},
         onOpenStatus: (() -> Unit)? = null,
         statusActionLabel: String? = null,
         scene: MiniScene = MiniScene.Empty,
@@ -90,8 +88,8 @@ class HomeHeroSemanticsTest {
         AquaLogTheme(false) {
             HomeHero(
                 aquarium = SALON, overview = overview, today = TODAY, inhabitantCount = inhabitantCount,
-                scene = scene, still = true, photo = null,
-                onChangeAquarium = {}, onOpenPhoto = onOpenPhoto, onOpenHabitants = {}, onAddHabitants = {},
+                scene = scene, still = true,
+                onChangeAquarium = {}, onOpenHabitants = {}, onAddHabitants = {},
                 onOpenStatus = onOpenStatus, statusActionLabel = statusActionLabel,
             )
         }
@@ -137,14 +135,12 @@ class HomeHeroSemanticsTest {
     }
 
     @Test
-    fun `name block changes aquarium and camera opens the photo`() = withEnglish {
+    fun `name block changes aquarium and the hero has no camera`() = withEnglish {
         runComposeUiTest {
-            var opened = 0
-            hero(sixOfSeven, onOpenPhoto = { opened++ })
+            hero(sixOfSeven)
             val name = onNode(hasText("Salon", substring = false)).fetchSemanticsNode()
             assertEquals("Change Aquarium", name.config[SemanticsActions.OnClick].label)
-            onNodeWithContentDescription("Add a photo of Salon").performClick()
-            assertEquals(1, opened)
+            onNodeWithContentDescription("Add a photo of Salon").assertDoesNotExist()
         }
     }
 
@@ -162,7 +158,7 @@ class HomeHeroSemanticsTest {
     @Test
     fun `a page that is not the current aquarium has no status card`() = withEnglish {
         runComposeUiTest {
-            hero(overview = null, onOpenPhoto = null)
+            hero(overview = null)
             onNodeWithText("in range", substring = true, useUnmergedTree = true).assertDoesNotExist()
             onNodeWithText("No measurement yet", useUnmergedTree = true).assertDoesNotExist()
             onNodeWithTag("status-ring", useUnmergedTree = true).assertDoesNotExist()
@@ -184,8 +180,8 @@ class HomeHeroSemanticsTest {
                                 HomeHero(
                                     aquarium = SALON.copy(name = "Gemeinschaftsbecken im Wohnzimmer bei der Terrasse", volume = 240.0),
                                     overview = longest, today = TODAY, inhabitantCount = inhabitants,
-                                    scene = MiniScene.Empty, still = true, photo = null,
-                                    onChangeAquarium = {}, onOpenPhoto = {}, onOpenHabitants = {}, onAddHabitants = {},
+                                    scene = MiniScene.Empty, still = true,
+                                    onChangeAquarium = {}, onOpenHabitants = {}, onAddHabitants = {},
                                     onOpenStatus = {}, statusActionLabel = "Ideen anzeigen",
                                     modifier = Modifier.width(360.dp).testTag("hero"),
                                 )

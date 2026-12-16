@@ -62,14 +62,6 @@ class WidgetAquariumTest {
     ) = widgetAquarium(setup, readings, tests, pending, today)
 
     @Test
-    fun `widgetText carries the Aquarium photoId`() = runTest {
-        val day = java.time.LocalDate.of(2026, 11, 2)
-        val withPhoto = widgetAquarium(setup.copy(aquarium = setup.aquarium.copy(photoId = "p1")), allOk, emptyList(), emptyList(), today)
-        assertEquals("p1", widgetText(withPhoto, day).photoId)
-        assertNull(widgetText(widget(), day).photoId)
-    }
-
-    @Test
     fun `without the account's Pro a widget shows only the shared Aquariums a Pro owner covers`() {
         val own = widget()
         val shared = widgetAquarium(

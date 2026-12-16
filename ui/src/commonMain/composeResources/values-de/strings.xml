@@ -472,22 +472,6 @@
     <string name="widget_task_today">%1$s heute</string>
     <string name="widget_nothing_to_do">Nichts zu tun</string>
     <string name="widget_tank_content_description">%1$s, %2$s, %3$s</string>
-    <string name="photo_crop_title">Foto zuschneiden</string>
-    <string name="photo_crop_confirm">Dieses Foto verwenden</string>
-    <string name="photo_crop_preview">Vorschau des Zuschnitts</string>
-    <string name="photo_open">Foto von %1$s ansehen</string>
-    <string name="photo_add">Foto von %1$s hinzufügen</string>
-    <string name="photo_take">Foto aufnehmen</string>
-    <string name="photo_choose">Aus der Galerie wählen</string>
-    <string name="photo_of">Foto von %1$s</string>
-    <string name="photo_change">Foto ändern</string>
-    <string name="photo_remove">Foto entfernen</string>
-    <string name="photo_remove_title">Foto entfernen?</string>
-    <string name="photo_remove_text">Das Foto wird von diesem Gerät und aus Ihrem Konto gelöscht.</string>
-    <string name="photo_remove_confirm">Entfernen</string>
-    <string name="photo_unreadable">Dieses Bild kann nicht gelesen werden.</string>
-    <string name="photo_save_failed">Das Foto konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>
-    <string name="photo_processing">Foto wird vorbereitet…</string>
     <string name="habitants_title">Bewohner</string>
     <string name="habitants_search_hint">Art suchen…</string>
     <string name="habitants_kind_fish">Fische</string>
@@ -610,7 +594,6 @@
     <string name="habitants_fit_caution">Mit Vorsicht für %1$s</string>
     <string name="habitants_fit_bad">Nicht empfohlen für %1$s</string>
     <string name="habitants_count_in_aquarium">%1$d in %2$s</string>
-    <string name="photo_crop_hint">Zum Zoomen zwei Finger auf- oder zuziehen, zum Ausrichten verschieben. Genau dieses Quadrat wird gespeichert.</string>
     <string name="onboarding_step_of">Schritt %1$d von %2$d</string>
     <string name="parameters_hint">Zum Umsortieren ziehen, auf eine Zeile tippen, um ihren Richtbereich einzustellen</string>
     <plurals name="parameters_count_active"><item quantity="one">%1$d erfasst</item><item quantity="other">%1$d erfasst</item></plurals>

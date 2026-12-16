@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -122,8 +120,6 @@ fun MoreScreen(
             onShowAccountDialog = viewModel::showAccountSettingsDialog,
             onArchive = { confirmArchive = true },
             onUnarchive = viewModel::unarchiveAquarium,
-            loadPhoto = viewModel::aquariumPhoto,
-            cachedPhoto = viewModel::cachedAquariumPhoto,
         ),
         modifier = modifier,
     )
@@ -179,8 +175,6 @@ internal class MoreActions(
     val appBuild: String = "",
     val onShowAccountDialog: (AccountSettingsDialog) -> Unit = {},
     val onArchive: () -> Unit = {},
-    val loadPhoto: suspend (String) -> ImageBitmap? = { null },
-    val cachedPhoto: (String) -> ImageBitmap? = { null },
 )
 
 /** The deep water of the Pro banner, deep at the text and fading to the right so the scene shows through. */
@@ -213,9 +207,6 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
     var showPicker by remember { mutableStateOf(false) }
     var showHabitants by remember(aquarium.id) { mutableStateOf(false) }
     var showArchived by remember { mutableStateOf(false) }
-    val photoId = aquarium.photoId
-    var photo by remember(photoId) { mutableStateOf(photoId?.let(actions.cachedPhoto)) }
-    LaunchedEffect(photoId) { if (photoId != null && photo == null) photo = actions.loadPhoto(photoId) }
     val listState = rememberLazyListState()
     Box(modifier.fillMaxSize()) {
         LazyColumn(
@@ -229,7 +220,6 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                     title = aquarium.name,
                     subtitle = aquariumContextLine(aquarium, inhabitantCount),
                     minHeight = 190.dp,
-                    photo = photo,
                     action = { GlassIconButton(AquagendaIcons.Pencil, stringResource(Res.string.edit_aquarium), actions.onEditAquarium) },
                     below = {
                         // At large font sizes the second chip wraps under the first instead of being cut.
@@ -466,8 +456,6 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                 actions.onAddAquarium()
             },
             onDismiss = { showPicker = false },
-            loadPhoto = actions.loadPhoto,
-            cachedPhoto = actions.cachedPhoto,
             inhabitantsByAquarium = state.inhabitantsByAquarium,
         )
     }

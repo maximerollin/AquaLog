@@ -18,7 +18,6 @@ import com.maximerollin.aqualog.shared.encyclopedia.decodeSpecies
 import com.maximerollin.aqualog.ui.theme.CropBackdrop
 import com.maximerollin.aqualog.ui.theme.FullScreenContentBacking
 import com.maximerollin.aqualog.ui.theme.HeroTextBacking
-import com.maximerollin.aqualog.ui.theme.WaterHeaderPhotoShade
 import com.maximerollin.aqualog.ui.theme.WaterHeaderShadeBottom
 import com.maximerollin.aqualog.ui.theme.WaterHeaderShadeTop
 import com.maximerollin.aqualog.ui.theme.WaterPrimaryButtonText
@@ -210,7 +209,7 @@ class ScenePhysicsTest {
     }
 
     @Test
-    fun `white hero text stays readable over the lightest sprites and a white photo`() {
+    fun `white hero text stays readable over the lightest sprites`() {
         for (behind in listOf(Color(0xFFE3EAEC), Color(0xFFE8E0D0), Color(0xFFDCE0E6), Color.White)) {
             val backdrop = HeroTextBacking.compositeOver(behind).luminance()
             val text = HeroText.compositeOver(HeroTextBacking.compositeOver(behind)).luminance()
@@ -235,25 +234,6 @@ class ScenePhysicsTest {
     }
 
     @Test
-    fun `status bar icons stay visible over the top shade of a white photo`() {
-        val shade = HeroPhotoTopShade.compositeOver(Color.White)
-        assertTrue(contrast(Color.White, shade) >= 3f, "${contrast(Color.White, shade)}")
-    }
-
-    @Test
-    fun `the camera button, deep-water glass, stands out from a white photo`() {
-        val fill = HeroTextBacking.compositeOver(Color.White)
-        assertTrue(contrast(fill, Color.White) >= 3f, "fill ${contrast(fill, Color.White)}")
-        assertTrue(contrast(Color.White, fill) >= 3f, "icon ${contrast(Color.White, fill)}")
-    }
-
-    @Test
-    fun `white text keeps 4·5 to 1 over a white photo under the header shade`() {
-        val behind = WaterHeaderPhotoShade.compositeOver(Color.White)
-        assertTrue(contrast(Color.White, behind) >= 4.5f, "${contrast(Color.White, behind)}")
-    }
-
-    @Test
     fun `white text keeps 4·5 to 1 on the full-screen backing`() {
         val backing = FullScreenContentBacking
         for (behind in listOf(Color(0xFFE3EAEC), Color(0xFFE8E0D0), Color(0xFFDCE0E6), Color.White)) {
@@ -264,7 +244,7 @@ class ScenePhysicsTest {
 
     @Test
     fun `the account screens keep 4·5 to 1 on the full-screen backing`() {
-        // The primary button is white, its label deep teal (the photo crop's confirm button too).
+        // The primary button is white, its label deep teal.
         assertTrue(contrast(WaterPrimaryButtonText, Color.White) >= 4.5f, "primary ${contrast(WaterPrimaryButtonText, Color.White)}")
         for (behind in listOf(Color(0xFFE3EAEC), Color(0xFFE8E0D0), Color(0xFFDCE0E6), Color.White)) {
             val backing = FullScreenContentBacking.compositeOver(behind)
