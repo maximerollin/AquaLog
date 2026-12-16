@@ -37,7 +37,6 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
                     val aquarium = assertNotNull(repository.observeCurrentAquarium().first())
                     assertEquals("Historical Aquarium", aquarium.name)
                     assertEquals(false, aquarium.isArchived)
-                    assertNull(aquarium.photoId)
                     // Coverage and authors come from the server: unknown until the next pull.
                     assertEquals(false, aquarium.proCovered)
                     val session = assertNotNull(repository.observeLatestSession(aquarium.id).first())
@@ -59,7 +58,7 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
                     } else {
                         assertEquals(mapOf("cycled" to "session-19"), dismissals.observeDismissals(aquarium.id).first())
                     }
-                    assertEquals(emptyList(), photoSyncRows(database))
+                    assertEquals(emptyList(), photoTables(database))
                     assertEquals(emptyList(), repository.observeInhabitantHistory(null).first())
                     if (version >= 5) {
                         assertEquals("account-19", repository.accountMigrationState()?.accountId)
@@ -91,9 +90,10 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
         }
     }
 
-    private suspend fun photoSyncRows(database: AquaLogDatabase): List<String> =
+    /** Room checks its own tables only: a table it no longer knows would stay unseen. */
+    private suspend fun photoTables(database: AquaLogDatabase): List<String> =
         database.useConnection(true) { connection ->
-            connection.usePrepared("SELECT aquariumId FROM aquarium_photo_syncs") { statement ->
+            connection.usePrepared("SELECT name FROM sqlite_master WHERE sql LIKE '%photo%'") { statement ->
                 buildList { while (statement.step()) add(statement.getText(0)) }
             }
         }
@@ -133,7 +133,9 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
         "aquariums" -> listOf(mapOf(
             "id" to "'aquarium-19'", "name" to "'Historical Aquarium'", "volume" to "120.0",
             "volumeUnit" to "'liters'", "createdAtEpochMillis" to "1700000000000", "profile" to "'established'",
+            "photoId" to "'photo-19'",
         ))
+        "aquarium_photo_syncs" -> listOf(mapOf("aquariumId" to "'aquarium-19'", "uploaded" to "0"))
         "parameter_definitions" -> listOf(mapOf(
             "id" to "'parameter-19'", "aquariumId" to "'aquarium-19'", "parameter" to "'temperature'",
             "isActive" to "1", "position" to "0", "unit" to "'°C'", "precision" to "1",
@@ -181,6 +183,6 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "Room {0} to current")
-        fun versions() = (3..18).map { arrayOf(it) }
+        fun versions() = (3..19).map { arrayOf(it) }
     }
 }

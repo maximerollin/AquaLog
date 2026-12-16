@@ -33,19 +33,8 @@ data class AquariumEntity(
     val createdAtEpochMillis: Long,
     @ColumnInfo(defaultValue = "'established'") val profile: String,
     @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
-    val photoId: String? = null,
     /** Server-computed (the owner is Pro); only a pull writes it, local edits keep it. */
     @ColumnInfo(defaultValue = "0") val proCovered: Boolean = false,
-)
-
-/**
- * One row per Aquarium whose photo must be pushed (or whose remote photo must be deleted); kept after the photo is removed.
- * [uploaded]: the file is done, only the Aquarium upsert carrying photo_id remains to be pushed.
- */
-@Entity(tableName = "aquarium_photo_syncs")
-data class AquariumPhotoSyncEntity(
-    @PrimaryKey val aquariumId: String,
-    @ColumnInfo(defaultValue = "0") val uploaded: Boolean = false,
 )
 
 /** Like the other child tables, no foreign key: an Aquarium's rows are removed explicitly. */
@@ -403,52 +392,6 @@ abstract class AquariumDao {
     protected abstract suspend fun upsertParameter(parameter: ParameterDefinitionEntity)
 
     @Upsert
-    protected abstract suspend fun upsertPhotoSync(sync: AquariumPhotoSyncEntity)
-
-    @Query("DELETE FROM aquarium_photo_syncs WHERE aquariumId = :aquariumId")
-    protected abstract suspend fun deletePhotoSync(aquariumId: String)
-
-    @Query("UPDATE aquarium_photo_syncs SET uploaded = 1 WHERE aquariumId = :aquariumId")
-    protected abstract suspend fun markPhotoUploaded(aquariumId: String)
-
-    // LEFT JOIN: a mark whose Aquarium is gone still deletes the remote photo.
-    @Query(
-        "SELECT s.aquariumId AS aquariumId, a.photoId AS photoId FROM aquarium_photo_syncs s " +
-            "LEFT JOIN aquariums a ON a.id = s.aquariumId WHERE s.uploaded = 0",
-    )
-    abstract suspend fun pendingPhotoSyncs(): List<PendingPhotoSync>
-
-    @Query("SELECT aquariumId FROM aquarium_photo_syncs WHERE uploaded = 1")
-    abstract suspend fun uploadedPhotoAquariumIds(): List<String>
-
-    /** A row reset to uploaded = 0 by a newer photo change stays: that photo is not uploaded yet. */
-    @Query("DELETE FROM aquarium_photo_syncs WHERE uploaded = 1 AND aquariumId IN (:aquariumIds)")
-    abstract suspend fun deleteUploadedPhotoSyncs(aquariumIds: List<String>)
-
-    @Query("UPDATE aquarium_photo_syncs SET uploaded = 0")
-    protected abstract suspend fun resetPhotoUploads()
-
-    @Query(
-        "INSERT OR IGNORE INTO aquarium_photo_syncs (aquariumId, uploaded) " +
-            "SELECT id, 0 FROM aquariums WHERE photoId IS NOT NULL",
-    )
-    protected abstract suspend fun insertPendingPhotoSyncs()
-
-    /** Every local photo must reach the account it is about to be copied to, even one uploaded to an earlier account. */
-    @Transaction
-    open suspend fun markAllPhotosPending() {
-        resetPhotoUploads()
-        insertPendingPhotoSyncs()
-    }
-
-    @Query("SELECT photoId FROM aquariums WHERE photoId IS NOT NULL")
-    abstract suspend fun photoIds(): List<String>
-
-    // A same-value write: it changes nothing but wakes every observer of the aquariums table (widgets, lists).
-    @Query("UPDATE aquariums SET photoId = photoId WHERE id IN (:aquariumIds)")
-    abstract suspend fun touchAquariums(aquariumIds: List<String>)
-
-    @Upsert
     protected abstract suspend fun upsertSelection(selection: SelectedAquariumEntity)
 
     @Query("SELECT COUNT(*) FROM aquariums WHERE isArchived = 0")
@@ -488,34 +431,11 @@ abstract class AquariumDao {
     @Transaction
     open suspend fun updateAquarium(aquarium: AquariumEntity, syncOperation: SyncOperationEntity): AquariumEntity {
         val existing = requireNotNull(getSetup(aquarium.id)) { "Aquarium does not exist" }.aquarium
-        // The photo only changes through updateAquariumPhoto, so a stale Aquarium cannot wipe it; Pro coverage only
-        // comes from the server.
-        val stored = aquarium.copy(photoId = existing.photoId, proCovered = existing.proCovered)
+        // Pro coverage only comes from the server.
+        val stored = aquarium.copy(proCovered = existing.proCovered)
         upsertAquarium(stored)
         insertSyncOperations(listOf(syncOperation))
         return stored
-    }
-
-    @Transaction
-    open suspend fun updateAquariumPhoto(aquarium: AquariumEntity, syncOperation: SyncOperationEntity) {
-        val existing = requireNotNull(getSetup(aquarium.id)) { "Aquarium does not exist" }.aquarium
-        upsertAquarium(aquarium.copy(proCovered = existing.proCovered))
-        upsertPhotoSync(AquariumPhotoSyncEntity(aquarium.id))
-        insertSyncOperations(listOf(syncOperation))
-    }
-
-    /** Does nothing when the photo changed since [photoId] was read: that newer change syncs itself. */
-    @Transaction
-    open suspend fun markPhotoSynced(aquariumId: String, photoId: String?, syncOperation: SyncOperationEntity) {
-        val aquarium = getSetup(aquariumId)?.aquarium
-        if (aquarium?.photoId != photoId) return
-        if (aquarium == null) {
-            deletePhotoSync(aquariumId)
-            return
-        }
-        // The row stays until the upsert below is pushed: only that upsert carries photo_id.
-        markPhotoUploaded(aquariumId)
-        insertSyncOperations(listOf(syncOperation))
     }
 
     @Transaction
@@ -892,9 +812,6 @@ abstract class AccountControlDao {
     @Query("DELETE FROM assistant_dismissals")
     protected abstract suspend fun deleteAssistantDismissals()
 
-    @Query("DELETE FROM aquarium_photo_syncs")
-    protected abstract suspend fun deleteAquariumPhotoSyncs()
-
     @Query("DELETE FROM inhabitants")
     protected abstract suspend fun deleteInhabitants()
 
@@ -929,7 +846,6 @@ abstract class AccountControlDao {
         deleteParameterDefinitions()
         deleteAquariums()
         deleteAssistantDismissals()
-        deleteAquariumPhotoSyncs()
         deleteInhabitants()
         detachAccountKeepingLocalCopy()
     }
@@ -984,12 +900,6 @@ abstract class PortableDataDao {
 
     @Insert
     protected abstract suspend fun insertAquariums(values: List<AquariumEntity>)
-
-    @Insert
-    protected abstract suspend fun insertPhotoSyncs(values: List<AquariumPhotoSyncEntity>)
-
-    @Query("DELETE FROM aquarium_photo_syncs")
-    protected abstract suspend fun deletePhotoSyncs()
 
     @Insert
     protected abstract suspend fun insertParameterDefinitions(values: List<ParameterDefinitionEntity>)
@@ -1071,12 +981,9 @@ abstract class PortableDataDao {
         deleteParameterDefinitions()
         deleteAquariums()
         deleteAssistantDismissals()
-        deletePhotoSyncs()
         deleteInhabitants()
 
         if (snapshot.aquariums.isNotEmpty()) insertAquariums(snapshot.aquariums)
-        snapshot.aquariums.filter { it.photoId != null }.map { AquariumPhotoSyncEntity(it.id) }
-            .takeIf(List<*>::isNotEmpty)?.let { insertPhotoSyncs(it) }
         if (snapshot.parameterDefinitions.isNotEmpty()) insertParameterDefinitions(snapshot.parameterDefinitions)
         if (snapshot.sessions.isNotEmpty()) insertSessions(snapshot.sessions)
         if (snapshot.measurements.isNotEmpty()) insertMeasurements(snapshot.measurements)
@@ -1180,15 +1087,6 @@ abstract class SyncDao {
 
     @Upsert
     protected abstract suspend fun upsertAquariums(aquariums: List<AquariumEntity>)
-
-    @Query("SELECT a.* FROM aquariums a INNER JOIN aquarium_photo_syncs s ON s.aquariumId = a.id")
-    protected abstract suspend fun aquariumsWithPendingPhoto(): List<AquariumEntity>
-
-    /** A local photo not yet pushed wins over the remote photoId. */
-    private suspend fun keepingPendingPhotos(aquariums: List<AquariumEntity>): List<AquariumEntity> {
-        val pending = aquariumsWithPendingPhoto().associate { it.id to it.photoId }
-        return aquariums.map { if (it.id in pending) it.copy(photoId = pending[it.id]) else it }
-    }
 
     @Upsert
     protected abstract suspend fun upsertParameterDefinitions(parameters: List<ParameterDefinitionEntity>)
@@ -1373,7 +1271,7 @@ abstract class SyncDao {
         val cleanActions = actions.filterNot { SyncEntityType.MAINTENANCE_ACTION.storageValue to it.id in dirty }
         val cleanEvents = events.filterNot { SyncEntityType.EVENT.storageValue to it.id in dirty }
         val cleanInhabitants = inhabitants.filterNot { SyncEntityType.INHABITANT.storageValue to it.id in dirty }
-        if (cleanAquariums.isNotEmpty()) upsertAquariums(keepingPendingPhotos(cleanAquariums))
+        if (cleanAquariums.isNotEmpty()) upsertAquariums(cleanAquariums)
         if (cleanParameters.isNotEmpty()) upsertParameterDefinitions(cleanParameters)
         if (cleanSessions.isNotEmpty()) {
             insertRemoteSessions(cleanSessions)
@@ -1424,7 +1322,7 @@ abstract class SyncDao {
         fun accepted(type: SyncEntityType, id: String) = type.storageValue to id in acceptedLive
 
         aquariums.filter { accepted(SyncEntityType.AQUARIUM, it.id) }
-            .takeIf(List<AquariumEntity>::isNotEmpty)?.let { upsertAquariums(keepingPendingPhotos(it)) }
+            .takeIf(List<AquariumEntity>::isNotEmpty)?.let { upsertAquariums(it) }
         parameters.filter { accepted(SyncEntityType.PARAMETER_DEFINITION, it.id) }
             .takeIf(List<ParameterDefinitionEntity>::isNotEmpty)?.let { upsertParameterDefinitions(it) }
         sessions.filter { accepted(SyncEntityType.SESSION, it.id) }.forEach { session ->
@@ -1500,10 +1398,9 @@ abstract class SyncDao {
         SyncRuntimeStateEntity::class,
         SyncScheduleStateEntity::class,
         AssistantDismissalEntity::class,
-        AquariumPhotoSyncEntity::class,
         InhabitantEntity::class,
     ],
-    version = 19,
+    version = 20,
     exportSchema = true,
 )
 @ConstructedBy(AquaLogDatabaseConstructor::class)
@@ -1548,6 +1445,7 @@ fun createAquaLogDatabase(
         MIGRATION_16_17,
         MIGRATION_17_18,
         MIGRATION_18_19,
+        MIGRATION_19_20,
     )
     .build()
 
@@ -1740,4 +1638,10 @@ private val MIGRATION_18_19 = Migration(18, 19) { connection ->
     listOf("sessions", "measurements", "maintenance_actions", "session_events", "tasks", "task_occurrences").forEach {
         connection.execSQL("ALTER TABLE $it ADD COLUMN createdBy TEXT")
     }
+}
+
+/** Aquariums no longer have a photo. The files are deleted when the app starts. */
+private val MIGRATION_19_20 = Migration(19, 20) { connection ->
+    connection.execSQL("DROP TABLE aquarium_photo_syncs")
+    connection.execSQL("ALTER TABLE aquariums DROP COLUMN photoId")
 }

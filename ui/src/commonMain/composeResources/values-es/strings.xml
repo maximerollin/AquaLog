@@ -217,7 +217,6 @@
     <string name="portable_problem_duplicate_strategy">Esta exportación gestiona los duplicados de una forma que esta versión no admite. Tus datos locales no se han modificado.</string>
     <string name="portable_problem_duplicate_ids">Esta exportación contiene identificadores vacíos o duplicados. Tus datos locales no se han modificado.</string>
     <string name="portable_problem_aquariums">Esta exportación contiene un acuario no válido. Tus datos locales no se han modificado.</string>
-    <string name="portable_problem_photo">Esta exportación contiene una foto de acuario que no es un JPEG legible. Tus datos locales no se han modificado.</string>
     <string name="portable_problem_parameters">La exportación debe contener todos los parámetros integrados en orden, con al menos uno activo. Tus datos locales no se han modificado.</string>
     <string name="portable_problem_sessions">Esta exportación contiene una sesión vacía o una relación de acuario no válida. Tus datos locales no se han modificado.</string>
     <string name="portable_problem_measurements">Esta exportación contiene una medición no válida o relaciones rotas con una sesión o un parámetro. Tus datos locales no se han modificado.</string>
@@ -249,7 +248,7 @@
     <string name="account_deleted_cleanup_description">Se ha confirmado la eliminación en la nube y se han borrado los tokens de la cuenta. Termina de eliminar la copia local antes de volver a usar Aquagenda.</string>
     <string name="finish_local_cleanup">Terminar la limpieza local</string>
     <string name="privacy_policy">Privacidad</string>
-    <string name="privacy_policy_local">Aquagenda guarda los datos de tus acuarios en este dispositivo. Con una cuenta, tus datos y las fotos de tus acuarios también se sincronizan con el servicio en la nube de Aquagenda para recuperarlos en otro dispositivo. Las compras se hacen a través de Google Play; RevenueCat procesa la información de compra y un identificador de cuenta seudónimo para gestionar Pro, y nunca recibe los datos de los acuarios. Un comentario enviado incluye tu mensaje y, sin cuenta, un identificador aleatorio del dispositivo. Las exportaciones excluyen los tokens de cuenta y los datos de facturación. LogSnag recibe estados de pago y solicitudes de reseña sin identificador de cuenta ni contenido de los acuarios.</string>
+    <string name="privacy_policy_local">Aquagenda guarda los datos de tus acuarios en este dispositivo. Con una cuenta, tus datos también se sincronizan con el servicio en la nube de Aquagenda para recuperarlos en otro dispositivo. Las compras se hacen a través de Google Play; RevenueCat procesa la información de compra y un identificador de cuenta seudónimo para gestionar Pro, y nunca recibe los datos de los acuarios. Un comentario enviado incluye tu mensaje y, sin cuenta, un identificador aleatorio del dispositivo. Las exportaciones excluyen los tokens de cuenta y los datos de facturación. LogSnag recibe estados de pago y solicitudes de reseña sin identificador de cuenta ni contenido de los acuarios.</string>
     <string name="terms_of_use">Condiciones de uso</string>
     <string name="support">Soporte</string>
     <string name="support_unavailable">El soporte todavía no está disponible. Tus datos locales de acuario y tus exportaciones siguen disponibles.</string>

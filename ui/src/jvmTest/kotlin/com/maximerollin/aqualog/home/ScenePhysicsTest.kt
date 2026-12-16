@@ -15,7 +15,6 @@ import com.maximerollin.aqualog.shared.encyclopedia.DrawingFamily
 import com.maximerollin.aqualog.shared.encyclopedia.MotionFamily
 import com.maximerollin.aqualog.shared.encyclopedia.SwimZone
 import com.maximerollin.aqualog.shared.encyclopedia.decodeSpecies
-import com.maximerollin.aqualog.ui.theme.CropBackdrop
 import com.maximerollin.aqualog.ui.theme.FullScreenContentBacking
 import com.maximerollin.aqualog.ui.theme.HeroTextBacking
 import com.maximerollin.aqualog.ui.theme.WaterHeaderShadeBottom
@@ -270,16 +269,5 @@ class ScenePhysicsTest {
         assertTrue(contrast(Color.White, bubble) >= 4.5f, "over a bubble: ${contrast(Color.White, bubble)}")
         // The sand, the scene's lightest colour, rises 16 dp at most: the text never lies on it.
         assertTrue(ProBannerTextBottom > 16.dp)
-    }
-
-    @Test
-    fun `white text keeps 4·5 to 1 on the crop backdrop`() {
-        assertTrue(contrast(Color.White, CropBackdrop) >= 4.5f, "${contrast(Color.White, CropBackdrop)}")
-    }
-
-    @Test
-    fun `hint text keeps 4·5 to 1 on the crop backdrop`() {
-        val hint = Color.White.copy(alpha = .85f).compositeOver(CropBackdrop)
-        assertTrue(contrast(hint, CropBackdrop) >= 4.5f, "${contrast(hint, CropBackdrop)}")
     }
 }

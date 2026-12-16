@@ -15,7 +15,7 @@ actual fun StatusBarOverWater(overWater: Boolean) {
     val dark = isSystemInDarkTheme()
     val view = LocalView.current
     val controller = remember(view) {
-        // Inside a dialog drawn under the bars (the photo crop), its own window owns the icons, not the activity's.
+        // Inside a dialog drawn under the bars, its own window owns the icons, not the activity's.
         val window = (view as? DialogWindowProvider ?: view.parent as? DialogWindowProvider)?.window
             ?: (view.context as? Activity)?.window
         window?.let { WindowCompat.getInsetsController(it, view) }

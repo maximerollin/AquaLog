@@ -5,6 +5,11 @@ not authentication tokens, billing information, or app secrets. When an account-
 configured, Aquagenda sends account-owned Aquarium records to that configured backend and keeps
 secure authentication tokens in Android's encrypted keystore-backed storage.
 
+Aquariums no longer have a photo. The app deletes the photos an earlier version kept on the device and neither
+sends, downloads nor exports any. Photos that version had synchronised stay in the account's private storage until
+the account is deleted or the backend is reset before production. An older export that contains photos still
+imports, without them.
+
 The app's Privacy action always presents this local summary. A hosted privacy URL is intentionally
 not assumed by the repository and must be supplied explicitly through `AQUALOG_PRIVACY_URL` before publication.
 

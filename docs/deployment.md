@@ -70,6 +70,7 @@ Configuration Google Cloud (projet « Aquagenda », Identifiants) :
 
 - Mettre à jour la politique de confidentialité hébergée (retours utilisateur avec ou sans compte, identifiant d’installation aléatoire, demande d’avis Google Play) avant la mise en ligne.
 - Mettre à jour le formulaire « Sécurité des données » de la Play Console : contenu généré par l’utilisateur (retours envoyés au développeur) et identifiant aléatoire de l’appareil pour les retours sans compte.
+- Retirer les photos d’aquarium de la politique hébergée et du formulaire « Sécurité des données » si elles y figurent : l’app n’en envoie plus. Celles déjà synchronisées restent dans le bucket `aquarium-photos` jusqu’à la remise à zéro de Supabase avant la production.
 
 ## Qualification locale
 

@@ -8,7 +8,6 @@ data class Aquarium(
     val createdAtEpochMillis: Long,
     val profile: AquariumProfile = AquariumProfile.ESTABLISHED,
     val isArchived: Boolean = false,
-    val photoId: String? = null,
     /**
      * Server-computed: the Aquarium's owner has an active Pro entitlement, so Pro applies to it for every participant.
      * Never pushed; refreshed by each pull, and false for a local copy that is not synced.
