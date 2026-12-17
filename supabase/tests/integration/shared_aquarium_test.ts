@@ -109,13 +109,27 @@ Deno.test("a Member syncs a shared Aquarium both ways while a stranger stays out
       },
     });
 
-    // Joining comes with #100; until then the service role adds the Member.
-    const joined = await admin.from("aquarium_members").insert({
-      aquarium_id: aquariumId,
-      account_id: memberId,
-      role: "member",
+    // The real invitation flow, over the same RPCs the app calls.
+    for (const [client, accountId, name] of [[owner, ownerId, "Max"], [member, memberId, "Léa"]] as const) {
+      const named = await client.from("profiles").upsert({ account_id: accountId, display_name: name });
+      if (named.error) throw named.error;
+    }
+    const invitation = await owner.rpc("create_aquarium_invitation", { p_aquarium_id: aquariumId });
+    if (invitation.error) throw invitation.error;
+    const token = invitation.data.token as string;
+    const signedOut = createClient(url, anonymousKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
     });
+    const anonymousAttempt = await signedOut.rpc("accept_aquarium_invitation", { p_token: token });
+    if (!anonymousAttempt.error) throw new Error("a signed-out caller used an invitation");
+    const preview = await member.rpc("preview_aquarium_invitation", { p_token: token });
+    if (preview.error) throw preview.error;
+    if (preview.data.status !== "ready" || preview.data.aquarium_name !== "Salon" || preview.data.owner_name !== "Max") {
+      throw new Error("the invited account did not see who invites it and where");
+    }
+    const joined = await member.rpc("accept_aquarium_invitation", { p_token: token });
     if (joined.error) throw joined.error;
+    if (joined.data.status !== "joined") throw new Error(`the invitation was refused: ${joined.data.status}`);
     // The Member's pull is the same request the app sends.
     const aquariums = await member.from("aquariums").select("*,pro_covered");
     if (aquariums.error) throw aquariums.error;
@@ -187,6 +201,19 @@ Deno.test("a Member syncs a shared Aquarium both ways while a stranger stays out
       },
     });
     if (!intrusion.error) throw new Error("a stranger wrote into the shared Aquarium");
+
+    // Removed, the Member loses access and the link they used no longer works.
+    const removed = await owner.rpc("remove_aquarium_member", { p_aquarium_id: aquariumId, p_account_id: memberId });
+    if (removed.error) throw removed.error;
+    const afterRemoval = await member.from("aquariums").select("id");
+    if (afterRemoval.error) throw afterRemoval.error;
+    if (afterRemoval.data.length !== 0) throw new Error("a removed Member still reads the Aquarium");
+    const comeback = await member.rpc("accept_aquarium_invitation", { p_token: token });
+    if (comeback.error) throw comeback.error;
+    if (comeback.data.status !== "invalid") throw new Error("a removed Member came back with the same link");
+    const kept = await owner.from("sessions").select("id").eq("id", memberSessionId);
+    if (kept.error) throw kept.error;
+    if (kept.data.length !== 1) throw new Error("the removed Member's Session left the Aquarium's history");
   } finally {
     for (const table of ["measurements", "sessions", "parameter_definitions", "aquariums"]) {
       await admin.from(table).delete().eq("account_id", ownerId);
