@@ -70,6 +70,8 @@ fun AquaLogApp(
     sharingViewModel: SharingViewModel? = null,
     /** Opens the system's share sheet with a message holding an invitation link. */
     onShareText: (String) -> Unit = {},
+    /** Opens the QR code reader; null where there is none. */
+    onScanInvitation: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // A notification tap brings back a home computed on an earlier day.
@@ -90,7 +92,11 @@ fun AquaLogApp(
             rateApp = rateApp,
             contentPadding = contentPadding,
             sharing = sharingViewModel?.let { sharing ->
-                remember(sharing) { SharingEntry(sharing.canInvite, sharing::open, sharing::editName) }
+                remember(sharing, onScanInvitation) {
+                    SharingEntry(
+                        sharing.canInvite, sharing::open, sharing::editName, onScanInvitation?.takeIf { sharing.canInvite },
+                    )
+                }
             },
         )
     }
@@ -110,7 +116,11 @@ private fun SharingHost(
     LaunchedEffect(accountId) {
         if (accountId != null && sharing.step == SharingStep.ACCOUNT) sharingViewModel.retry()
     }
-    if (sharing.step == SharingStep.CLOSED || home.account.step != AccountStep.HIDDEN) return
+    // Pro lifts the limit that stopped the invitation.
+    LaunchedEffect(home.accountProActive) {
+        if (home.accountProActive && sharing.step == SharingStep.JOIN_LIMIT) sharingViewModel.retry()
+    }
+    if (sharing.step == SharingStep.CLOSED || home.account.step != AccountStep.HIDDEN || home.pro.showPaywall) return
     SharingSheet(
         state = sharing,
         participants = home.participants[sharing.aquarium?.id].orEmpty(),
@@ -126,6 +136,13 @@ private fun SharingHost(
             onRemoveMember = sharingViewModel::removeMember,
             onLeave = sharingViewModel::leave,
             onRetry = sharingViewModel::retry,
+            onAcceptInvitation = sharingViewModel::acceptInvitation,
+            onOpenPaywall = homeViewModel::openInvitationPaywall,
+            onOpenAquarium = { id ->
+                sharingViewModel.close()
+                homeViewModel.showJoinedAquarium(id)
+            },
+            onDismiss = sharingViewModel::close,
         ),
         onDismiss = sharingViewModel::close,
     )

@@ -20,6 +20,7 @@ class ProductTelemetryTest {
             ProductEvent.PaywallViewed(PaywallSource.SETTINGS),
             ProductEvent.PurchaseConfirmed(ProProduct.ANNUAL),
             ProductEvent.InvitationShown,
+            ProductEvent.InvitationAccepted,
             ProductEvent.EntitlementConfirmed(active = true, product = ProProduct.ANNUAL),
         ).map(ProductAnalyticsSchema::encode)
 
@@ -36,6 +37,7 @@ class ProductTelemetryTest {
                 "paywall_viewed",
                 "purchase_confirmed",
                 "invitation_shown",
+                "invitation_accepted",
                 "entitlement_confirmed",
             ),
             payloads.map(AnalyticsPayload::name),

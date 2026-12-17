@@ -72,6 +72,14 @@ Configuration Google Cloud (projet « Aquagenda », Identifiants) :
 - Mettre à jour le formulaire « Sécurité des données » de la Play Console : contenu généré par l’utilisateur (retours envoyés au développeur) et identifiant aléatoire de l’appareil pour les retours sans compte.
 - Retirer les photos d’aquarium de la politique hébergée et du formulaire « Sécurité des données » si elles y figurent : l’app n’en envoie plus. Celles déjà synchronisées restent dans le bucket `aquarium-photos` jusqu’à la remise à zéro de Supabase avant la production.
 
+## Liens d’invitation
+
+Les invitations (#100) sont des liens `https://aquagenda-website.vercel.app/join/#<jeton>` (et `/en/join/`, `/de/join/`, `/it/join/`, `/es/join/`). L’hôte est écrit à deux endroits, le manifeste et `InvitationLink` ; un test vérifie qu’ils concordent. En changer demande une nouvelle version de l’app.
+
+- Android n’ouvre ces liens directement dans l’app que si `/.well-known/assetlinks.json`, servi par le site, contient l’empreinte du certificat de signature de Google Play. Après une installation depuis Google Play : `adb shell pm get-app-links com.maximerollin.aquagenda` doit afficher `verified`.
+- Une version installée depuis Android Studio n’est pas vérifiée, c’est normal : `adb shell am start -a android.intent.action.VIEW -d "<lien>" com.maximerollin.aquagenda`.
+- Inviter n’est proposé que sur la piste interne (`sharingIsOffered`) tant que #103 n’est pas faite : si le propriétaire supprime son compte, l’Aquarium disparaît pour tous ses participants.
+
 ## Qualification locale
 
 `GITHUB_RUN_ID=<id-unique> python3 tools/ci/backend.py prepare`, puis `verify`, puis `stop` avec le même identifiant. Ne jamais lancer/reset/stop directement le projet Supabase historique du dépôt. L’outil refuse de reprendre un répertoire existant. Seules les valeurs publiques du backend sont exportées vers GITHUB_ENV.

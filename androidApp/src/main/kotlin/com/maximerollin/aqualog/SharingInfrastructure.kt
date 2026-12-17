@@ -47,6 +47,9 @@ class SupabaseSharingGateway(configuration: SupabaseConfiguration) : AquariumSha
     override suspend fun previewInvitation(session: SyncSession, token: String) =
         call(session, "preview_aquarium_invitation", "p_token" to token).toInvitationAnswer()
 
+    override suspend fun acceptInvitation(session: SyncSession, token: String) =
+        call(session, "accept_aquarium_invitation", "p_token" to token).toInvitationAnswer()
+
     override suspend fun leave(session: SyncSession, aquariumId: String) {
         call(session, "leave_aquarium", "p_aquarium_id" to aquariumId)
     }

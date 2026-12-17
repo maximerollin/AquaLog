@@ -832,6 +832,16 @@ class HomeViewModel(
         }
     }
 
+    /** The home of an Aquarium just joined, once its download is there; a first Aquarium shows by itself. */
+    fun showJoinedAquarium(aquariumId: String) {
+        viewModelScope.launch {
+            withTimeoutOrNull(WIDGET_WAIT_MILLIS) { uiState.first { state -> state.aquariums.any { it.id == aquariumId } } }
+                ?: return@launch
+            selectDestination(MainDestination.TANK)
+            selectAquarium(aquariumId)
+        }
+    }
+
     /**
      * Brings the app to [aquariumId] (when it is a live Aquarium) on its home, then opens entry for MEASURE or the
      * paywall for PRO (unless Pro is already active). Never while a view that may hold input is open (entry draft,
@@ -1396,8 +1406,11 @@ class HomeViewModel(
 
     fun openProPaywall() = showProPaywall(PaywallSource.SETTINGS)
 
-    private fun showProPaywall(source: PaywallSource) {
-        recordProductEvent(ProductEvent.PaywallViewed(source, mutableUiState.value.showsSharedAquarium))
+    /** At the Free limit: the Aquarium in question is the shared one, whatever is on screen. */
+    fun openInvitationPaywall() = showProPaywall(PaywallSource.INVITATION, sharedAquarium = true)
+
+    private fun showProPaywall(source: PaywallSource, sharedAquarium: Boolean = mutableUiState.value.showsSharedAquarium) {
+        recordProductEvent(ProductEvent.PaywallViewed(source, sharedAquarium))
         mutableUiState.update {
             it.copy(pro = it.pro.copy(showPaywall = true, openedFromOnboarding = false))
         }

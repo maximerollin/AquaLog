@@ -107,13 +107,23 @@ class SharingViewModelTest {
             }
         }
         override suspend fun revokeInvitation(session: SyncSession, aquariumId: String) = Unit
-        override suspend fun previewInvitation(session: SyncSession, token: String) = InvitationAnswer(InvitationStatus.INVALID)
+        var invitation = InvitationAnswer(InvitationStatus.READY, aquariumId = "salon", aquariumName = "Salon", ownerName = "Max")
+        override suspend fun previewInvitation(session: SyncSession, token: String) = invitation
+        override suspend fun acceptInvitation(session: SyncSession, token: String): InvitationAnswer = when {
+            offline -> throw SyncNetworkException()
+            name == null -> invitation.copy(status = InvitationStatus.NAME_REQUIRED)
+            invitation.status == InvitationStatus.READY -> invitation.copy(status = InvitationStatus.JOINED)
+            else -> invitation
+        }
         override suspend fun leave(session: SyncSession, aquariumId: String) { left = true }
         override suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String) = Unit
     }
     private val tokens = object : InvitationTokenStorage {
         override suspend fun ownedToken(aquariumId: String): String? = null
         override suspend fun saveOwnedToken(aquariumId: String, token: String?) = Unit
+        var pending: String? = null
+        override suspend fun pendingToken() = pending
+        override suspend fun savePendingToken(token: String?) { pending = token }
     }
     private val database = createAquaLogDatabase(
         createJvmDatabaseBuilder(Files.createTempDirectory("aqualog-sharing-ui").resolve("a.db").toString()),
@@ -228,6 +238,102 @@ class SharingViewModelTest {
         assertEquals(emptyList(), events)
     }
 
+    private val link = InvitationLink.of(TOKEN, "fr")
+
+    @Test
+    fun `opening an invitation asks before joining`() {
+        val viewModel = viewModel()
+        viewModel.openInvitation(link)
+        val state = viewModel.uiState.value
+        assertEquals(SharingStep.JOIN, state.step)
+        assertEquals(listOf("salon", "Salon", "Max"), listOf(state.joinAquariumId, state.joinAquariumName, state.joinOwnerName))
+        assertEquals(emptyList(), events)
+
+        viewModel.acceptInvitation()
+        assertEquals(SharingStep.JOINED, viewModel.uiState.value.step)
+        assertEquals(listOf<ProductEvent>(ProductEvent.InvitationAccepted), events)
+        assertNull(tokens.pending)
+    }
+
+    @Test
+    fun `joining asks for a missing name, then joins without asking again`() {
+        gateway.name = null
+        val viewModel = viewModel()
+        viewModel.openInvitation(link)
+        viewModel.acceptInvitation()
+        assertEquals(SharingStep.NAME, viewModel.uiState.value.step)
+        viewModel.saveName()
+        assertEquals("Maxime", gateway.name)
+        assertEquals(SharingStep.JOINED, viewModel.uiState.value.step)
+        assertEquals("Salon", viewModel.uiState.value.joinAquariumName)
+    }
+
+    @Test
+    fun `an invitation opened without an account comes back after the app was closed for the e-mail`() {
+        gateway.signedIn = false
+        viewModel().openInvitation(link)
+        assertEquals(TOKEN, tokens.pending)
+
+        // Another process: only what was stored is left.
+        val restarted = viewModel()
+        assertEquals(SharingStep.ACCOUNT, restarted.uiState.value.step)
+        assertEquals(true, restarted.uiState.value.isJoining)
+        gateway.signedIn = true
+        restarted.retry()
+        assertEquals(SharingStep.JOIN, restarted.uiState.value.step)
+    }
+
+    @Test
+    fun `saying no forgets the invitation`() {
+        val viewModel = viewModel()
+        viewModel.openInvitation(link)
+        viewModel.close()
+        assertNull(tokens.pending)
+        assertEquals(SharingStep.CLOSED, viewModel().uiState.value.step)
+    }
+
+    @Test
+    fun `at the Free limit joining waits for Pro`() {
+        gateway.invitation = gateway.invitation.copy(status = InvitationStatus.AQUARIUM_LIMIT)
+        val viewModel = viewModel()
+        viewModel.openInvitation(link)
+        assertEquals(SharingStep.JOIN_LIMIT, viewModel.uiState.value.step)
+        assertEquals(TOKEN, tokens.pending)
+        gateway.invitation = gateway.invitation.copy(status = InvitationStatus.READY)
+        viewModel.retry()
+        assertEquals(SharingStep.JOIN, viewModel.uiState.value.step)
+    }
+
+    @Test
+    fun `each dead end is explained`() {
+        val viewModel = viewModel()
+        mapOf(
+            InvitationStatus.EXPIRED to JoinRefusal.EXPIRED, InvitationStatus.INVALID to JoinRefusal.INVALID,
+            InvitationStatus.FULL to JoinRefusal.FULL, InvitationStatus.OWNER to JoinRefusal.OWN_AQUARIUM,
+            InvitationStatus.ALREADY_MEMBER to JoinRefusal.ALREADY_MEMBER,
+        ).forEach { (status, refusal) ->
+            gateway.invitation = gateway.invitation.copy(status = status)
+            viewModel.openInvitation(link)
+            assertEquals(SharingStep.JOIN_REFUSED to refusal, viewModel.uiState.value.let { it.step to it.refusal })
+        }
+        viewModel.openInvitation("https://aquagenda-website.vercel.app/join/#cut")
+        assertEquals(JoinRefusal.INVALID, viewModel.uiState.value.refusal)
+        viewModel.openInvitation("https://example.com/menu")
+        assertEquals(JoinRefusal.NOT_AN_INVITATION, viewModel.uiState.value.refusal)
+    }
+
+    @Test
+    fun `offline while joining keeps the invitation and says so`() {
+        val viewModel = viewModel()
+        viewModel.openInvitation(link)
+        gateway.offline = true
+        viewModel.acceptInvitation()
+        assertEquals(SharingStep.JOIN to SharingError.OFFLINE, viewModel.uiState.value.let { it.step to it.error })
+        gateway.offline = false
+        viewModel.acceptInvitation()
+        assertEquals(SharingStep.JOINED, viewModel.uiState.value.step)
+    }
+
     @Test
     fun `the name alone is edited from More`() {
         val viewModel = viewModel()
@@ -247,7 +353,7 @@ class SharingSheetSemanticsTest {
         AquariumParticipant("salon", "lea", isOwner = false, "Léa"),
         AquariumParticipant("salon", "unnamed", isOwner = false, null),
     )
-    private val link = SharingUiState(SharingStep.INVITATION, salon, ActiveInvitation(TOKEN, 1_767_225_600_000L))
+    private val link = SharingUiState(SharingStep.INVITATION, salon, invitation = ActiveInvitation(TOKEN, 1_767_225_600_000L))
 
     private fun sheet(
         state: SharingUiState,
@@ -342,6 +448,45 @@ class SharingSheetSemanticsTest {
             onNodeWithText("Réessayer").performClick()
         }
         assertEquals(1, retried)
+    }
+
+    private val joining = SharingUiState(
+        SharingStep.JOIN, isJoining = true, joinAquariumId = "salon", joinAquariumName = "Salon", joinOwnerName = "Max",
+    )
+
+    @Test
+    fun `an invitation says who invites and where, and can be declined`() {
+        val done = mutableListOf<String>()
+        val actions = SharingActions(
+            onAcceptInvitation = { done += "join" }, onDismiss = { done += "no" }, onOpenPaywall = { done += "pro" },
+            onOpenAquarium = { done += it },
+        )
+        sheet(joining, actions, participants = emptyList()) {
+            onNodeWithText("Max vous invite à suivre l’aquarium «\u00a0Salon\u00a0».").assertExists()
+            onNodeWithText("Rejoindre").performClick()
+            onNodeWithText("Pas maintenant").performClick()
+        }
+        sheet(joining.copy(step = SharingStep.JOIN_LIMIT), actions, participants = emptyList()) {
+            onNodeWithText("Découvrir Pro").performClick()
+        }
+        sheet(joining.copy(step = SharingStep.JOINED), actions, participants = emptyList()) {
+            onNodeWithText("Voir l’aquarium").performClick()
+        }
+        assertEquals(listOf("join", "no", "pro", "salon"), done)
+    }
+
+    @Test
+    fun `every refusal has its own words and a way out`() {
+        val texts = JoinRefusal.entries.map { refusal ->
+            var text = ""
+            sheet(joining.copy(step = SharingStep.JOIN_REFUSED, refusal = refusal), participants = emptyList()) {
+                onNodeWithText(if (refusal == JoinRefusal.ALREADY_MEMBER) "Voir l’aquarium" else "Fermer").assertIsEnabled()
+                text = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes()
+                    .joinToString { node -> node.config[SemanticsProperties.Text].joinToString { it.text } }
+            }
+            text
+        }
+        assertEquals(texts.size, texts.toSet().size, texts.toString())
     }
 
     @Test

@@ -706,4 +706,22 @@
     <string name="sharing_leave_confirm">Salir</string>
     <string name="sharing_error_offline">Sin conexión. Para compartir hace falta internet.</string>
     <string name="sharing_error_failed">No ha funcionado. Inténtalo de nuevo en un momento.</string>
+    <string name="join_title">Unirse a un acuario</string>
+    <string name="join_account_needed">Te espera una invitación para seguir un acuario. Inicia sesión o crea una cuenta gratuita para abrirla.</string>
+    <string name="join_invited_by">%1$s te invita a seguir el acuario «%2$s».</string>
+    <string name="join_invited">Aquí tienes una invitación para seguir el acuario «%1$s».</string>
+    <string name="join_explanation">Verás todo lo que hay registrado. Los demás participantes verán tu nombre y lo que añadas.</string>
+    <string name="join_accept">Unirse</string>
+    <string name="join_limit">La versión gratuita permite 2 acuarios y «%1$s» sería uno más. Elige Pro, o archiva un acuario y vuelve a abrir la invitación.</string>
+    <string name="join_full">Este acuario ya tiene 6 participantes, el máximo. Pide a quien te invitó que libere una plaza.</string>
+    <string name="join_expired">Esta invitación ha caducado. Pide una nueva a quien te la envió.</string>
+    <string name="join_invalid">Esta invitación ya no funciona o el enlace está incompleto. Pide una nueva a quien te la envió.</string>
+    <string name="join_own">Es la invitación de tu propio acuario. Envíala a la persona que quieras invitar.</string>
+    <string name="join_already">Ya sigues el acuario «%1$s».</string>
+    <string name="join_done">Ahora sigues el acuario «%1$s».</string>
+    <string name="join_open">Ver el acuario</string>
+    <string name="join_not_invitation">Este código QR no es una invitación de Aquagenda.</string>
+    <string name="join_scanner_unavailable">El lector de códigos QR no está disponible en este teléfono. Escanea el código con la cámara o abre el enlace recibido.</string>
+    <string name="join_scan">Escanear una invitación</string>
+    <string name="join_scan_description">Para unirte al acuario de otra persona con su código QR</string>
 </resources>

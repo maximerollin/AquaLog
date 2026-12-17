@@ -57,6 +57,11 @@ internal class SharingActions(
     val onRemoveMember: (accountId: String) -> Unit = {},
     val onLeave: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onAcceptInvitation: () -> Unit = {},
+    val onOpenPaywall: () -> Unit = {},
+    /** Shows the Aquarium joined, or one already shared. */
+    val onOpenAquarium: (aquariumId: String) -> Unit = {},
+    val onDismiss: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,6 +96,7 @@ internal fun SharingContent(
         val aquarium = state.aquarium
         CarnetSectionTitle(
             when {
+                state.isJoining && state.step != SharingStep.NAME -> stringResource(Res.string.join_title)
                 aquarium == null -> stringResource(Res.string.sharing_name_title)
                 aquarium.isMember -> stringResource(Res.string.sharing_participants)
                 else -> stringResource(Res.string.share_aquarium_named, aquarium.name)
@@ -102,7 +108,7 @@ internal fun SharingContent(
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
             SharingStep.ACCOUNT -> {
-                Text(stringResource(Res.string.sharing_account_needed))
+                Text(stringResource(if (state.isJoining) Res.string.join_account_needed else Res.string.sharing_account_needed))
                 Button(actions.onCreateAccount, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(Res.string.sharing_account_action))
                 }
@@ -119,6 +125,38 @@ internal fun SharingContent(
             }
             SharingStep.FULL -> Text(stringResource(Res.string.sharing_full))
             SharingStep.MEMBER -> Text(stringResource(Res.string.sharing_member_explanation))
+            SharingStep.JOIN -> {
+                val name = state.joinAquariumName.orEmpty()
+                Text(
+                    state.joinOwnerName?.let { stringResource(Res.string.join_invited_by, it, name) }
+                        ?: stringResource(Res.string.join_invited, name),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(stringResource(Res.string.join_explanation))
+                Button(actions.onAcceptInvitation, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.isWorking) {
+                    Text(stringResource(Res.string.join_accept))
+                }
+                TextButton(actions.onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.not_now)) }
+            }
+            SharingStep.JOIN_LIMIT -> {
+                Text(stringResource(Res.string.join_limit, state.joinAquariumName.orEmpty()))
+                Button(actions.onOpenPaywall, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(Res.string.more_pro_banner_action))
+                }
+                TextButton(actions.onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.not_now)) }
+            }
+            SharingStep.JOIN_REFUSED -> {
+                Text(refusalText(state.refusal, state.joinAquariumName.orEmpty()))
+                val known = state.joinAquariumId?.takeIf { state.refusal == JoinRefusal.ALREADY_MEMBER }
+                if (known != null) OpenAquarium { actions.onOpenAquarium(known) } else CloseAction(actions.onDismiss)
+            }
+            SharingStep.JOINED -> {
+                Text(
+                    stringResource(Res.string.join_done, state.joinAquariumName.orEmpty()),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                state.joinAquariumId?.let { id -> OpenAquarium { actions.onOpenAquarium(id) } }
+            }
         }
         state.error?.let { error ->
             Text(
@@ -142,6 +180,25 @@ private val StepsWithParticipants =
     setOf(SharingStep.INVITATION, SharingStep.NO_INVITATION, SharingStep.FULL, SharingStep.MEMBER)
 
 @Composable
+private fun refusalText(refusal: JoinRefusal?, aquariumName: String): String = when (refusal) {
+    JoinRefusal.EXPIRED -> stringResource(Res.string.join_expired)
+    JoinRefusal.FULL -> stringResource(Res.string.join_full)
+    JoinRefusal.OWN_AQUARIUM -> stringResource(Res.string.join_own)
+    JoinRefusal.ALREADY_MEMBER -> stringResource(Res.string.join_already, aquariumName)
+    JoinRefusal.NOT_AN_INVITATION -> stringResource(Res.string.join_not_invitation)
+    JoinRefusal.SCANNER_UNAVAILABLE -> stringResource(Res.string.join_scanner_unavailable)
+    JoinRefusal.INVALID, null -> stringResource(Res.string.join_invalid)
+}
+
+@Composable
+private fun OpenAquarium(onClick: () -> Unit) =
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.join_open)) }
+
+@Composable
+private fun CloseAction(onClick: () -> Unit) =
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.close)) }
+
+@Composable
 private fun NameStep(state: SharingUiState, actions: SharingActions) {
     Text(stringResource(Res.string.sharing_name_description))
     FilledField(
@@ -152,7 +209,7 @@ private fun NameStep(state: SharingUiState, actions: SharingActions) {
         modifier = Modifier.fillMaxWidth(),
     )
     Button(actions.onSaveName, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = state.canSaveName) {
-        Text(stringResource(if (state.aquarium == null) Res.string.sharing_name_save else Res.string.sharing_continue))
+        Text(stringResource(if (state.aquarium == null && !state.isJoining) Res.string.sharing_name_save else Res.string.sharing_continue))
     }
 }
 

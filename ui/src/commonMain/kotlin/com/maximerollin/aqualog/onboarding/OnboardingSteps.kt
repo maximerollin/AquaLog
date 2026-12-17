@@ -76,6 +76,7 @@ import com.maximerollin.aqualog.resources.continue_to_offer
 import com.maximerollin.aqualog.resources.continue_to_parameters
 import com.maximerollin.aqualog.resources.get_started
 import com.maximerollin.aqualog.resources.invalid_aquarium
+import com.maximerollin.aqualog.resources.join_scan
 import com.maximerollin.aqualog.resources.practice_description
 import com.maximerollin.aqualog.resources.practice_not_saved
 import com.maximerollin.aqualog.resources.practice_title
@@ -118,6 +119,8 @@ class OnboardingActions(
     val requestImport: () -> Unit = {},
     /** Null when this build cannot sign in: the welcome screen then has no sign-in entry. */
     val signIn: (() -> Unit)? = null,
+    /** Joins someone else's Aquarium from its QR code; null where that is not possible. */
+    val scanInvitation: (() -> Unit)? = null,
     val selectProfile: (AquariumProfile) -> Unit = {},
     val continueToAquarium: () -> Unit = {},
     val updateAquariumName: (String) -> Unit = {},
@@ -136,11 +139,15 @@ class OnboardingActions(
 )
 
 /** The ViewModel's onboarding calls as [OnboardingActions]; [onRequestImport] opens the import confirmation by default. */
-fun HomeViewModel.onboardingActions(onRequestImport: () -> Unit = ::requestPortableImport): OnboardingActions =
+fun HomeViewModel.onboardingActions(
+    onRequestImport: () -> Unit = ::requestPortableImport,
+    scanInvitation: (() -> Unit)? = null,
+): OnboardingActions =
     OnboardingActions(
         startOnboarding = ::startOnboarding,
         requestImport = onRequestImport,
         signIn = if (canSignIn) ::openAccountMethods else null,
+        scanInvitation = scanInvitation,
         selectProfile = ::selectProfile,
         continueToAquarium = ::continueToAquarium,
         updateAquariumName = ::updateAquariumName,
@@ -233,6 +240,15 @@ fun WelcomeContent(portableData: PortableDataUiState, actions: OnboardingActions
                                 fontWeight = FontWeight.SemiBold,
                                 textAlign = TextAlign.Center,
                             )
+                        }
+                    }
+                    actions.scanInvitation?.let { scan ->
+                        TextButton(
+                            onClick = scan,
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(Res.string.join_scan), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                         }
                     }
                 }

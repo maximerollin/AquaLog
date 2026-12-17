@@ -25,6 +25,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.maximerollin.aqualog.shared.InvitationLink
 import com.maximerollin.aqualog.sharing.SharingViewModel
 import com.maximerollin.aqualog.ui.theme.AquaLogTheme
 import java.io.ByteArrayOutputStream
@@ -167,12 +171,18 @@ class MainActivity : ComponentActivity() {
                     rateApp = ::openStoreListing,
                     sharingViewModel = sharingViewModel,
                     onShareText = ::shareText,
+                    onScanInvitation = ::scanInvitation,
                 )
             }
         }
         handleAuthenticationIntent(intent)
         // A recreation still carries the launch intent, whose extras were already handled.
-        if (savedInstanceState == null) handleWidgetIntent(intent)
+        if (savedInstanceState == null) {
+            handleWidgetIntent(intent)
+            handleInvitationIntent(intent)
+        }
+        // Reads an invitation left unanswered, which a sign-in by e-mail or Android closing the app can interrupt.
+        sharingViewModel
     }
 
     override fun onDestroy() {
@@ -184,6 +194,23 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         handleAuthenticationIntent(intent)
         handleWidgetIntent(intent)
+        handleInvitationIntent(intent)
+    }
+
+    private fun handleInvitationIntent(intent: Intent?) {
+        val link = intent?.data?.toString()?.takeIf(InvitationLink::isInvitation) ?: return
+        // Reopened from the recent apps, Android sends the link again: it was answered the first time.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        setIntent(Intent(this, MainActivity::class.java))
+        sharingViewModel?.openInvitation(link)
+    }
+
+    /** Google's own screen reads the code: the app neither asks for the camera nor sees the picture. */
+    private fun scanInvitation() {
+        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+        GmsBarcodeScanning.getClient(this, options).startScan()
+            .addOnSuccessListener { code -> code.rawValue?.let { sharingViewModel?.openInvitation(it) } }
+            .addOnFailureListener { sharingViewModel?.reportScannerUnavailable() }
     }
 
     private fun handleWidgetIntent(intent: Intent?) {

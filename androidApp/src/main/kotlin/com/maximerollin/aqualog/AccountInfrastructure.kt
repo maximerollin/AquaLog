@@ -137,10 +137,19 @@ class AndroidSecureTokenStorage(context: Context) :
         readEncrypted("$OWNED_INVITATION_KEY:$aquariumId:iv", "$OWNED_INVITATION_KEY:$aquariumId")?.toString(Charsets.UTF_8)
     }
 
-    override suspend fun saveOwnedToken(aquariumId: String, token: String?) = withContext(Dispatchers.IO) {
-        val (ivKey, valueKey) = "$OWNED_INVITATION_KEY:$aquariumId:iv" to "$OWNED_INVITATION_KEY:$aquariumId"
-        if (token != null) {
-            saveEncrypted(ivKey, valueKey, token.toByteArray())
+    override suspend fun saveOwnedToken(aquariumId: String, token: String?) =
+        saveOrRemove("$OWNED_INVITATION_KEY:$aquariumId:iv", "$OWNED_INVITATION_KEY:$aquariumId", token)
+
+    override suspend fun pendingToken(): String? = withContext(Dispatchers.IO) {
+        readEncrypted("$PENDING_INVITATION_KEY:iv", PENDING_INVITATION_KEY)?.toString(Charsets.UTF_8)
+    }
+
+    override suspend fun savePendingToken(token: String?) =
+        saveOrRemove("$PENDING_INVITATION_KEY:iv", PENDING_INVITATION_KEY, token)
+
+    private suspend fun saveOrRemove(ivKey: String, valueKey: String, value: String?) = withContext(Dispatchers.IO) {
+        if (value != null) {
+            saveEncrypted(ivKey, valueKey, value.toByteArray())
         } else {
             check(preferences.edit().remove(ivKey).remove(valueKey).commit()) { "Invitation could not be cleared" }
         }
@@ -192,6 +201,7 @@ class AndroidSecureTokenStorage(context: Context) :
         const val DELETION_IV_KEY = "deletion_iv"
         const val DELETION_KEY = "deletion_credential"
         const val OWNED_INVITATION_KEY = "owned_invitation"
+        const val PENDING_INVITATION_KEY = "pending_invitation"
     }
 }
 

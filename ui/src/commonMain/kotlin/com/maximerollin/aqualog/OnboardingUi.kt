@@ -112,7 +112,7 @@ fun AquaLogContent(
     // Session details and the shell (the home, History, Trends and More). Every other screen gets `inset` and starts below the
     // status bar.
     val inset = framed.windowInsetsPadding(WindowInsets.statusBars)
-    val onboardingActions = remember(viewModel) { viewModel.onboardingActions() }
+    val onboardingActions = remember(viewModel, sharing) { viewModel.onboardingActions(scanInvitation = sharing?.scan) }
     when {
         state.isLoading -> LoadingContent(inset)
         // Signed in from the welcome screen: the water stays while the account's Aquariums arrive.
