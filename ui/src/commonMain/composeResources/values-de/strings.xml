@@ -217,7 +217,6 @@
     <string name="portable_problem_duplicate_strategy">Dieser Export behandelt Duplikate auf eine Weise, die diese Version nicht unterstützt. Ihre lokalen Daten wurden nicht geändert.</string>
     <string name="portable_problem_duplicate_ids">Dieser Export enthält leere oder doppelte Kennungen. Ihre lokalen Daten wurden nicht geändert.</string>
     <string name="portable_problem_aquariums">Dieser Export enthält ein ungültiges Aquarium. Ihre lokalen Daten wurden nicht geändert.</string>
-    <string name="portable_problem_photo">Dieser Export enthält ein Aquarium-Foto, das kein lesbares JPEG ist. Ihre lokalen Daten wurden nicht geändert.</string>
     <string name="portable_problem_parameters">Der Export muss alle integrierten Parameter in der richtigen Reihenfolge enthalten, wobei mindestens einer aktiv sein muss. Ihre lokalen Daten wurden nicht geändert.</string>
     <string name="portable_problem_sessions">Dieser Export enthält eine leere Sitzung oder eine ungültige Aquarium-Beziehung. Ihre lokalen Daten wurden nicht geändert.</string>
     <string name="portable_problem_measurements">Dieser Export enthält eine ungültige Messung oder fehlerhafte Sitzungs- und Parameterbeziehungen. Ihre lokalen Daten wurden nicht geändert.</string>
@@ -249,7 +248,7 @@
     <string name="account_deleted_cleanup_description">Die Löschung in der Cloud ist bestätigt und die Konto-Tokens wurden entfernt. Schließen Sie das Entfernen der lokalen Kopie ab, bevor Sie Aquagenda wieder verwenden.</string>
     <string name="finish_local_cleanup">Lokale Bereinigung abschließen</string>
     <string name="privacy_policy">Datenschutz</string>
-    <string name="privacy_policy_local">Aquagenda speichert Ihre Aquariendaten auf diesem Gerät. Mit einem Konto werden Ihre Daten und Aquarienfotos zusätzlich mit dem Cloud-Dienst von Aquagenda synchronisiert, damit Sie sie auf einem anderen Gerät wiederfinden. Käufe laufen über Google Play; RevenueCat verarbeitet Kaufinformationen und eine pseudonyme Kontokennung, um Pro zu verwalten, und erhält niemals Aquariendaten. Gesendetes Feedback enthält Ihre Nachricht und, ohne Konto, eine zufällige Gerätekennung. Exporte enthalten weder Konto-Tokens noch Abrechnungsdaten. LogSnag erhält Zahlungsstatus und Bewertungsanfragen ohne Kontokennung oder Aquarieninhalte.</string>
+    <string name="privacy_policy_local">Aquagenda speichert Ihre Aquariendaten auf diesem Gerät. Mit einem Konto werden Ihre Daten zusätzlich mit dem Cloud-Dienst von Aquagenda synchronisiert, damit Sie sie auf einem anderen Gerät wiederfinden. Käufe laufen über Google Play; RevenueCat verarbeitet Kaufinformationen und eine pseudonyme Kontokennung, um Pro zu verwalten, und erhält niemals Aquariendaten. Gesendetes Feedback enthält Ihre Nachricht und, ohne Konto, eine zufällige Gerätekennung. Exporte enthalten weder Konto-Tokens noch Abrechnungsdaten. LogSnag erhält Zahlungsstatus und Bewertungsanfragen ohne Kontokennung oder Aquarieninhalte.</string>
     <string name="terms_of_use">Nutzungsbedingungen</string>
     <string name="support">Support</string>
     <string name="support_unavailable">Der Support ist noch nicht verfügbar. Ihre lokalen Aquarium-Daten und Ihre Exporte bleiben verfügbar.</string>

@@ -809,9 +809,6 @@ fun IconTile(icon: ImageVector, modifier: Modifier = Modifier) {
     }
 }
 
-/** The water under the photo crop: white and 85% white keep 4.5:1 on it (ScenePhysicsTest). */
-internal val CropBackdrop = Color(0xFF0E2F2A)
-
 private val SearchPillShape = RoundedCornerShape(24.dp)
 
 /**
@@ -874,7 +871,7 @@ fun PickerTile(label: String, value: String, onClick: () -> Unit, modifier: Modi
 internal const val FULL_SCREEN_BACKING_TAG = "full-screen-backing"
 
 /**
- * The label of a white primary button on the water (the account screens, the photo crop): a fixed deep teal, so it keeps 4.5:1
+ * The label of a white primary button on the water (the account screens): a fixed deep teal, so it keeps 4.5:1
  * on the white in both themes (ScenePhysicsTest), where the dark theme's light [ColorScheme.primary] would not.
  */
 internal val WaterPrimaryButtonText = Color(0xFF14675E)

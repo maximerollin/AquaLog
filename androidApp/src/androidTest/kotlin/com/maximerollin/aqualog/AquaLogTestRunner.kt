@@ -163,7 +163,6 @@ class TestAquaLogApplication : AquaLogApplication() {
             database = newDatabase,
             generateId = { UUID.randomUUID().toString() },
             currentTimeMillis = { repositoryClockMillis ?: System.currentTimeMillis() },
-            photoStore = aquariumPhotoStore,
         )
         bindRepository(newRepository, newDatabase)
         deletionResult = CloudAccountDeletionResult.Completed

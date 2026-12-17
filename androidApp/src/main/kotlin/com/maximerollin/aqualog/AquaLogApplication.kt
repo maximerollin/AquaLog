@@ -15,7 +15,6 @@ import com.maximerollin.aqualog.shared.ProEntitlementCache
 import com.maximerollin.aqualog.shared.ProPurchaseCoordinator
 import com.maximerollin.aqualog.shared.PortableDataService
 import com.maximerollin.aqualog.shared.ReviewCoordinator
-import com.maximerollin.aqualog.shared.DirectoryAquariumPhotoStore
 import com.maximerollin.aqualog.shared.RoomAquariumRepository
 import com.maximerollin.aqualog.shared.SyncCoordinator
 import com.maximerollin.aqualog.shared.TechnicalComponent
@@ -54,7 +53,12 @@ open class AquaLogApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         keepWidgetsFresh()
+        deleteFormerAquariumPhotos()
     }
+
+    /** Aquariums had a photo until Room 20. On every start: an Android restore can bring the files back. */
+    internal fun deleteFormerAquariumPhotos() =
+        applicationScope.launch(Dispatchers.IO) { File(filesDir, "aquarium-photos").deleteRecursively() }
 
     protected open val databaseName: String = AQUA_LOG_DATABASE_NAME
 
@@ -62,15 +66,12 @@ open class AquaLogApplication : Application() {
         createAquaLogDatabase(createAndroidDatabaseBuilder(this, databaseName))
     }
 
-    protected val aquariumPhotoStore by lazy { DirectoryAquariumPhotoStore(File(filesDir, "aquarium-photos")) }
-
     open val aquariumRepository: AquariumRepository by lazy {
         RoomAquariumRepository(
             database = database,
             generateId = { UUID.randomUUID().toString() },
             currentTimeMillis = System::currentTimeMillis,
             onSyncNeeded = { AndroidSyncScheduler.requestImmediate(this) },
-            photoStore = aquariumPhotoStore,
         )
     }
 
@@ -107,12 +108,11 @@ open class AquaLogApplication : Application() {
             sessionProvider = accountSessionProvider,
             currentTimeMillis = System::currentTimeMillis,
             operationGate = accountOperationGate,
-            photoStore = aquariumPhotoStore,
         )
     }
 
     open val portableDataService: PortableDataService by lazy {
-        PortableDataService(database, aquariumPhotoStore)
+        PortableDataService(database)
     }
 
     open val taskReminderScheduler: TaskReminderScheduler by lazy {
