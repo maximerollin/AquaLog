@@ -88,6 +88,8 @@ data class RemoteEntityVersion(
 data class RemoteSyncSnapshot(
     val copy: InitialAccountCopy,
     val versions: List<RemoteEntityVersion>,
+    /** Everyone in the account's Aquariums, the account included. */
+    val participants: List<AquariumParticipant> = emptyList(),
 )
 
 interface SyncLocalDataSource {
@@ -136,7 +138,10 @@ interface SyncBackend {
 
 class SyncNetworkException(message: String? = null) : Exception(message)
 class SyncConflictException(message: String? = null) : Exception(message)
-class SyncServerException(message: String? = null) : Exception(message)
+class SyncServerException(message: String? = null, val httpStatus: Int? = null) : Exception(message)
+
+/** The server will never accept [operation] from this account: it no longer takes part in that Aquarium. */
+class SyncRefusedException(val operation: SyncOperation, message: String? = null) : Exception(message)
 
 sealed interface SyncRunResult {
     data class Synchronized(val downloadedSessionCount: Int) : SyncRunResult
@@ -185,10 +190,16 @@ class SyncCoordinator(
                 return SyncRunResult.Synchronized(downloadedSessionCount)
             }
             try {
+                var refusal: SyncRefusedException? = null
                 if (batch.operations.isNotEmpty()) {
-                    if (runGuarded(lease) { backend.push(session, batch) } is AccountLeaseResult.Revoked) {
-                        return SyncRunResult.SignedOut
+                    val pushed = runGuarded(lease) {
+                        try {
+                            backend.push(session, batch)
+                        } catch (refused: SyncRefusedException) {
+                            refusal = refused
+                        }
                     }
+                    if (pushed is AccountLeaseResult.Revoked) return SyncRunResult.SignedOut
                 }
                 val remoteSnapshot = when (val pulled = runGuarded(lease) { backend.pullVersioned(session) }) {
                     is AccountLeaseResult.Completed -> pulled.value
@@ -196,13 +207,20 @@ class SyncCoordinator(
                 }
                 if (
                     runGuarded(lease) {
-                        localData.commitRemoteSnapshot(remoteSnapshot, batch.operations.map(SyncOperation::id))
+                        localData.commitRemoteSnapshot(remoteSnapshot, batch.acknowledgedAfter(refusal))
                     } is AccountLeaseResult.Revoked
                 ) {
                     return SyncRunResult.SignedOut
                 }
                 downloadedSessionCount = remoteSnapshot.copy.sessions.size
                 hasPulled = true
+                // The pull removed the Aquariums the account left, with their pending work. An operation refused for
+                // any other reason is still there: it waits and is retried like a server failure.
+                refusal?.let { refused ->
+                    if (localData.pendingSyncBatch(limit = Int.MAX_VALUE).operations.any { it.id == refused.operation.id }) {
+                        throw refused
+                    }
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: CloudAuthenticationExpiredException) {
@@ -288,9 +306,21 @@ class ScheduledSyncExecution(
     }
 }
 
+/**
+ * After a refusal nothing is acknowledged (what did go through is recognised by its key when sent again), except a
+ * refused deletion: the row is gone here and its Aquarium unknown, so nothing else would ever drop it.
+ */
+private fun PendingSyncBatch.acknowledgedAfter(refusal: SyncRefusedException?): List<Long> = when {
+    refusal == null -> operations
+    refusal.operation.kind == SyncOperationKind.DELETE -> operations.filter {
+        it.entityType == refusal.operation.entityType && it.entityId == refusal.operation.entityId
+    }
+    else -> emptyList()
+}.map(SyncOperation::id)
+
 private fun Exception.toSyncFailure() = when (this) {
     is SyncNetworkException -> SyncFailure(SyncFailureCategory.NETWORK, message)
     is SyncConflictException -> SyncFailure(SyncFailureCategory.CONFLICT, message)
-    is SyncServerException -> SyncFailure(SyncFailureCategory.SERVER, message)
+    is SyncServerException, is SyncRefusedException -> SyncFailure(SyncFailureCategory.SERVER, message)
     else -> SyncFailure(SyncFailureCategory.UNKNOWN, message)
 }

@@ -35,7 +35,95 @@ data class AquariumEntity(
     @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
     /** Server-computed (the owner is Pro); only a pull writes it, local edits keep it. */
     @ColumnInfo(defaultValue = "0") val proCovered: Boolean = false,
+    /** Server-owned like [proCovered]: the account is a Member, the Aquarium is someone else's. */
+    @ColumnInfo(defaultValue = "0") val isMember: Boolean = false,
 )
+
+/** Who shares each Aquarium, replaced by each pull. */
+@Entity(tableName = "aquarium_participants", primaryKeys = ["aquariumId", "accountId"])
+data class AquariumParticipantEntity(
+    val aquariumId: String,
+    val accountId: String,
+    val isOwner: Boolean,
+    val displayName: String?,
+)
+
+/**
+ * Removes Aquariums with everything that belongs to them, pending work and known versions included: one joined again
+ * later comes back whole. Deleted explicitly, as the tables do not all cascade.
+ */
+abstract class AquariumRemovalDao {
+    @Query("DELETE FROM sync_operations WHERE entityId IN (" + ROWS_OF_AQUARIUMS + ")")
+    protected abstract suspend fun deleteOperationsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM sync_entity_versions WHERE entityId IN (" + ROWS_OF_AQUARIUMS + ")")
+    protected abstract suspend fun deleteVersionsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM measurements WHERE sessionId IN (SELECT id FROM sessions WHERE aquariumId IN (:aquariumIds))")
+    protected abstract suspend fun deleteMeasurementsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM maintenance_actions WHERE sessionId IN (SELECT id FROM sessions WHERE aquariumId IN (:aquariumIds))")
+    protected abstract suspend fun deleteActionsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM session_events WHERE sessionId IN (SELECT id FROM sessions WHERE aquariumId IN (:aquariumIds))")
+    protected abstract suspend fun deleteEventsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM sessions WHERE aquariumId IN (:aquariumIds)")
+    protected abstract suspend fun deleteSessionsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM task_occurrences WHERE aquariumId IN (:aquariumIds)")
+    protected abstract suspend fun deleteTaskOccurrencesOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM tasks WHERE aquariumId IN (:aquariumIds)")
+    protected abstract suspend fun deleteTasksOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM parameter_definitions WHERE aquariumId IN (:aquariumIds)")
+    protected abstract suspend fun deleteParametersOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM inhabitants WHERE aquariumId IN (:aquariumIds)")
+    protected abstract suspend fun deleteInhabitantsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM assistant_dismissals WHERE aquariumId IN (:aquariumIds)")
+    protected abstract suspend fun deleteDismissalsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM aquarium_participants WHERE aquariumId IN (:aquariumIds)")
+    protected abstract suspend fun deleteParticipantsOfAquariums(aquariumIds: List<String>)
+
+    @Query("DELETE FROM aquariums WHERE id IN (:aquariumIds)")
+    protected abstract suspend fun deleteAquariumRows(aquariumIds: List<String>)
+
+    @Query("SELECT id FROM aquariums WHERE isMember = 1")
+    protected abstract suspend fun memberAquariumIds(): List<String>
+
+    @Transaction
+    open suspend fun removeAquariums(aquariumIds: List<String>) {
+        if (aquariumIds.isEmpty()) return
+        deleteOperationsOfAquariums(aquariumIds)
+        deleteVersionsOfAquariums(aquariumIds)
+        deleteMeasurementsOfAquariums(aquariumIds)
+        deleteActionsOfAquariums(aquariumIds)
+        deleteEventsOfAquariums(aquariumIds)
+        deleteSessionsOfAquariums(aquariumIds)
+        deleteTaskOccurrencesOfAquariums(aquariumIds)
+        deleteTasksOfAquariums(aquariumIds)
+        deleteParametersOfAquariums(aquariumIds)
+        deleteInhabitantsOfAquariums(aquariumIds)
+        deleteDismissalsOfAquariums(aquariumIds)
+        deleteParticipantsOfAquariums(aquariumIds)
+        deleteAquariumRows(aquariumIds)
+    }
+}
+
+private const val ROWS_OF_AQUARIUMS =
+    "SELECT id FROM aquariums WHERE id IN (:aquariumIds) " +
+        "UNION SELECT id FROM parameter_definitions WHERE aquariumId IN (:aquariumIds) " +
+        "UNION SELECT id FROM sessions WHERE aquariumId IN (:aquariumIds) " +
+        "UNION SELECT m.id FROM measurements m JOIN sessions s ON s.id = m.sessionId WHERE s.aquariumId IN (:aquariumIds) " +
+        "UNION SELECT a.id FROM maintenance_actions a JOIN sessions s ON s.id = a.sessionId WHERE s.aquariumId IN (:aquariumIds) " +
+        "UNION SELECT e.id FROM session_events e JOIN sessions s ON s.id = e.sessionId WHERE s.aquariumId IN (:aquariumIds) " +
+        "UNION SELECT id FROM inhabitants WHERE aquariumId IN (:aquariumIds) " +
+        "UNION SELECT id FROM tasks WHERE aquariumId IN (:aquariumIds) " +
+        "UNION SELECT id FROM task_occurrences WHERE aquariumId IN (:aquariumIds)"
 
 /** Like the other child tables, no foreign key: an Aquarium's rows are removed explicitly. */
 @Entity(tableName = "inhabitants", indices = [Index(value = ["aquariumId"])])
@@ -359,6 +447,9 @@ abstract class AquariumDao {
     )
     abstract fun observeAquariums(includeArchived: Boolean): Flow<List<AquariumEntity>>
 
+    @Query("SELECT * FROM aquarium_participants ORDER BY aquariumId, isOwner DESC, displayName, accountId")
+    abstract fun observeParticipants(): Flow<List<AquariumParticipantEntity>>
+
     @Transaction
     @Query("SELECT * FROM aquariums ORDER BY createdAtEpochMillis ASC")
     abstract fun observeAllSetups(): Flow<List<AquariumSetupEntity>>
@@ -431,8 +522,8 @@ abstract class AquariumDao {
     @Transaction
     open suspend fun updateAquarium(aquarium: AquariumEntity, syncOperation: SyncOperationEntity): AquariumEntity {
         val existing = requireNotNull(getSetup(aquarium.id)) { "Aquarium does not exist" }.aquarium
-        // Pro coverage only comes from the server.
-        val stored = aquarium.copy(proCovered = existing.proCovered)
+        // Pro coverage and whose Aquarium it is only come from the server.
+        val stored = aquarium.copy(proCovered = existing.proCovered, isMember = existing.isMember)
         upsertAquarium(stored)
         insertSyncOperations(listOf(syncOperation))
         return stored
@@ -739,7 +830,7 @@ abstract class AccountDao {
 }
 
 @Dao
-abstract class AccountControlDao {
+abstract class AccountControlDao : AquariumRemovalDao() {
     @Query("SELECT accountId, email FROM account_state WHERE singletonId = 1")
     abstract suspend fun accountIdentity(): AccountIdentity?
 
@@ -809,6 +900,9 @@ abstract class AccountControlDao {
     @Query("UPDATE aquariums SET proCovered = 0")
     protected abstract suspend fun clearProCoverage()
 
+    @Query("DELETE FROM aquarium_participants")
+    protected abstract suspend fun deleteParticipants()
+
     @Query("DELETE FROM assistant_dismissals")
     protected abstract suspend fun deleteAssistantDismissals()
 
@@ -823,6 +917,9 @@ abstract class AccountControlDao {
 
     @Transaction
     open suspend fun detachAccountKeepingLocalCopy() {
+        // Someone else's Aquarium was only lent to this account: kept, its ids would also block the next sign-in.
+        removeAquariums(memberAquariumIds())
+        deleteParticipants()
         // Coverage comes from the account's pulls: a copy no longer synced no longer knows the owner is Pro.
         clearProCoverage()
         deleteAccountState()
@@ -997,7 +1094,7 @@ abstract class PortableDataDao {
 }
 
 @Dao
-abstract class SyncDao {
+abstract class SyncDao : AquariumRemovalDao() {
     @Query("SELECT * FROM sync_operations ORDER BY id ASC")
     abstract fun observePending(): Flow<List<SyncOperationEntity>>
 
@@ -1112,6 +1209,28 @@ abstract class SyncDao {
     @Query("UPDATE aquariums SET proCovered = :covered WHERE id = :id AND proCovered != :covered")
     protected abstract suspend fun updateProCoverage(id: String, covered: Boolean)
 
+    @Query("UPDATE aquariums SET isMember = :isMember WHERE id = :id AND isMember != :isMember")
+    protected abstract suspend fun updateIsMember(id: String, isMember: Boolean)
+
+    @Query("SELECT * FROM aquarium_participants")
+    protected abstract suspend fun allParticipants(): List<AquariumParticipantEntity>
+
+    @Query("DELETE FROM aquarium_participants")
+    protected abstract suspend fun deleteParticipants()
+
+    @Insert
+    protected abstract suspend fun insertParticipants(participants: List<AquariumParticipantEntity>)
+
+    private suspend fun replaceParticipants(participants: List<AquariumParticipantEntity>) {
+        if (allParticipants().toSet() == participants.toSet()) return
+        deleteParticipants()
+        insertParticipants(participants)
+    }
+
+    /** A Member's Aquarium missing from a full pull was left, taken back or deleted by its owner. */
+    private suspend fun removeAquariumsNoLongerShared(pulled: List<AquariumEntity>) =
+        removeAquariums(memberAquariumIds() - pulled.mapTo(mutableSetOf(), AquariumEntity::id))
+
     @Query("UPDATE sessions SET createdBy = :createdBy WHERE id = :id AND createdBy IS NOT :createdBy")
     protected abstract suspend fun updateSessionAuthor(id: String, createdBy: String?)
 
@@ -1132,7 +1251,7 @@ abstract class SyncDao {
 
     /**
      * Applies what only the server knows to every pulled row, whatever its version or a pending local edit: the
-     * owner's Pro coverage (computed from their entitlement), and each row's author (backfilled on existing rows,
+     * owner's Pro coverage (computed from their entitlement), whose Aquarium it is, and each row's author (backfilled on existing rows,
      * cleared when a participant deletes their account, both without a new version).
      */
     private suspend fun applyServerFields(
@@ -1144,7 +1263,10 @@ abstract class SyncDao {
         tasks: List<TaskEntity>,
         taskOccurrences: List<TaskOccurrenceEntity>,
     ) {
-        aquariums.forEach { updateProCoverage(it.id, it.proCovered) }
+        aquariums.forEach {
+            updateProCoverage(it.id, it.proCovered)
+            updateIsMember(it.id, it.isMember)
+        }
         sessions.forEach { updateSessionAuthor(it.id, it.createdBy) }
         measurements.forEach { updateMeasurementAuthor(it.id, it.createdBy) }
         actions.forEach { updateActionAuthor(it.id, it.createdBy) }
@@ -1197,12 +1319,6 @@ abstract class SyncDao {
     @Query("DELETE FROM task_occurrences WHERE id IN (:ids)")
     protected abstract suspend fun deleteTaskOccurrences(ids: List<String>)
 
-    @Query("DELETE FROM tasks WHERE aquariumId IN (:aquariumIds)")
-    protected abstract suspend fun deleteTasksOfAquariums(aquariumIds: List<String>)
-
-    @Query("DELETE FROM task_occurrences WHERE aquariumId IN (:aquariumIds)")
-    protected abstract suspend fun deleteTaskOccurrencesOfAquariums(aquariumIds: List<String>)
-
     @Query("SELECT * FROM sync_entity_versions")
     protected abstract suspend fun allVersions(): List<SyncEntityVersionEntity>
 
@@ -1236,17 +1352,11 @@ abstract class SyncDao {
     @Query("DELETE FROM inhabitants WHERE id IN (:ids)")
     protected abstract suspend fun deleteInhabitants(ids: List<String>)
 
-    @Query("DELETE FROM inhabitants WHERE aquariumId IN (:aquariumIds)")
-    protected abstract suspend fun deleteInhabitantsOfAquariums(aquariumIds: List<String>)
-
     @Query("DELETE FROM sessions WHERE id IN (:ids)")
     protected abstract suspend fun deleteSessions(ids: List<String>)
 
     @Query("DELETE FROM parameter_definitions WHERE id IN (:ids)")
     protected abstract suspend fun deleteParameters(ids: List<String>)
-
-    @Query("DELETE FROM aquariums WHERE id IN (:ids)")
-    protected abstract suspend fun deleteAquariums(ids: List<String>)
 
     @Transaction
     open suspend fun applyRemoteCopy(
@@ -1263,6 +1373,7 @@ abstract class SyncDao {
     ) {
         if (acknowledgedOperationIds.isNotEmpty()) acknowledge(acknowledgedOperationIds)
         clearRuntimeState()
+        removeAquariumsNoLongerShared(aquariums)
         val dirty = pending(Int.MAX_VALUE).map { it.entityType to it.entityId }.toSet()
         val cleanAquariums = aquariums.filterNot { SyncEntityType.AQUARIUM.storageValue to it.id in dirty }
         val cleanParameters = parameters.filterNot { SyncEntityType.PARAMETER_DEFINITION.storageValue to it.id in dirty }
@@ -1307,10 +1418,12 @@ abstract class SyncDao {
         tasks: List<TaskEntity>,
         taskOccurrences: List<TaskOccurrenceEntity>,
         versions: List<SyncEntityVersionEntity>,
+        participants: List<AquariumParticipantEntity>,
         acknowledgedOperationIds: List<Long>,
     ) {
         if (acknowledgedOperationIds.isNotEmpty()) acknowledge(acknowledgedOperationIds)
         clearRuntimeState()
+        removeAquariumsNoLongerShared(aquariums)
         val dirty = pending(Int.MAX_VALUE).map { it.entityType to it.entityId }.toSet()
         val storedVersions = allVersions().associateBy { it.entityType to it.entityId }
         val acceptedVersions = versions.filter { incoming ->
@@ -1365,22 +1478,16 @@ abstract class SyncDao {
             ?.takeIf(List<String>::isNotEmpty)?.let { deleteTaskOccurrences(it) }
         tombstones[SyncEntityType.TASK.storageValue]?.map(SyncEntityVersionEntity::entityId)
             ?.takeIf(List<String>::isNotEmpty)?.let { deleteTasks(it) }
-        // No foreign key locally: an Aquarium's inhabitants go with it.
-        // shortcut: this also deletes rows with pending ops, which would block the push (require(payload != null)); unreachable while no Aquarium DELETE op exists, drop those pending ops in the same transaction when Aquarium deletion lands.
-        tombstones[SyncEntityType.AQUARIUM.storageValue]?.map(SyncEntityVersionEntity::entityId)
-            ?.takeIf(List<String>::isNotEmpty)?.let {
-                deleteInhabitantsOfAquariums(it)
-                deleteTaskOccurrencesOfAquariums(it)
-                deleteTasksOfAquariums(it)
-                deleteAquariums(it)
-            }
+        tombstones[SyncEntityType.AQUARIUM.storageValue]?.map(SyncEntityVersionEntity::entityId)?.let { removeAquariums(it) }
         if (acceptedVersions.isNotEmpty()) upsertVersions(acceptedVersions)
+        replaceParticipants(participants)
     }
 }
 
 @Database(
     entities = [
         AquariumEntity::class,
+        AquariumParticipantEntity::class,
         SelectedAquariumEntity::class,
         ParameterDefinitionEntity::class,
         SessionEntity::class,
@@ -1400,7 +1507,7 @@ abstract class SyncDao {
         AssistantDismissalEntity::class,
         InhabitantEntity::class,
     ],
-    version = 20,
+    version = 21,
     exportSchema = true,
 )
 @ConstructedBy(AquaLogDatabaseConstructor::class)
@@ -1446,6 +1553,7 @@ fun createAquaLogDatabase(
         MIGRATION_17_18,
         MIGRATION_18_19,
         MIGRATION_19_20,
+        MIGRATION_20_21,
     )
     .build()
 
@@ -1644,4 +1752,13 @@ private val MIGRATION_18_19 = Migration(18, 19) { connection ->
 private val MIGRATION_19_20 = Migration(19, 20) { connection ->
     connection.execSQL("DROP TABLE aquarium_photo_syncs")
     connection.execSQL("ALTER TABLE aquariums DROP COLUMN photoId")
+}
+
+/** Which Aquariums belong to someone else, and who shares each one: both unknown until the next pull. */
+private val MIGRATION_20_21 = Migration(20, 21) { connection ->
+    connection.execSQL("ALTER TABLE aquariums ADD COLUMN isMember INTEGER NOT NULL DEFAULT 0")
+    connection.execSQL(
+        "CREATE TABLE IF NOT EXISTS aquarium_participants (aquariumId TEXT NOT NULL, accountId TEXT NOT NULL, " +
+            "isOwner INTEGER NOT NULL, displayName TEXT, PRIMARY KEY(aquariumId, accountId))",
+    )
 }

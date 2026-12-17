@@ -1,5 +1,6 @@
 package com.maximerollin.aqualog
 
+import com.maximerollin.aqualog.shared.AquariumParticipant
 import com.maximerollin.aqualog.shared.AquariumTask
 import com.maximerollin.aqualog.shared.EventType
 import com.maximerollin.aqualog.shared.MaintenanceAction
@@ -28,12 +29,25 @@ class SupabasePullRowsTest {
 
     @Test
     fun `an Aquarium reads the owner's Pro coverage, false when absent or null`() {
-        assertTrue(aquariumRow().put("pro_covered", true).toAquarium().proCovered)
-        assertFalse(aquariumRow().put("pro_covered", false).toAquarium().proCovered)
-        assertFalse(aquariumRow().put("pro_covered", JSONObject.NULL).toAquarium().proCovered)
+        assertTrue(aquariumRow().put("pro_covered", true).toAquarium("owner").proCovered)
+        assertFalse(aquariumRow().put("pro_covered", false).toAquarium("owner").proCovered)
+        assertFalse(aquariumRow().put("pro_covered", JSONObject.NULL).toAquarium("owner").proCovered)
         // A server from before shared Aquariums sends no such key.
-        assertFalse(aquariumRow().toAquarium().proCovered)
-        assertEquals("Bac", aquariumRow().toAquarium().name)
+        assertFalse(aquariumRow().toAquarium("owner").proCovered)
+        assertEquals("Bac", aquariumRow().toAquarium("owner").name)
+    }
+
+    @Test
+    fun `an Aquarium under another account is one this account is a Member of`() {
+        assertFalse(aquariumRow().toAquarium("owner").isMember)
+        assertTrue(aquariumRow().toAquarium("someone-else").isMember)
+    }
+
+    @Test
+    fun `a participant reads their role and name, null until they chose one`() {
+        val row = JSONObject().put("aquarium_id", "a").put("account_id", "lea").put("role", "member")
+        assertEquals(AquariumParticipant("a", "lea", isOwner = false, "Léa"), row.toParticipant(mapOf("lea" to "Léa")))
+        assertEquals(AquariumParticipant("a", "max", isOwner = true, null), row.put("account_id", "max").put("role", "owner").toParticipant(emptyMap()))
     }
 
     @Test
@@ -71,7 +85,7 @@ class SupabasePullRowsTest {
 
     @Test
     fun `a pushed Aquarium carries neither the server's coverage nor its former photo`() {
-        val pushed = aquariumRow().put("pro_covered", true).put("photo_id", "p1").toAquarium().toRemoteJson("owner")
+        val pushed = aquariumRow().put("pro_covered", true).put("photo_id", "p1").toAquarium("owner").toRemoteJson("owner")
         assertFalse(pushed.has("pro_covered"))
         // Without the key the server keeps its value, still read by older apps.
         assertFalse(pushed.has("photo_id"))

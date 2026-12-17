@@ -6,6 +6,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -225,6 +226,189 @@ class SharedAquariumRepositoryTest {
         f.repository.detachAccountKeepingLocalCopy()
 
         assertFalse(f.stored(aquarium.id).proCovered)
+        f.database.close()
+    }
+
+    private val lentAquarium = Aquarium("lent", "Salon de Max", 120.0, VolumeUnit.LITERS, 1_600_000_000_000L, isMember = true)
+    private val lentParticipants = listOf(
+        AquariumParticipant("lent", "max", isOwner = true, "Max"),
+        AquariumParticipant("lent", "lea", isOwner = false, "Léa"),
+    )
+
+    /** A pull holding every row of [copy] at version 1, as the account « lea » receives it. */
+    private fun snapshotOf(copy: InitialAccountCopy, participants: List<AquariumParticipant> = emptyList()) = RemoteSyncSnapshot(
+        copy,
+        versions = (
+            copy.aquariums.map { SyncEntityType.AQUARIUM to it.id } +
+                copy.parameterDefinitions.map { SyncEntityType.PARAMETER_DEFINITION to it.id } +
+                copy.sessions.map { SyncEntityType.SESSION to it.id } +
+                copy.tasks.map { SyncEntityType.TASK to it.id } +
+                copy.taskOccurrences.map { SyncEntityType.TASK_OCCURRENCE to it.id }
+            ).map { (type, id) -> RemoteEntityVersion(type, id, 1, 1, null) },
+        participants = participants,
+    )
+
+    /** Max's Aquarium with a Session and a Task, next to whatever this device holds. */
+    private fun lentCopy() = InitialAccountCopy(
+        aquariums = listOf(lentAquarium),
+        parameterDefinitions = listOf(
+            ParameterDefinition("lent-ph", "lent", BuiltInParameter.PH, true, 0, "pH", 1, 6.0, 8.0),
+        ),
+        sessions = listOf(Session("lent-session", "lent", 1_690_000_000_000L, 1_690_000_000_000L, "max")),
+        measurements = emptyList(),
+        maintenanceActions = emptyList(),
+        events = emptyList(),
+        tasks = listOf(AquariumTask("lent-task", "lent", "Filtre", TaskRecurrence.WEEKLY, 14)),
+        taskOccurrences = listOf(
+            TaskOccurrence("lent-occurrence", "lent-task", "lent", "Filtre", TaskDate(2026, 12, 14), 600, "Europe/Paris", null, null),
+        ),
+    )
+
+    private suspend fun Fixture.joinLent() {
+        repository.commitRemoteSnapshot(snapshotOf(lentCopy(), lentParticipants), emptyList())
+    }
+
+    private fun lentSession(key: String) =
+        RapidSessionInput("lent", 1_695_000_000_000L, key, mapOf("lent-ph" to "7.1"), observation = "Eau claire")
+
+    @Test
+    fun `a shared Aquarium says whose it is and who shares it`() = runTest {
+        val f = Fixture()
+        val own = f.aquarium().aquarium
+
+        f.joinLent()
+
+        assertTrue(f.stored("lent").isMember)
+        assertFalse(f.stored(own.id).isMember)
+        assertEquals(mapOf("lent" to lentParticipants), f.repository.observeParticipants().first())
+        // A Member may rename it, and stays a Member; archiving is the owner's.
+        f.repository.updateAquarium(f.stored("lent").copy(name = "Salon", isMember = false))
+        assertTrue(f.stored("lent").isMember)
+        assertTrue(runCatching { f.repository.archiveAquarium("lent") }.isFailure)
+        f.database.close()
+    }
+
+    @Test
+    fun `an Aquarium missing from a pull leaves with its pending work, and comes back whole when joined again`() = runTest {
+        val f = Fixture()
+        val own = f.aquarium().aquarium
+        f.joinLent()
+        f.repository.selectAquarium("lent")
+        f.repository.saveRapidSession(lentSession("offline"))
+        f.repository.updateAquarium(f.stored(own.id).copy(name = "Bureau"))
+
+        // Removed by the owner: the pull no longer has it, and the account owns nothing on the server yet.
+        f.repository.commitRemoteSnapshot(snapshotOf(copyOf()), emptyList())
+
+        assertNull(f.repository.loadSetup("lent"))
+        assertEquals(listOf(own.id), f.repository.pendingSyncBatch().operations.map(SyncOperation::entityId))
+        assertEquals(own.id, f.repository.observeCurrentAquarium().first()?.id)
+        assertEquals(emptyList(), f.repository.observePendingTaskOccurrences().first())
+        assertEquals(emptyMap(), f.repository.observeParticipants().first())
+        assertEquals(0, f.repository.sessionCount("lent"))
+
+        // The rows still have the version this device already knew.
+        f.joinLent()
+        assertEquals("Salon de Max", f.stored("lent").name)
+        assertEquals(1, f.repository.sessionCount("lent"))
+        assertEquals("lent-occurrence", f.repository.observePendingTaskOccurrences().first().single().id)
+        f.database.close()
+    }
+
+    @Test
+    fun `an own Aquarium missing from a pull stays`() = runTest {
+        val f = Fixture()
+        val own = f.aquarium().aquarium
+
+        f.repository.commitRemoteSnapshot(snapshotOf(lentCopy()), emptyList())
+        f.repository.forgetSharedAquarium(own.id)
+
+        assertEquals(own.name, f.stored(own.id).name)
+        f.repository.forgetSharedAquarium("lent")
+        assertNull(f.repository.loadSetup("lent"))
+        f.database.close()
+    }
+
+    @Test
+    fun `signing out keeps own Aquariums and gives back the shared one`() = runTest {
+        val f = Fixture()
+        val own = f.aquarium().aquarium
+        f.joinLent()
+
+        f.repository.detachAccountKeepingLocalCopy()
+
+        assertEquals(listOf(own.id), f.repository.observeAquariums(includeArchived = true).first().map(Aquarium::id))
+        assertEquals(emptyMap(), f.repository.observeParticipants().first())
+        f.database.close()
+    }
+
+    @Test
+    fun `signing in again sends own Aquariums only`() = runTest {
+        val f = Fixture()
+        val own = f.aquarium().aquarium
+        f.joinLent()
+
+        val copy = f.repository.initialAccountCopy()
+        assertEquals(listOf(own.id), copy.aquariums.map(Aquarium::id))
+        assertEquals(setOf(own.id), copy.parameterDefinitions.map(ParameterDefinition::aquariumId).toSet())
+        assertEquals(emptyList(), copy.sessions)
+        f.repository.beginAccountMigration("lea")
+        f.repository.completeAccountMigration("lea")
+        assertEquals(emptyList(), f.repository.pendingSyncBatch().operations)
+        f.database.close()
+    }
+
+    /** The server once « lea » was removed from « lent »: it refuses what touches it and no longer sends it. */
+    private class RemovedMemberBackend(private val refused: (SyncOperation) -> Boolean) : SyncBackend {
+        val accepted = mutableListOf<String>()
+        var pulls = 0
+        override suspend fun push(session: SyncSession, batch: PendingSyncBatch) = batch.operations.forEach {
+            if (refused(it)) throw SyncRefusedException(it, "HTTP 403")
+            accepted += it.entityId
+        }
+        override suspend fun pull(session: SyncSession): InitialAccountCopy {
+            pulls++
+            return InitialAccountCopy(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+        }
+    }
+
+    private object LeaSession : SyncSessionProvider {
+        override suspend fun currentSession() = SyncSession("lea", "token")
+    }
+
+    @Test
+    fun `a Member removed while offline loses the pending work on that Aquarium and keeps synchronizing`() = runTest {
+        val f = Fixture()
+        val own = f.aquarium().aquarium
+        f.joinLent()
+        // One edit, one deletion whose row is already gone here, then work on an own Aquarium behind them.
+        f.repository.saveRapidSession(lentSession("offline"))
+        f.repository.deleteSession("lent-session")
+        f.repository.updateAquarium(f.stored(own.id).copy(name = "Bureau"))
+        val backend = RemovedMemberBackend { it.entityId != own.id }
+
+        val result = SyncCoordinator(f.repository, backend, LeaSession).runOnce()
+
+        assertIs<SyncRunResult.Synchronized>(result)
+        assertEquals(emptyList(), f.repository.pendingSyncBatch().operations)
+        assertEquals(own.id, backend.accepted.last())
+        assertNull(f.repository.loadSetup("lent"))
+        f.database.close()
+    }
+
+    @Test
+    fun `an own change the server refuses is kept and retried later`() = runTest {
+        val f = Fixture()
+        val own = f.aquarium().aquarium
+        f.repository.updateAquarium(own.copy(name = "Bureau"))
+        val backend = RemovedMemberBackend { true }
+
+        val result = SyncCoordinator(f.repository, backend, LeaSession).runOnce()
+
+        assertIs<SyncRunResult.Retry>(result)
+        assertEquals(1, backend.pulls)
+        assertEquals("Bureau", f.repository.pendingSyncBatch().aquariums.single().name)
+        assertEquals(SyncFailureCategory.SERVER, f.repository.observeSyncState().first().failure?.category)
         f.database.close()
     }
 }
