@@ -21,7 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.maximerollin.aqualog.sharing.SharingViewModel
 import com.maximerollin.aqualog.ui.theme.AquaLogTheme
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
@@ -52,6 +56,20 @@ class MainActivity : ComponentActivity() {
             currentTimeMillis = application.currentTimeMillis,
             currentTimeZoneId = application.currentTimeZoneId,
         )
+    }
+
+    private val sharingViewModel: SharingViewModel? by lazy {
+        val application = application as AquaLogApplication
+        application.sharingCoordinator?.let { coordinator ->
+            ViewModelProvider(
+                this,
+                viewModelFactory {
+                    initializer {
+                        SharingViewModel(coordinator, sharingIsOffered(BuildConfig.DISTRIBUTION_TRACK), application.productTelemetry)
+                    }
+                },
+            )[SharingViewModel::class.java]
+        }
     }
 
     private val createExportDocument = registerForActivityResult(
@@ -147,6 +165,8 @@ class MainActivity : ComponentActivity() {
                         open = ::openExternalLink,
                     ),
                     rateApp = ::openStoreListing,
+                    sharingViewModel = sharingViewModel,
+                    onShareText = ::shareText,
                 )
             }
         }
@@ -188,6 +208,11 @@ class MainActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             // No app answers: the dialog that asked stays open, and the support one shows the address to copy.
         }
+    }
+
+    private fun shareText(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, null))
     }
 
     private fun openStoreListing() {

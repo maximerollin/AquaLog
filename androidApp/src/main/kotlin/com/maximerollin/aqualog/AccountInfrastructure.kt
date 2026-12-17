@@ -19,6 +19,7 @@ import com.maximerollin.aqualog.shared.AccountDeletionGateway
 import com.maximerollin.aqualog.shared.CloudAccountDeletionResult
 import com.maximerollin.aqualog.shared.DeletionRecoveryCredentialStorage
 import com.maximerollin.aqualog.shared.InitialAccountCopy
+import com.maximerollin.aqualog.shared.InvitationTokenStorage
 import com.maximerollin.aqualog.shared.MagicLinkRequestResult
 import com.maximerollin.aqualog.shared.PendingAuthenticationAttempt
 import com.maximerollin.aqualog.shared.SecureTokenStorage
@@ -64,7 +65,8 @@ data class SupabaseConfiguration(
 class AndroidSecureTokenStorage(context: Context) :
     SecureTokenStorage,
     AuthenticationAttemptStorage,
-    DeletionRecoveryCredentialStorage {
+    DeletionRecoveryCredentialStorage,
+    InvitationTokenStorage {
     private val preferences = context.getSharedPreferences("encrypted_account_tokens", Context.MODE_PRIVATE)
 
     override suspend fun save(tokens: AuthTokens) = withContext(Dispatchers.IO) {
@@ -131,6 +133,19 @@ class AndroidSecureTokenStorage(context: Context) :
         }
     }
 
+    override suspend fun ownedToken(aquariumId: String): String? = withContext(Dispatchers.IO) {
+        readEncrypted("$OWNED_INVITATION_KEY:$aquariumId:iv", "$OWNED_INVITATION_KEY:$aquariumId")?.toString(Charsets.UTF_8)
+    }
+
+    override suspend fun saveOwnedToken(aquariumId: String, token: String?) = withContext(Dispatchers.IO) {
+        val (ivKey, valueKey) = "$OWNED_INVITATION_KEY:$aquariumId:iv" to "$OWNED_INVITATION_KEY:$aquariumId"
+        if (token != null) {
+            saveEncrypted(ivKey, valueKey, token.toByteArray())
+        } else {
+            check(preferences.edit().remove(ivKey).remove(valueKey).commit()) { "Invitation could not be cleared" }
+        }
+    }
+
     private fun saveEncrypted(ivKey: String, valueKey: String, plaintext: ByteArray) {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
@@ -176,6 +191,7 @@ class AndroidSecureTokenStorage(context: Context) :
         const val ATTEMPT_KEY = "attempt"
         const val DELETION_IV_KEY = "deletion_iv"
         const val DELETION_KEY = "deletion_credential"
+        const val OWNED_INVITATION_KEY = "owned_invitation"
     }
 }
 

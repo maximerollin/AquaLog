@@ -19,6 +19,9 @@ Les catalogues conservent les mêmes concepts métier, sans transformer les rep�
 | Free plan | Free | Gratuit | Kostenlos | Gratuito | Gratis |
 | Trial | Trial | Essai | Testzeitraum | Prova | Prueba |
 | Intervention | Intervention | Intervention | Eingriff | Intervento | Intervención |
+| Participant (of a shared Aquarium) | Participant | Participant | Teilnehmende | Partecipante | Participante |
+| Owner (of a shared Aquarium) | Owner | Propriétaire | Besitzer/in | Proprietario | Propietario |
+| Invitation | Invitation | Invitation | Einladung | Invito | Invitación |
 
 Les symboles et abréviations scientifiques (`pH`, `GH`, `KH`, `TDS`) ne sont pas traduits. Les unités sont un choix de données de l’Aquarium et ne sont jamais déduites de la langue de l’interface.
 

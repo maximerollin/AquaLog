@@ -19,6 +19,7 @@ class ProductTelemetryTest {
             ProductEvent.SyncFinished(SyncOutcome.FAILED, AnalyticsSyncFailureCategory.NETWORK),
             ProductEvent.PaywallViewed(PaywallSource.SETTINGS),
             ProductEvent.PurchaseConfirmed(ProProduct.ANNUAL),
+            ProductEvent.InvitationShown,
             ProductEvent.EntitlementConfirmed(active = true, product = ProProduct.ANNUAL),
         ).map(ProductAnalyticsSchema::encode)
 
@@ -34,6 +35,7 @@ class ProductTelemetryTest {
                 "sync_finished",
                 "paywall_viewed",
                 "purchase_confirmed",
+                "invitation_shown",
                 "entitlement_confirmed",
             ),
             payloads.map(AnalyticsPayload::name),
@@ -150,7 +152,10 @@ class ProductTelemetryTest {
             listOf(
                 AnalyticsPayload(
                     name = "paywall_viewed",
-                    properties = mapOf("source" to AnalyticsValue.Category("onboarding")),
+                    properties = mapOf(
+                        "source" to AnalyticsValue.Category("onboarding"),
+                        "shared_aquarium" to AnalyticsValue.Flag(false),
+                    ),
                 ),
             ),
             sent,

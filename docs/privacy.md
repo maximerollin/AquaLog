@@ -10,6 +10,13 @@ sends, downloads nor exports any. Photos that version had synchronised stay in t
 the account is deleted or the backend is reset before production. An older export that contains photos still
 imports, without them.
 
+Sharing an Aquarium (#100) is optional and needs an account. Its participants, six at most, see each other's display
+name, which each person types, and everything recorded in that Aquarium; never an e-mail address. The server stores who
+takes part, since when, and who recorded each row. An invitation link holds a random token, valid seven days: the server
+keeps only its hash, the owner's phone keeps it encrypted, and it is placed after the `#` so the website never receives
+it. It is never written to a log, an analytics event or a crash report. Someone who leaves or is removed loses access at
+once and the Aquarium is deleted from their phone; what they recorded stays in its history.
+
 The app's Privacy action always presents this local summary. A hosted privacy URL is intentionally
 not assumed by the repository and must be supplied explicitly through `AQUALOG_PRIVACY_URL` before publication.
 

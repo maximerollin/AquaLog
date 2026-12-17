@@ -7,6 +7,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.maximerollin.aqualog.shared.AquariumParticipant
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.proApplies
@@ -431,7 +432,10 @@ data class HomeUiState(
     val isRestoringAccount: Boolean = false,
     val setup: AquariumSetup? = null,
     val aquariums: List<Aquarium> = emptyList(),
+    /** Archived by this account: one archived by its owner is not a Member's to restore. */
     val archivedAquariums: List<Aquarium> = emptyList(),
+    /** Who shares each Aquarium, by Aquarium id, the owner first. */
+    val participants: Map<String, List<AquariumParticipant>> = emptyMap(),
     val aquariumEditor: AquariumEditorUiState? = null,
     val step: OnboardingStep = OnboardingStep.WELCOME,
     val profile: AquariumProfile = AquariumProfile.ESTABLISHED,
@@ -503,6 +507,9 @@ fun HomeUiState.proAppliesTo(aquariumId: String?): Boolean = proApplies(
     aquariums.firstOrNull { it.id == aquariumId } ?: setup?.aquarium?.takeIf { it.id == aquariumId },
     accountProActive,
 )
+
+/** Whether the Aquarium on screen has several participants. */
+val HomeUiState.showsSharedAquarium: Boolean get() = participants[setup?.aquarium?.id].orEmpty().size > 1
 
 /** Whether Pro applies to the Aquarium on screen. */
 val HomeUiState.proAppliesToShownAquarium: Boolean get() = proAppliesTo(setup?.aquarium?.id)
@@ -626,7 +633,12 @@ class HomeViewModel(
         }
         viewModelScope.launch {
             aquariumRepository.observeAquariums(includeArchived = true).collect { all ->
-                mutableUiState.update { it.copy(archivedAquariums = all.filter(Aquarium::isArchived)) }
+                mutableUiState.update { it.copy(archivedAquariums = all.filter { aquarium -> aquarium.isArchived && !aquarium.isMember }) }
+            }
+        }
+        viewModelScope.launch {
+            aquariumRepository.observeParticipants().collect { participants ->
+                mutableUiState.update { it.copy(participants = participants) }
             }
         }
         viewModelScope.launch {
@@ -761,7 +773,7 @@ class HomeViewModel(
                     }
                     val outcome = proPurchaseCoordinator.resolve(update)
                     if (outcome is ProPurchaseOutcome.Entitled) outcome.entitlement.analyticsProductOrNull()?.let {
-                        recordProductEvent(ProductEvent.PurchaseConfirmed(it))
+                        recordProductEvent(ProductEvent.PurchaseConfirmed(it, mutableUiState.value.showsSharedAquarium))
                     }
                     handleProOutcome(outcome, continuation = null)
                 }
@@ -946,7 +958,7 @@ class HomeViewModel(
 
     fun archiveCurrentAquarium() {
         val state = mutableUiState.value
-        val aquarium = state.setup?.aquarium ?: return
+        val aquarium = state.setup?.aquarium?.takeUnless(Aquarium::isMember) ?: return
         // Free too: archiving one of two Aquariums is how a Free user makes room for another.
         if (state.aquariums.size <= 1) return
         viewModelScope.launch {
@@ -1385,7 +1397,7 @@ class HomeViewModel(
     fun openProPaywall() = showProPaywall(PaywallSource.SETTINGS)
 
     private fun showProPaywall(source: PaywallSource) {
-        recordProductEvent(ProductEvent.PaywallViewed(source))
+        recordProductEvent(ProductEvent.PaywallViewed(source, mutableUiState.value.showsSharedAquarium))
         mutableUiState.update {
             it.copy(pro = it.pro.copy(showPaywall = true, openedFromOnboarding = false))
         }

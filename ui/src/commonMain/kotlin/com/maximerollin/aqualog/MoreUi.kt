@@ -89,6 +89,7 @@ fun MoreScreen(
     rateApp: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onExportSpreadsheet: () -> Unit = {},
+    sharing: SharingEntry? = null,
 ) {
     // Archiving cannot be undone from the app, so it is never a single tap.
     var confirmArchive by remember { mutableStateOf(false) }
@@ -120,6 +121,7 @@ fun MoreScreen(
             onShowAccountDialog = viewModel::showAccountSettingsDialog,
             onArchive = { confirmArchive = true },
             onUnarchive = viewModel::unarchiveAquarium,
+            sharing = sharing,
         ),
         modifier = modifier,
     )
@@ -175,6 +177,15 @@ internal class MoreActions(
     val appBuild: String = "",
     val onShowAccountDialog: (AccountSettingsDialog) -> Unit = {},
     val onArchive: () -> Unit = {},
+    /** Null in a build without accounts, which cannot share. */
+    val sharing: SharingEntry? = null,
+)
+
+/** How More opens sharing. [canInvite] is false while a build does not offer it: only a shared Aquarium then shows the row. */
+class SharingEntry(
+    val canInvite: Boolean,
+    val open: (Aquarium) -> Unit,
+    val editName: () -> Unit,
 )
 
 /** The deep water of the Pro banner, deep at the text and fading to the right so the scene shows through. */
@@ -202,6 +213,7 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
     // Account-level: the « Pro » banner and the Aquarium limit are about the account, not a shared Aquarium.
     val proActive = state.accountProActive
     val inhabitantCount = state.inhabitants.sumOf { it.count }
+    val participants = state.participants[aquarium.id].orEmpty()
     val pendingTasks = state.tasks.pendingOccurrences.count { it.aquariumId == aquarium.id }
     val formatter = currentLocalizedFormatters()
     var showPicker by remember { mutableStateOf(false) }
@@ -258,6 +270,16 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                         value = pendingTasks.takeIf { it > 0 }?.let { formatter.number(it.toDouble(), 0) },
                         onClick = actions.onOpenTasks,
                     )
+                    actions.sharing?.takeIf { it.canInvite || participants.size > 1 }?.let { sharing ->
+                        SettingsRow(
+                            // A Member does not invite: the row is about who is there, and leaving.
+                            stringResource(if (aquarium.isMember || !sharing.canInvite) Res.string.sharing_participants else Res.string.share_aquarium),
+                            AquagendaIcons.Users,
+                            value = participants.size.takeIf { it > 1 }?.let { formatter.number(it.toDouble(), 0) },
+                            supporting = if (participants.size > 1) null else stringResource(Res.string.share_aquarium_description),
+                            onClick = { sharing.open(aquarium) },
+                        )
+                    }
                 }
             }
             if (!proActive) groupItem("pro-banner") { ProBanner(aquarium, actions.onOpenPaywall) }
@@ -350,6 +372,12 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
             groupItem("actions") {
                 SettingsGroup {
                     if (account.identity != null && account.pendingDeletion == null) {
+                        actions.sharing?.takeIf { it.canInvite || state.participants.values.any { all -> all.size > 1 } }?.let {
+                            SettingsRow(
+                                stringResource(Res.string.sharing_name_title), AquagendaIcons.Pencil,
+                                supporting = stringResource(Res.string.sharing_name_description), onClick = it.editName,
+                            )
+                        }
                         SettingsRow(
                             stringResource(Res.string.sign_out), AquagendaIcons.LogOut,
                             onClick = { actions.onShowAccountDialog(AccountSettingsDialog.LOGOUT) }, enabled = !account.isWorking,
@@ -369,12 +397,15 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                     } else {
                         SettingsRow(stringResource(Res.string.account_local_only_description), icon = null)
                     }
-                    SettingsRow(
-                        stringResource(Res.string.archive_aquarium), AquagendaIcons.Archive,
-                        onClick = actions.onArchive,
-                        enabled = state.aquariums.size > 1,
-                        supporting = if (proActive) null else stringResource(Res.string.free_aquarium_limit),
-                    )
+                    // Only the owner archives: the server keeps their choice, so a Member's would undo itself.
+                    if (!aquarium.isMember) {
+                        SettingsRow(
+                            stringResource(Res.string.archive_aquarium), AquagendaIcons.Archive,
+                            onClick = actions.onArchive,
+                            enabled = state.aquariums.size > 1,
+                            supporting = if (proActive) null else stringResource(Res.string.free_aquarium_limit),
+                        )
+                    }
                     if (state.archivedAquariums.isNotEmpty()) {
                         SettingsRow(
                             stringResource(Res.string.archived_aquariums), AquagendaIcons.Archive,
