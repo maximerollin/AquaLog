@@ -186,6 +186,8 @@ class SharingEntry(
     val canInvite: Boolean,
     val open: (Aquarium) -> Unit,
     val editName: () -> Unit,
+    /** Opens the QR code reader; null where there is none or while sharing is not offered. */
+    val scan: (() -> Unit)? = null,
 )
 
 /** The deep water of the Pro banner, deep at the text and fading to the right so the scene shows through. */
@@ -278,6 +280,12 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                             value = participants.size.takeIf { it > 1 }?.let { formatter.number(it.toDouble(), 0) },
                             supporting = if (participants.size > 1) null else stringResource(Res.string.share_aquarium_description),
                             onClick = { sharing.open(aquarium) },
+                        )
+                    }
+                    actions.sharing?.scan?.let { scan ->
+                        SettingsRow(
+                            stringResource(Res.string.join_scan), AquagendaIcons.QrCode,
+                            supporting = stringResource(Res.string.join_scan_description), onClick = scan,
                         )
                     }
                 }

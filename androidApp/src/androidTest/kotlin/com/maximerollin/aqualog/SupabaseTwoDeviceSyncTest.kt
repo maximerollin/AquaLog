@@ -255,24 +255,25 @@ class SupabaseTwoDeviceSyncTest {
         firstDatabase.close()
         secondDatabase.close()
     }
+}
 
-    private fun signUp(configuration: SupabaseConfiguration, email: String, password: String): SyncSession {
-        val connection = URL("${configuration.projectUrl}/auth/v1/signup").openConnection() as HttpURLConnection
-        return try {
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("apikey", configuration.anonymousKey)
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.doOutput = true
-            connection.outputStream.use {
-                it.write(JSONObject().put("email", email).put("password", password).toString().toByteArray())
-            }
-            val response = (if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream)
-                .bufferedReader().use { it.readText() }
-            check(connection.responseCode in 200..299) { "Local Supabase signup failed: HTTP ${connection.responseCode}" }
-            val json = JSONObject(response)
-            SyncSession(json.getJSONObject("user").getString("id"), json.getString("access_token"))
-        } finally {
-            connection.disconnect()
+/** A new account on the local server, signed in. */
+internal fun signUp(configuration: SupabaseConfiguration, email: String, password: String): SyncSession {
+    val connection = URL("${configuration.projectUrl}/auth/v1/signup").openConnection() as HttpURLConnection
+    return try {
+        connection.requestMethod = "POST"
+        connection.setRequestProperty("apikey", configuration.anonymousKey)
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.doOutput = true
+        connection.outputStream.use {
+            it.write(JSONObject().put("email", email).put("password", password).toString().toByteArray())
         }
+        val response = (if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream)
+            .bufferedReader().use { it.readText() }
+        check(connection.responseCode in 200..299) { "Local Supabase signup failed: HTTP ${connection.responseCode}" }
+        val json = JSONObject(response)
+        SyncSession(json.getJSONObject("user").getString("id"), json.getString("access_token"))
+    } finally {
+        connection.disconnect()
     }
 }

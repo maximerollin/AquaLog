@@ -706,4 +706,22 @@
     <string name="sharing_leave_confirm">Quitter</string>
     <string name="sharing_error_offline">Pas de connexion. Le partage a besoin d’internet.</string>
     <string name="sharing_error_failed">L’opération a échoué. Réessayez dans un instant.</string>
+    <string name="join_title">Rejoindre un aquarium</string>
+    <string name="join_account_needed">Une invitation à suivre un aquarium vous attend. Connectez-vous ou créez un compte gratuit pour l’ouvrir.</string>
+    <string name="join_invited_by">%1$s vous invite à suivre l’aquarium « %2$s ».</string>
+    <string name="join_invited">Voici une invitation à suivre l’aquarium « %1$s ».</string>
+    <string name="join_explanation">Vous verrez tout ce qui y est enregistré. Les autres participants verront votre prénom et ce que vous y ajoutez.</string>
+    <string name="join_accept">Rejoindre</string>
+    <string name="join_limit">La version gratuite permet de suivre 2 aquariums, et « %1$s » en serait un de plus. Choisissez Pro, ou archivez un aquarium puis rouvrez l’invitation.</string>
+    <string name="join_full">Cet aquarium a déjà 6 participants, le maximum. Demandez à la personne qui vous invite de libérer une place.</string>
+    <string name="join_expired">Cette invitation a expiré. Demandez-en une nouvelle à la personne qui vous l’a envoyée.</string>
+    <string name="join_invalid">Cette invitation ne fonctionne plus, ou son lien est incomplet. Demandez-en une nouvelle à la personne qui vous l’a envoyée.</string>
+    <string name="join_own">C’est l’invitation de votre propre aquarium. Envoyez-la à la personne que vous voulez inviter.</string>
+    <string name="join_already">Vous suivez déjà l’aquarium « %1$s ».</string>
+    <string name="join_done">Vous suivez maintenant l’aquarium « %1$s ».</string>
+    <string name="join_open">Voir l’aquarium</string>
+    <string name="join_not_invitation">Ce QR code n’est pas une invitation Aquagenda.</string>
+    <string name="join_scanner_unavailable">Le lecteur de QR code n’est pas disponible sur ce téléphone. Scannez le code avec l’appareil photo, ou ouvrez le lien reçu.</string>
+    <string name="join_scan">Scanner une invitation</string>
+    <string name="join_scan_description">Pour rejoindre l’aquarium de quelqu’un avec son QR code</string>
 </resources>

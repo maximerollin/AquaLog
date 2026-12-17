@@ -30,6 +30,20 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${authScheme}" android:host="auth" android:path="/callback" />
             </intent-filter>
+            <!-- Invitation links only (InvitationLink): the site's other pages stay in the browser. Android verifies the host
+                 against its /.well-known/assetlinks.json, which lists the Google Play signature alone. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="aquagenda-website.vercel.app" />
+                <data android:pathPrefix="/join/" />
+                <data android:pathPrefix="/en/join/" />
+                <data android:pathPrefix="/de/join/" />
+                <data android:pathPrefix="/it/join/" />
+                <data android:pathPrefix="/es/join/" />
+            </intent-filter>
         </activity>
         <activity
             android:name=".widget.WidgetConfigureActivity"

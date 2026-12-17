@@ -706,4 +706,22 @@
     <string name="sharing_leave_confirm">Leave</string>
     <string name="sharing_error_offline">No connection. Sharing needs the internet.</string>
     <string name="sharing_error_failed">It did not work. Try again in a moment.</string>
+    <string name="join_title">Join an Aquarium</string>
+    <string name="join_account_needed">An invitation to look after an Aquarium is waiting. Sign in or create a free account to open it.</string>
+    <string name="join_invited_by">%1$s invites you to look after the Aquarium “%2$s”.</string>
+    <string name="join_invited">Here is an invitation to look after the Aquarium “%1$s”.</string>
+    <string name="join_explanation">You will see everything recorded in it, and the other participants will see your first name and what you add.</string>
+    <string name="join_accept">Join</string>
+    <string name="join_limit">Free covers 2 Aquariums, and “%1$s” would be one more. Choose Pro, or archive an Aquarium and open the invitation again.</string>
+    <string name="join_full">This Aquarium already has 6 participants, the maximum. Ask whoever invited you to make room.</string>
+    <string name="join_expired">This invitation has expired. Ask whoever sent it for a new one.</string>
+    <string name="join_invalid">This invitation no longer works, or its link is incomplete. Ask whoever sent it for a new one.</string>
+    <string name="join_own">This is the invitation to your own Aquarium. Send it to the person you want to invite.</string>
+    <string name="join_already">You already take part in the Aquarium “%1$s”.</string>
+    <string name="join_done">You now take part in the Aquarium “%1$s”.</string>
+    <string name="join_open">See the Aquarium</string>
+    <string name="join_not_invitation">This QR code is not an Aquagenda invitation.</string>
+    <string name="join_scanner_unavailable">The QR code reader is not available on this phone. Scan the code with the camera app, or open the link you received.</string>
+    <string name="join_scan">Scan an invitation</string>
+    <string name="join_scan_description">To join someone’s Aquarium with its QR code</string>
 </resources>

@@ -7,6 +7,7 @@ import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.AquariumSharingCoordinator
 import com.maximerollin.aqualog.shared.DisabledProductTelemetry
 import com.maximerollin.aqualog.shared.InvitationAnswer
+import com.maximerollin.aqualog.shared.InvitationLink
 import com.maximerollin.aqualog.shared.InvitationStatus
 import com.maximerollin.aqualog.shared.MAX_DISPLAY_NAME_LENGTH
 import com.maximerollin.aqualog.shared.ProductEvent
@@ -36,14 +37,31 @@ enum class SharingStep {
 
     /** What a Member sees: who shares the Aquarium, and leaving it. */
     MEMBER,
+
+    /** An invitation was opened: who invites, where, and the choice to join. */
+    JOIN,
+
+    /** Joining would be a third Aquarium for a Free account. */
+    JOIN_LIMIT,
+    JOIN_REFUSED,
+    JOINED,
 }
+
+/** Why an invitation leads nowhere. */
+enum class JoinRefusal { EXPIRED, INVALID, FULL, OWN_AQUARIUM, ALREADY_MEMBER, NOT_AN_INVITATION, SCANNER_UNAVAILABLE }
 
 enum class SharingError { OFFLINE, FAILED }
 
 data class SharingUiState(
     val step: SharingStep = SharingStep.CLOSED,
-    /** Null while only the name is edited. */
+    /** The Aquarium being shared; null while answering an invitation or only editing the name. */
     val aquarium: Aquarium? = null,
+    /** The invitation being answered, as far as it is known. */
+    val isJoining: Boolean = false,
+    val joinAquariumId: String? = null,
+    val joinAquariumName: String? = null,
+    val joinOwnerName: String? = null,
+    val refusal: JoinRefusal? = null,
     val invitation: ActiveInvitation? = null,
     val nameInput: String = "",
     val isWorking: Boolean = false,
@@ -53,7 +71,7 @@ data class SharingUiState(
 }
 
 /**
- * Sharing an Aquarium, apart from [com.maximerollin.aqualog.HomeViewModel]: it only lives while its sheet is open. Every
+ * Sharing an Aquarium and answering an invitation, apart from [com.maximerollin.aqualog.HomeViewModel]: it only lives while its sheet is open. Every
  * step asks the server, so an error keeps the sheet where it is with a way to try again.
  */
 class SharingViewModel(
@@ -65,6 +83,71 @@ class SharingViewModel(
     private val mutableUiState = MutableStateFlow(SharingUiState())
     val uiState: StateFlow<SharingUiState> = mutableUiState.asStateFlow()
     private var work: Job? = null
+
+    /** The invitation being answered. Not in the state: nothing on screen needs it. */
+    private var joiningToken: String? = null
+
+    init {
+        viewModelScope.launch {
+            val pending = coordinator.pendingInvitation()
+            // Opened meanwhile by a link, the sheet is about that one.
+            if (pending != null && mutableUiState.value.step == SharingStep.CLOSED) join(pending)
+        }
+    }
+
+    /** A link opened from outside, or the content of a scanned QR code. */
+    fun openInvitation(link: String) {
+        val token = InvitationLink.tokenIn(link)
+        when {
+            token != null -> join(token)
+            InvitationLink.isInvitation(link) -> refuse(JoinRefusal.INVALID)
+            else -> refuse(JoinRefusal.NOT_AN_INVITATION)
+        }
+    }
+
+    fun reportScannerUnavailable() = refuse(JoinRefusal.SCANNER_UNAVAILABLE)
+
+    private fun join(token: String) {
+        show(SharingUiState(SharingStep.LOADING, isJoining = true))
+        joiningToken = token
+        loadJoin(token)
+    }
+
+    private fun refuse(refusal: JoinRefusal) =
+        show(SharingUiState(SharingStep.JOIN_REFUSED, isJoining = true, refusal = refusal))
+
+    private fun loadJoin(token: String) = run({ coordinator.previewInvitation(token) }, ::showJoin)
+
+    fun acceptInvitation() {
+        val token = joiningToken ?: return
+        run({ coordinator.acceptInvitation(token) }, ::showJoin)
+    }
+
+    private fun showJoin(answer: InvitationAnswer) {
+        mutableUiState.update {
+            it.copy(
+                joinAquariumId = answer.aquariumId, joinAquariumName = answer.aquariumName, joinOwnerName = answer.ownerName,
+            )
+        }
+        when (answer.status) {
+            InvitationStatus.READY -> step(SharingStep.JOIN)
+            InvitationStatus.NAME_REQUIRED -> loadName()
+            InvitationStatus.AQUARIUM_LIMIT -> step(SharingStep.JOIN_LIMIT)
+            InvitationStatus.JOINED -> {
+                telemetry.record(ProductEvent.InvitationAccepted)
+                step(SharingStep.JOINED)
+            }
+            InvitationStatus.ALREADY_MEMBER -> step(SharingStep.JOIN_REFUSED, JoinRefusal.ALREADY_MEMBER)
+            InvitationStatus.OWNER -> step(SharingStep.JOIN_REFUSED, JoinRefusal.OWN_AQUARIUM)
+            InvitationStatus.FULL -> step(SharingStep.JOIN_REFUSED, JoinRefusal.FULL)
+            InvitationStatus.EXPIRED -> step(SharingStep.JOIN_REFUSED, JoinRefusal.EXPIRED)
+            InvitationStatus.INVALID -> step(SharingStep.JOIN_REFUSED, JoinRefusal.INVALID)
+            InvitationStatus.CREATED, InvitationStatus.UNAVAILABLE -> mutableUiState.update { it.copy(error = SharingError.FAILED) }
+        }
+    }
+
+    private fun step(step: SharingStep, refusal: JoinRefusal? = null) =
+        mutableUiState.update { it.copy(step = step, refusal = refusal) }
 
     fun open(aquarium: Aquarium) {
         when {
@@ -83,17 +166,27 @@ class SharingViewModel(
         loadName()
     }
 
-    fun close() = show(SharingUiState())
+    /** Closing an invitation is saying no to it: it does not come back at the next start. */
+    fun close() {
+        if (joiningToken != null) viewModelScope.launch { coordinator.dropInvitation() }
+        show(SharingUiState())
+    }
 
     private fun show(state: SharingUiState) {
         work?.cancel()
+        joiningToken = null
         mutableUiState.value = state
     }
 
     /** Again after an error, and once the account asked for is there. */
     fun retry() {
         mutableUiState.update { it.copy(step = SharingStep.LOADING, error = null) }
-        if (mutableUiState.value.aquarium == null) loadName() else loadInvitation()
+        val token = joiningToken
+        when {
+            token != null -> loadJoin(token)
+            mutableUiState.value.aquarium == null -> loadName()
+            else -> loadInvitation()
+        }
     }
 
     fun updateName(value: String) =
@@ -103,7 +196,12 @@ class SharingViewModel(
         val state = mutableUiState.value
         if (!state.canSaveName) return
         run({ coordinator.saveDisplayName(state.nameInput) }) {
-            if (state.aquarium == null) close() else retry()
+            when {
+                // The name was the only thing missing: the person already said yes.
+                joiningToken != null -> acceptInvitation()
+                state.aquarium == null -> close()
+                else -> retry()
+            }
         }
     }
 

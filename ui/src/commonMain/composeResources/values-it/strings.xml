@@ -706,4 +706,22 @@
     <string name="sharing_leave_confirm">Lascia</string>
     <string name="sharing_error_offline">Nessuna connessione. Per condividere serve internet.</string>
     <string name="sharing_error_failed">L’operazione non è riuscita. Riprova tra poco.</string>
+    <string name="join_title">Unisciti a un acquario</string>
+    <string name="join_account_needed">Ti aspetta un invito a seguire un acquario. Accedi o crea un account gratuito per aprirlo.</string>
+    <string name="join_invited_by">%1$s ti invita a seguire l’acquario «%2$s».</string>
+    <string name="join_invited">Ecco un invito a seguire l’acquario «%1$s».</string>
+    <string name="join_explanation">Vedrai tutto ciò che vi è registrato. Gli altri partecipanti vedranno il tuo nome e ciò che aggiungi.</string>
+    <string name="join_accept">Unisciti</string>
+    <string name="join_limit">La versione gratuita permette 2 acquari e «%1$s» sarebbe uno in più. Scegli Pro, oppure archivia un acquario e riapri l’invito.</string>
+    <string name="join_full">Questo acquario ha già 6 partecipanti, il massimo. Chiedi a chi ti ha invitato di liberare un posto.</string>
+    <string name="join_expired">Questo invito è scaduto. Chiedine uno nuovo a chi te lo ha inviato.</string>
+    <string name="join_invalid">Questo invito non funziona più o il link è incompleto. Chiedine uno nuovo a chi te lo ha inviato.</string>
+    <string name="join_own">È l’invito al tuo stesso acquario. Invialo alla persona che vuoi invitare.</string>
+    <string name="join_already">Segui già l’acquario «%1$s».</string>
+    <string name="join_done">Ora segui l’acquario «%1$s».</string>
+    <string name="join_open">Vedi l’acquario</string>
+    <string name="join_not_invitation">Questo codice QR non è un invito di Aquagenda.</string>
+    <string name="join_scanner_unavailable">Il lettore di codici QR non è disponibile su questo telefono. Inquadra il codice con la fotocamera o apri il link ricevuto.</string>
+    <string name="join_scan">Scansiona un invito</string>
+    <string name="join_scan_description">Per unirti all’acquario di qualcuno con il suo codice QR</string>
 </resources>

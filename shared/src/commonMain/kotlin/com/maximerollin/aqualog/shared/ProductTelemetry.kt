@@ -42,6 +42,9 @@ enum class PaywallSource(internal val wireValue: String) {
     ONBOARDING("onboarding"),
     SETTINGS("settings"),
     PRO_FEATURE("pro_feature"),
+
+    /** An invitation accepted at the Free limit. */
+    INVITATION("invitation"),
 }
 
 enum class ProProduct(internal val wireValue: String) {
@@ -74,6 +77,9 @@ sealed interface ProductEvent {
 
     /** The owner was shown an invitation link. */
     data object InvitationShown : ProductEvent
+
+    /** Someone joined a shared Aquarium from this phone. */
+    data object InvitationAccepted : ProductEvent
     data class EntitlementConfirmed(val active: Boolean, val product: ProProduct) : ProductEvent
 }
 
@@ -160,6 +166,7 @@ object ProductAnalyticsSchema {
             "shared_aquarium" to PropertyRule(type = ValueType.FLAG),
         ),
         "invitation_shown" to emptyMap(),
+        "invitation_accepted" to emptyMap(),
         "entitlement_confirmed" to mapOf(
             "active" to PropertyRule(type = ValueType.FLAG),
             "product" to PropertyRule(allowedCategories = ProProduct.entries.mapTo(mutableSetOf()) { it.wireValue }),
@@ -211,6 +218,7 @@ object ProductAnalyticsSchema {
                 ),
             )
             ProductEvent.InvitationShown -> AnalyticsPayload("invitation_shown")
+            ProductEvent.InvitationAccepted -> AnalyticsPayload("invitation_accepted")
             is ProductEvent.EntitlementConfirmed -> AnalyticsPayload(
                 "entitlement_confirmed",
                 mapOf(

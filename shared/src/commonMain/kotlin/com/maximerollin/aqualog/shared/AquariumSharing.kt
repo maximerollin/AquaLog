@@ -68,6 +68,7 @@ interface AquariumSharingGateway {
     suspend fun createInvitation(session: SyncSession, aquariumId: String): InvitationAnswer
     suspend fun revokeInvitation(session: SyncSession, aquariumId: String)
     suspend fun previewInvitation(session: SyncSession, token: String): InvitationAnswer
+    suspend fun acceptInvitation(session: SyncSession, token: String): InvitationAnswer
     suspend fun leave(session: SyncSession, aquariumId: String)
     suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String)
 }
@@ -76,6 +77,10 @@ interface AquariumSharingGateway {
 interface InvitationTokenStorage {
     suspend fun ownedToken(aquariumId: String): String?
     suspend fun saveOwnedToken(aquariumId: String, token: String?)
+
+    /** The invitation being answered: signing in can leave the app for an e-mail, and Android may close it meanwhile. */
+    suspend fun pendingToken(): String?
+    suspend fun savePendingToken(token: String?)
 }
 
 sealed interface SharingResult<out T> {
@@ -148,12 +153,41 @@ class AquariumSharingCoordinator(
             }
         }
 
+    suspend fun pendingInvitation(): String? = tokens.pendingToken()
+
+    suspend fun dropInvitation() = tokens.savePendingToken(null)
+
+    /** Who invites, and to which Aquarium. Joins nothing. The invitation is kept until it is answered. */
+    suspend fun previewInvitation(token: String): SharingResult<InvitationAnswer> {
+        tokens.savePendingToken(token)
+        return call { gateway.previewInvitation(it, token) }.also { forgetOnceSettled(it) }
+    }
+
+    suspend fun acceptInvitation(token: String): SharingResult<InvitationAnswer> {
+        // The Free limit counts the Aquariums the server knows: those created here must be there first.
+        synchronize()
+        val result = call { gateway.acceptInvitation(it, token) }
+        forgetOnceSettled(result)
+        if (result is SharingResult.Success && result.value.status == InvitationStatus.JOINED) synchronize()
+        return result
+    }
+
+    private suspend fun forgetOnceSettled(result: SharingResult<InvitationAnswer>) {
+        if (result is SharingResult.Success && result.value.status in settled) dropInvitation()
+    }
+
     /** What this phone still had to send goes first: once out, the server would refuse it. */
     suspend fun leave(aquariumId: String): SharingResult<Unit> {
         synchronize()
         return call { gateway.leave(it, aquariumId) }
             .also { if (it is SharingResult.Success) repository.forgetSharedAquarium(aquariumId) }
     }
+
+    /** Nothing more can be done with the invitation; the others can change (a name given, Pro bought, a place freed). */
+    private val settled = setOf(
+        InvitationStatus.JOINED, InvitationStatus.ALREADY_MEMBER, InvitationStatus.OWNER,
+        InvitationStatus.EXPIRED, InvitationStatus.INVALID,
+    )
 
     private suspend fun <T> call(request: suspend (SyncSession) -> T): SharingResult<T> = try {
         val session = sessionProvider.currentSession()
