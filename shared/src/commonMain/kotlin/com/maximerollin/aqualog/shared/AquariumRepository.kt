@@ -37,6 +37,13 @@ interface AquariumRepository {
 
     suspend fun selectAquarium(aquariumId: String)
 
+    /** Who shares each Aquarium, by Aquarium id, the owner first; empty without an account. */
+    fun observeParticipants(): Flow<Map<String, List<AquariumParticipant>>> = flowOf(emptyMap())
+
+    /** Forgets an Aquarium the account just left, without waiting for the next pull. */
+    suspend fun forgetSharedAquarium(aquariumId: String) = Unit
+
+    /** Only the owner archives: the server keeps their choice whatever a Member sends. */
     suspend fun archiveAquarium(aquariumId: String): Aquarium
 
     /** Brings an archived Aquarium back; Free is refused once [FREE_AQUARIUM_LIMIT] Aquariums are in use. */
@@ -266,8 +273,19 @@ class RoomAquariumRepository(
         aquariumDao.selectAquarium(aquariumId)
     }
 
+    override fun observeParticipants(): Flow<Map<String, List<AquariumParticipant>>> =
+        aquariumDao.observeParticipants().map { participants ->
+            participants.map { AquariumParticipant(it.aquariumId, it.accountId, it.isOwner, it.displayName) }
+                .groupBy(AquariumParticipant::aquariumId)
+        }
+
+    override suspend fun forgetSharedAquarium(aquariumId: String) {
+        if (aquariumDao.getSetup(aquariumId)?.aquarium?.isMember == true) syncDao.removeAquariums(listOf(aquariumId))
+    }
+
     override suspend fun archiveAquarium(aquariumId: String): Aquarium {
         val existing = requireNotNull(aquariumDao.getSetup(aquariumId)) { "Aquarium does not exist" }.aquarium.toDomain()
+        require(!existing.isMember) { "A Member cannot archive a shared Aquarium" }
         val archived = existing.copy(isArchived = true)
         aquariumDao.updateAquarium(
             archived.toEntity(),
@@ -853,14 +871,25 @@ class RoomAquariumRepository(
         accountDao.upsertInvitation(AccountInvitationEntity(wasOffered = true))
     }
 
-    override suspend fun initialAccountCopy() = InitialAccountCopy(
-        aquariums = aquariumDao.allAquariums().map(AquariumEntity::toDomain),
-        parameterDefinitions = aquariumDao.allParameterDefinitions().map(ParameterDefinitionEntity::toDomain),
-        sessions = sessionDao.allSessions().map(SessionEntity::toDomain),
-        measurements = sessionDao.allMeasurements().map(MeasurementEntity::toDomain),
-        maintenanceActions = sessionDao.allMaintenanceActions().map(MaintenanceActionEntity::toDomain),
-        events = sessionDao.allEvents().map(SessionEventEntity::toDomain),
-    )
+    /** Only the account's own Aquariums: one it is a Member of is already in the cloud, under its owner. */
+    override suspend fun initialAccountCopy(): InitialAccountCopy {
+        val own = ownAquariumIds()
+        val sessions = sessionDao.allSessions().filter { it.aquariumId in own }
+        val sessionIds = sessions.mapTo(mutableSetOf(), SessionEntity::id)
+        return InitialAccountCopy(
+            aquariums = aquariumDao.allAquariums().filter { it.id in own }.map(AquariumEntity::toDomain),
+            parameterDefinitions = aquariumDao.allParameterDefinitions().filter { it.aquariumId in own }
+                .map(ParameterDefinitionEntity::toDomain),
+            sessions = sessions.map(SessionEntity::toDomain),
+            measurements = sessionDao.allMeasurements().filter { it.sessionId in sessionIds }.map(MeasurementEntity::toDomain),
+            maintenanceActions = sessionDao.allMaintenanceActions().filter { it.sessionId in sessionIds }
+                .map(MaintenanceActionEntity::toDomain),
+            events = sessionDao.allEvents().filter { it.sessionId in sessionIds }.map(SessionEventEntity::toDomain),
+        )
+    }
+
+    private suspend fun ownAquariumIds(): Set<String> =
+        aquariumDao.allAquariums().filterNot(AquariumEntity::isMember).mapTo(mutableSetOf(), AquariumEntity::id)
 
     override suspend fun accountMigrationState(): AccountMigrationState? = accountDao.get()?.let {
         AccountMigrationState(it.accountId, InitialMigrationStatus.fromStorageValue(it.migrationStatus), it.email)
@@ -880,11 +909,15 @@ class RoomAquariumRepository(
 
     override suspend fun completeAccountMigration(accountId: String) {
         // migrate-initial-copy does not carry inhabitants: these upserts send them.
-        inhabitantDao.insertSyncOperations(inhabitantDao.all().map { newSyncOperation(SyncEntityType.INHABITANT, it.id) })
+        val own = ownAquariumIds()
+        inhabitantDao.insertSyncOperations(
+            inhabitantDao.all().filter { it.aquariumId in own }.map { newSyncOperation(SyncEntityType.INHABITANT, it.id) },
+        )
         // Nor Tasks and their Occurrences; a Task goes before its Occurrences, which reference it.
         taskDao.insertSyncOperations(
-            taskDao.allTasks().map { newSyncOperation(SyncEntityType.TASK, it.id) } +
-                taskDao.allOccurrences().map { newSyncOperation(SyncEntityType.TASK_OCCURRENCE, it.id) },
+            taskDao.allTasks().filter { it.aquariumId in own }.map { newSyncOperation(SyncEntityType.TASK, it.id) } +
+                taskDao.allOccurrences().filter { it.aquariumId in own }
+                    .map { newSyncOperation(SyncEntityType.TASK_OCCURRENCE, it.id) },
         )
         accountDao.upsert(
             AccountStateEntity(
@@ -1046,6 +1079,9 @@ class RoomAquariumRepository(
                     deletedAtEpochMillis = it.deletedAtEpochMillis,
                 )
             },
+            participants = snapshot.participants.map {
+                AquariumParticipantEntity(it.aquariumId, it.accountId, it.isOwner, it.displayName)
+            },
             acknowledgedOperationIds = acknowledgedOperationIds,
         )
     }
@@ -1158,6 +1194,7 @@ private fun AquariumEntity.toDomain() = Aquarium(
     profile = AquariumProfile.fromStorageValue(profile),
     isArchived = isArchived,
     proCovered = proCovered,
+    isMember = isMember,
 )
 
 private fun Aquarium.toEntity() = AquariumEntity(
@@ -1169,6 +1206,7 @@ private fun Aquarium.toEntity() = AquariumEntity(
     profile = profile.storageValue,
     isArchived = isArchived,
     proCovered = proCovered,
+    isMember = isMember,
 )
 
 private fun AquariumSetupEntity.toDomain() = AquariumSetup(

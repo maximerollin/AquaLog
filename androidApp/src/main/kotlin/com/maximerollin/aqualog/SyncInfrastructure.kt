@@ -13,6 +13,7 @@ import com.maximerollin.aqualog.shared.AuthGateway
 import com.maximerollin.aqualog.shared.AuthTokens
 import com.maximerollin.aqualog.shared.AuthenticationResult
 import com.maximerollin.aqualog.shared.Aquarium
+import com.maximerollin.aqualog.shared.AquariumParticipant
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.BuiltInParameter
 import com.maximerollin.aqualog.shared.CloudAuthenticationExpiredException
@@ -35,6 +36,7 @@ import com.maximerollin.aqualog.shared.AccountOperationGate
 import com.maximerollin.aqualog.shared.AccountLeaseResult
 import com.maximerollin.aqualog.shared.SyncEntityType
 import com.maximerollin.aqualog.shared.SyncNetworkException
+import com.maximerollin.aqualog.shared.SyncRefusedException
 import com.maximerollin.aqualog.shared.RemoteEntityVersion
 import com.maximerollin.aqualog.shared.RemoteSyncSnapshot
 import com.maximerollin.aqualog.shared.ScheduledSyncExecution
@@ -138,21 +140,26 @@ class SupabaseSyncBackend(
                 // The row was deleted after this upsert was queued and its delete sits in a later batch:
                 // there is nothing to send, and failing here would block every later sync.
                 if (operation.kind == SyncOperationKind.UPSERT && payload == null) return@forEach
-                request(
-                    path = "/rest/v1/rpc/apply_sync_operation",
-                    method = "POST",
-                    accessToken = session.accessToken,
-                    body = JSONObject()
-                        .put("p_operation_key", operation.operationKey)
-                        .put("p_entity_type", operation.entityType.storageValue)
-                        .put("p_entity_id", operation.entityId)
-                        .put("p_kind", operation.kind.storageValue)
-                        .put("p_client_updated_at_epoch_millis", operation.clientUpdatedAtEpochMillis)
-                        .put("p_base_server_version", operation.baseServerVersion)
-                        .put("p_payload", payload ?: JSONObject.NULL)
-                        .toString(),
-                    prefer = "return=minimal",
-                )
+                try {
+                    request(
+                        path = "/rest/v1/rpc/apply_sync_operation",
+                        method = "POST",
+                        accessToken = session.accessToken,
+                        body = JSONObject()
+                            .put("p_operation_key", operation.operationKey)
+                            .put("p_entity_type", operation.entityType.storageValue)
+                            .put("p_entity_id", operation.entityId)
+                            .put("p_kind", operation.kind.storageValue)
+                            .put("p_client_updated_at_epoch_millis", operation.clientUpdatedAtEpochMillis)
+                            .put("p_base_server_version", operation.baseServerVersion)
+                            .put("p_payload", payload ?: JSONObject.NULL)
+                            .toString(),
+                        prefer = "return=minimal",
+                    )
+                } catch (failure: SyncServerException) {
+                    if (failure.httpStatus != HttpURLConnection.HTTP_FORBIDDEN) throw failure
+                    throw SyncRefusedException(operation, failure.message)
+                }
             }
     }
 
@@ -170,9 +177,10 @@ class SupabaseSyncBackend(
         val inhabitants = get("inhabitants", session.accessToken).withKnownFamily()
         val tasks = get("tasks", session.accessToken).withKnownTaskValues()
         val taskOccurrences = get("task_occurrences", session.accessToken).withKnownTaskValues()
+        val participants = pullParticipants(session)
         RemoteSyncSnapshot(
             copy = InitialAccountCopy(
-            aquariums = aquariums.filterLive().map { it.toAquarium() },
+            aquariums = aquariums.filterLive().map { it.toAquarium(session.accountId) },
             parameterDefinitions = parameters.filterLive().map { value ->
                 ParameterDefinition(
                     id = value.getString("id"),
@@ -206,21 +214,39 @@ class SupabaseSyncBackend(
                 addAll(tasks.toVersions(SyncEntityType.TASK))
                 addAll(taskOccurrences.toVersions(SyncEntityType.TASK_OCCURRENCE))
             },
+            participants = participants,
         )
     }
 
-    /** PostgREST caps a response at its max_rows (1000), so a table is read page by page. */
-    private fun get(table: String, accessToken: String, select: String = "*"): List<JSONObject> =
+    private fun pullParticipants(session: SyncSession): List<AquariumParticipant> {
+        val members = get("aquarium_members", session.accessToken, select = "aquarium_id,account_id,role", key = MEMBER_KEY)
+        // Names only matter once someone else is there: an account that shares nothing makes no extra request.
+        val names = if (members.all { it.getString("account_id") == session.accountId }) {
+            emptyMap()
+        } else {
+            get("profiles", session.accessToken, select = "account_id,display_name", key = listOf("account_id"))
+                .associate { it.getString("account_id") to it.getString("display_name") }
+        }
+        return members.map { it.toParticipant(names) }
+    }
+
+    /** PostgREST caps a response at its max_rows (1000), so a table is read page by page, in the order of its [key]. */
+    private fun get(
+        table: String,
+        accessToken: String,
+        select: String = "*",
+        key: List<String> = listOf("id"),
+    ): List<JSONObject> =
         readAllPages(PULL_PAGE_SIZE) { offset ->
             val values = JSONArray(
                 request(
-                    path = "/rest/v1/$table?select=$select&order=id&limit=$PULL_PAGE_SIZE&offset=$offset",
+                    path = "/rest/v1/$table?select=$select&order=${key.joinToString(",")}&limit=$PULL_PAGE_SIZE&offset=$offset",
                     method = "GET",
                     accessToken = accessToken,
                 ),
             )
             List(values.length()) { index -> values.getJSONObject(index) }
-        }.distinctBy { it.getString("id") }
+        }.distinctBy { row -> key.map(row::getString) }
 
     private fun request(
         path: String,
@@ -249,7 +275,7 @@ class SupabaseSyncBackend(
             if (status == HttpURLConnection.HTTP_CONFLICT) {
                 throw SyncConflictException("Supabase rejected a concurrent write (HTTP $status)")
             }
-            if (status !in 200..299) throw SyncServerException("Supabase sync failed (HTTP $status)")
+            if (status !in 200..299) throw SyncServerException("Supabase sync failed (HTTP $status)", status)
             response
         } catch (network: IOException) {
             throw SyncNetworkException(network.message?.take(160) ?: "Network request failed")
@@ -260,6 +286,7 @@ class SupabaseSyncBackend(
 }
 
 private const val PULL_PAGE_SIZE = 500
+private val MEMBER_KEY = listOf("aquarium_id", "account_id")
 
 /** Reads pages until a short one. A row inserted meanwhile can shift a page, so the caller removes duplicates. */
 internal fun <T> readAllPages(pageSize: Int, readPage: (offset: Int) -> List<T>): List<T> = buildList {
@@ -347,10 +374,11 @@ object AndroidSyncScheduler {
     }
 }
 
-// Pulled rows: created_by and pro_covered are the server's, never pushed back. A missing key (a server from before
+// Pulled rows: created_by, pro_covered and whose Aquarium it is are the server's, never pushed back. A missing key (a server from before
 // shared Aquariums) reads as null or false, like a null.
 
-internal fun JSONObject.toAquarium() = Aquarium(
+/** [accountId] is the signed-in account: the Aquarium of anyone else is one it is a Member of. */
+internal fun JSONObject.toAquarium(accountId: String) = Aquarium(
     id = getString("id"),
     name = getString("name"),
     volume = getDouble("volume"),
@@ -359,6 +387,14 @@ internal fun JSONObject.toAquarium() = Aquarium(
     profile = AquariumProfile.fromStorageValue(getString("profile")),
     isArchived = optBoolean("is_archived", false),
     proCovered = !isNull("pro_covered") && getBoolean("pro_covered"),
+    isMember = getString("account_id") != accountId,
+)
+
+internal fun JSONObject.toParticipant(names: Map<String, String>) = AquariumParticipant(
+    aquariumId = getString("aquarium_id"),
+    accountId = getString("account_id"),
+    isOwner = getString("role") == "owner",
+    displayName = names[getString("account_id")],
 )
 
 internal fun JSONObject.toSession() = Session(

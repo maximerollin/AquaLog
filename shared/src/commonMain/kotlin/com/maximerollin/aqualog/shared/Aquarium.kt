@@ -13,7 +13,23 @@ data class Aquarium(
      * Never pushed; refreshed by each pull, and false for a local copy that is not synced.
      */
     val proCovered: Boolean = false,
+    /**
+     * The signed-in account is a Member: the Aquarium belongs to someone else, who alone archives and shares it. Set by
+     * each pull, never pushed. Such a copy lives with the account: it goes when the account leaves or signs out.
+     */
+    val isMember: Boolean = false,
 )
+
+/** Someone who shares an Aquarium. [displayName] is null until they chose one. */
+data class AquariumParticipant(
+    val aquariumId: String,
+    val accountId: String,
+    val isOwner: Boolean,
+    val displayName: String?,
+)
+
+/** The owner included; the server enforces it. */
+const val MAX_AQUARIUM_PARTICIPANTS = 6
 
 /**
  * Whether Pro applies to [aquarium]: the account's own Pro, or the owner's Pro covering it ([Aquarium.proCovered]).
