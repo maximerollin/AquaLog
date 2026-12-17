@@ -15,6 +15,7 @@ import com.maximerollin.aqualog.shared.AnalyticsPayload
 import com.maximerollin.aqualog.shared.AnnualProOffer
 import com.maximerollin.aqualog.shared.AquaLogDatabase
 import com.maximerollin.aqualog.shared.AquariumRepository
+import com.maximerollin.aqualog.shared.AquariumSharingCoordinator
 import com.maximerollin.aqualog.shared.AuthTokens
 import com.maximerollin.aqualog.shared.LIFETIME_PRO_PRODUCT_ID
 import com.maximerollin.aqualog.shared.LifetimeProOffer
@@ -55,6 +56,10 @@ class TestAquaLogApplication : AquaLogApplication() {
     var qualificationAccountCoordinator: AccountActivationCoordinator? = null
     override val accountCoordinator: AccountActivationCoordinator
         get() = qualificationAccountCoordinator ?: super.accountCoordinator
+    /** Set by a test about sharing before it launches the activity; otherwise the app behaves as a build that cannot share. */
+    var qualificationSharingCoordinator: AquariumSharingCoordinator? = null
+    override val sharingCoordinator: AquariumSharingCoordinator?
+        get() = qualificationSharingCoordinator
     private var database: AquaLogDatabase? = null
     private var repository: AquariumRepository? = null
     private var portableService: PortableDataService? = null
@@ -154,6 +159,7 @@ class TestAquaLogApplication : AquaLogApplication() {
 
     fun resetRepository() {
         qualificationAccountCoordinator = null
+        qualificationSharingCoordinator = null
         database?.close()
         val databaseName = "aqualog-test-${databaseSequence++}.db"
         deleteDatabase(databaseName)
@@ -209,6 +215,7 @@ class TestAquaLogApplication : AquaLogApplication() {
 
     fun installRepository(value: RoomAquariumRepository, installedDatabase: AquaLogDatabase) {
         qualificationAccountCoordinator = null
+        qualificationSharingCoordinator = null
         database?.close()
         database = installedDatabase
         bindRepository(value, installedDatabase)

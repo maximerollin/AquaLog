@@ -28,6 +28,7 @@ kotlin {
             implementation(libs.jetbrains.lifecycle.runtime.compose)
             implementation(libs.jetbrains.lifecycle.viewmodel.compose)
             implementation(libs.jetbrains.lifecycle.viewmodel.savedstate)
+            implementation(libs.zxing.core)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)

@@ -8,6 +8,7 @@ import com.maximerollin.aqualog.shared.AccountControlCoordinator
 import com.maximerollin.aqualog.shared.AccountOperationGate
 import com.maximerollin.aqualog.shared.DeletionAwareSyncSessionProvider
 import com.maximerollin.aqualog.shared.AquariumRepository
+import com.maximerollin.aqualog.shared.AquariumSharingCoordinator
 import com.maximerollin.aqualog.shared.CrashReporter
 import com.maximerollin.aqualog.shared.FeedbackGateway
 import com.maximerollin.aqualog.shared.ProductTelemetry
@@ -108,6 +109,19 @@ open class AquaLogApplication : Application() {
             sessionProvider = accountSessionProvider,
             currentTimeMillis = System::currentTimeMillis,
             operationGate = accountOperationGate,
+        )
+    }
+
+    /** Null in a build without a server, which cannot share. */
+    open val sharingCoordinator: AquariumSharingCoordinator? by lazy {
+        val configuration = SupabaseConfiguration.fromBuildConfig()
+        if (!configuration.isConfigured) return@lazy null
+        AquariumSharingCoordinator(
+            gateway = SupabaseSharingGateway(configuration),
+            sessionProvider = accountSessionProvider,
+            tokens = secureTokenStorage,
+            repository = aquariumRepository,
+            synchronize = { syncCoordinator.runOnce() },
         )
     }
 

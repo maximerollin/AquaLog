@@ -67,8 +67,13 @@ sealed interface ProductEvent {
             }
         }
     }
-    data class PaywallViewed(val source: PaywallSource) : ProductEvent
-    data class PurchaseConfirmed(val product: ProProduct) : ProductEvent
+
+    /** [sharedAquarium]: the Aquarium on screen has several participants. Tells whether sharing brings people to Pro. */
+    data class PaywallViewed(val source: PaywallSource, val sharedAquarium: Boolean = false) : ProductEvent
+    data class PurchaseConfirmed(val product: ProProduct, val sharedAquarium: Boolean = false) : ProductEvent
+
+    /** The owner was shown an invitation link. */
+    data object InvitationShown : ProductEvent
     data class EntitlementConfirmed(val active: Boolean, val product: ProProduct) : ProductEvent
 }
 
@@ -148,10 +153,13 @@ object ProductAnalyticsSchema {
         ),
         "paywall_viewed" to mapOf(
             "source" to PropertyRule(allowedCategories = PaywallSource.entries.mapTo(mutableSetOf()) { it.wireValue }),
+            "shared_aquarium" to PropertyRule(type = ValueType.FLAG),
         ),
         "purchase_confirmed" to mapOf(
             "product" to PropertyRule(allowedCategories = ProProduct.entries.mapTo(mutableSetOf()) { it.wireValue }),
+            "shared_aquarium" to PropertyRule(type = ValueType.FLAG),
         ),
+        "invitation_shown" to emptyMap(),
         "entitlement_confirmed" to mapOf(
             "active" to PropertyRule(type = ValueType.FLAG),
             "product" to PropertyRule(allowedCategories = ProProduct.entries.mapTo(mutableSetOf()) { it.wireValue }),
@@ -190,12 +198,19 @@ object ProductAnalyticsSchema {
             )
             is ProductEvent.PaywallViewed -> AnalyticsPayload(
                 "paywall_viewed",
-                mapOf("source" to AnalyticsValue.Category(event.source.wireValue)),
+                mapOf(
+                    "source" to AnalyticsValue.Category(event.source.wireValue),
+                    "shared_aquarium" to AnalyticsValue.Flag(event.sharedAquarium),
+                ),
             )
             is ProductEvent.PurchaseConfirmed -> AnalyticsPayload(
                 "purchase_confirmed",
-                mapOf("product" to AnalyticsValue.Category(event.product.wireValue)),
+                mapOf(
+                    "product" to AnalyticsValue.Category(event.product.wireValue),
+                    "shared_aquarium" to AnalyticsValue.Flag(event.sharedAquarium),
+                ),
             )
+            ProductEvent.InvitationShown -> AnalyticsPayload("invitation_shown")
             is ProductEvent.EntitlementConfirmed -> AnalyticsPayload(
                 "entitlement_confirmed",
                 mapOf(

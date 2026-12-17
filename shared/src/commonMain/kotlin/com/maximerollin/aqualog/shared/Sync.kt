@@ -1,6 +1,8 @@
 package com.maximerollin.aqualog.shared
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 enum class SyncEntityType(val storageValue: String) {
     AQUARIUM("aquarium"),
@@ -167,7 +169,15 @@ class SyncCoordinator(
     private val currentTimeMillis: (() -> Long)? = null,
     private val operationGate: AccountOperationGate? = null,
 ) {
-    suspend fun runOnce(): SyncRunResult {
+    private val runMutex = Mutex()
+
+    /**
+     * One run at a time: the worker and a person sharing an Aquarium can ask together, and an older pull committed last
+     * would take back an Aquarium just joined.
+     */
+    suspend fun runOnce(): SyncRunResult = runMutex.withLock { run() }
+
+    private suspend fun run(): SyncRunResult {
         val lease = operationGate?.acquire()
         if (operationGate != null && lease == null) return SyncRunResult.SignedOut
         var session = when (val acquired = runGuarded(lease) { sessionProvider.currentSession() }) {

@@ -28,6 +28,7 @@ glance = "1.2.0"
 exifinterface = "1.4.2"
 credentials = "1.6.0"
 googleid = "1.2.1"
+zxing = "3.5.3"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
@@ -75,6 +76,7 @@ androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", vers
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 google-identity-googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
 
 [plugins]

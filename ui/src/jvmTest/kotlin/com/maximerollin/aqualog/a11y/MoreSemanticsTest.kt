@@ -45,11 +45,13 @@ import com.maximerollin.aqualog.PortableDataMessage
 import com.maximerollin.aqualog.PortableDataUiState
 import com.maximerollin.aqualog.ProPurchaseStatus
 import com.maximerollin.aqualog.ProUiState
+import com.maximerollin.aqualog.SharingEntry
 import com.maximerollin.aqualog.SupportDialog
 import com.maximerollin.aqualog.TaskUiState
 import com.maximerollin.aqualog.shared.AccountDeletionPhase
 import com.maximerollin.aqualog.shared.AccountIdentity
 import com.maximerollin.aqualog.shared.Aquarium
+import com.maximerollin.aqualog.shared.AquariumParticipant
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.AquariumSetup
 import com.maximerollin.aqualog.shared.Inhabitant
@@ -146,6 +148,55 @@ class MoreSemanticsTest {
             row(
                 "La version gratuite conserve toutes les données existantes et autorise deux aquariums. Pro en débloque davantage.",
             ).assertExists()
+        }
+    }
+
+    private val shared = mapOf(
+        "a" to listOf(AquariumParticipant("a", "max", true, "Max"), AquariumParticipant("a", "lea", false, "Léa")),
+    )
+
+    @Test
+    fun `an owner shares their Aquarium and changes their name`() = french {
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val entry = SharingEntry(canInvite = true, open = { opened += it.id }, editName = { opened += "name" })
+            more(free.copy(accountSettings = AccountSettingsUiState(AccountIdentity("max", "max@example.com"))), MoreActions(sharing = entry))
+            row("Partager l’aquarium").performClick()
+            row("Votre prénom").performClick()
+            assertEquals(listOf("a", "name"), opened)
+        }
+    }
+
+    @Test
+    fun `a Member sees the participants and cannot archive`() = french {
+        runComposeUiTest {
+            val lent = salon.copy(isMember = true)
+            var opened = 0
+            more(
+                free.copy(
+                    setup = AquariumSetup(lent, emptyList()), aquariums = listOf(lent, bureau), participants = shared,
+                    archivedAquariums = listOf(Aquarium("c", "Cave", 30.0, VolumeUnit.LITERS, 0L, isArchived = true)),
+                ),
+                MoreActions(sharing = SharingEntry(canInvite = true, open = { opened++ }, editName = {})),
+            )
+            row("Participants").performClick()
+            assertEquals(1, opened)
+            row("Aquariums archivés").assertExists()
+            assertEquals(0, onAllNodesWithText("Archiver l’aquarium").fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test
+    fun `a build that does not offer sharing shows it only where it is already used`() = french {
+        val entry = SharingEntry(canInvite = false, open = {}, editName = {})
+        runComposeUiTest {
+            more(free, MoreActions(sharing = entry))
+            row("Archiver l’aquarium").assertExists()
+            assertEquals(0, onAllNodesWithText("Partager l’aquarium").fetchSemanticsNodes().size)
+        }
+        runComposeUiTest {
+            more(free.copy(participants = shared), MoreActions(sharing = entry))
+            row("Participants").assertExists()
         }
     }
 

@@ -6,9 +6,15 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maximerollin.aqualog.sharing.SharingActions
+import com.maximerollin.aqualog.sharing.SharingSheet
+import com.maximerollin.aqualog.sharing.SharingStep
+import com.maximerollin.aqualog.sharing.SharingViewModel
 
 /**
  * Links configured by the host app and how to open them. A page counts as configured only when it is an `https://` URL, the
@@ -60,6 +66,10 @@ fun AquaLogApp(
     externalLinks: ExternalLinks,
     rateApp: (() -> Unit)? = null,
     onExportSpreadsheet: () -> Unit = {},
+    /** Null in a build without accounts. */
+    sharingViewModel: SharingViewModel? = null,
+    /** Opens the system's share sheet with a message holding an invitation link. */
+    onShareText: (String) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // A notification tap brings back a home computed on an earlier day.
@@ -79,6 +89,44 @@ fun AquaLogApp(
             externalLinks = externalLinks,
             rateApp = rateApp,
             contentPadding = contentPadding,
+            sharing = sharingViewModel?.let { sharing ->
+                remember(sharing) { SharingEntry(sharing.canInvite, sharing::open, sharing::editName) }
+            },
         )
     }
+    if (sharingViewModel != null) SharingHost(uiState, viewModel, sharingViewModel, onShareText)
+}
+
+/** The sharing sheet over whatever is shown. It steps aside for the account screens and comes back once signed in. */
+@Composable
+private fun SharingHost(
+    home: HomeUiState,
+    homeViewModel: HomeViewModel,
+    sharingViewModel: SharingViewModel,
+    onShareText: (String) -> Unit,
+) {
+    val sharing by sharingViewModel.uiState.collectAsStateWithLifecycle()
+    val accountId = home.accountSettings.identity?.accountId
+    LaunchedEffect(accountId) {
+        if (accountId != null && sharing.step == SharingStep.ACCOUNT) sharingViewModel.retry()
+    }
+    if (sharing.step == SharingStep.CLOSED || home.account.step != AccountStep.HIDDEN) return
+    SharingSheet(
+        state = sharing,
+        participants = home.participants[sharing.aquarium?.id].orEmpty(),
+        ownAccountId = accountId,
+        canInvite = sharingViewModel.canInvite,
+        actions = SharingActions(
+            onCreateAccount = homeViewModel::openAccountMethods,
+            onNameChange = sharingViewModel::updateName,
+            onSaveName = sharingViewModel::saveName,
+            onSendLink = onShareText,
+            onCreateInvitation = sharingViewModel::createInvitation,
+            onRevokeInvitation = sharingViewModel::revokeInvitation,
+            onRemoveMember = sharingViewModel::removeMember,
+            onLeave = sharingViewModel::leave,
+            onRetry = sharingViewModel::retry,
+        ),
+        onDismiss = sharingViewModel::close,
+    )
 }

@@ -16,7 +16,6 @@ import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.AquariumParticipant
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.BuiltInParameter
-import com.maximerollin.aqualog.shared.CloudAuthenticationExpiredException
 import com.maximerollin.aqualog.shared.EventType
 import com.maximerollin.aqualog.shared.Inhabitant
 import com.maximerollin.aqualog.shared.InitialAccountCopy
@@ -30,7 +29,6 @@ import com.maximerollin.aqualog.shared.SecureTokenStorage
 import com.maximerollin.aqualog.shared.Session
 import com.maximerollin.aqualog.shared.SessionEvent
 import com.maximerollin.aqualog.shared.SyncBackend
-import com.maximerollin.aqualog.shared.SyncConflictException
 import com.maximerollin.aqualog.shared.SyncCoordinator
 import com.maximerollin.aqualog.shared.AccountOperationGate
 import com.maximerollin.aqualog.shared.AccountLeaseResult
@@ -62,8 +60,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.URL
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 class LocalAccountSyncSessionProvider(
@@ -113,6 +109,8 @@ class LocalAccountSyncSessionProvider(
 class SupabaseSyncBackend(
     private val configuration: SupabaseConfiguration,
 ) : SyncBackend {
+    private val rest = SupabaseRest(configuration)
+
     override suspend fun push(session: SyncSession, batch: PendingSyncBatch) = withContext(Dispatchers.IO) {
         require(configuration.isConfigured) { "Supabase is not configured for this build" }
         batch.operations.inPushOrder()
@@ -141,7 +139,7 @@ class SupabaseSyncBackend(
                 // there is nothing to send, and failing here would block every later sync.
                 if (operation.kind == SyncOperationKind.UPSERT && payload == null) return@forEach
                 try {
-                    request(
+                    rest.request(
                         path = "/rest/v1/rpc/apply_sync_operation",
                         method = "POST",
                         accessToken = session.accessToken,
@@ -239,7 +237,7 @@ class SupabaseSyncBackend(
     ): List<JSONObject> =
         readAllPages(PULL_PAGE_SIZE) { offset ->
             val values = JSONArray(
-                request(
+                rest.request(
                     path = "/rest/v1/$table?select=$select&order=${key.joinToString(",")}&limit=$PULL_PAGE_SIZE&offset=$offset",
                     method = "GET",
                     accessToken = accessToken,
@@ -247,42 +245,6 @@ class SupabaseSyncBackend(
             )
             List(values.length()) { index -> values.getJSONObject(index) }
         }.distinctBy { row -> key.map(row::getString) }
-
-    private fun request(
-        path: String,
-        method: String,
-        accessToken: String,
-        body: String? = null,
-        prefer: String? = null,
-    ): String {
-        val connection = URL("${configuration.projectUrl}$path").openConnection() as HttpURLConnection
-        return try {
-            connection.requestMethod = method
-            connection.connectTimeout = 20_000
-            connection.readTimeout = 20_000
-            connection.setRequestProperty("apikey", configuration.anonymousKey)
-            connection.setRequestProperty("Authorization", "Bearer $accessToken")
-            prefer?.let { connection.setRequestProperty("Prefer", it) }
-            if (body != null) {
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.doOutput = true
-                connection.outputStream.use { it.write(body.toByteArray()) }
-            }
-            val status = connection.responseCode
-            val response = (if (status in 200..299) connection.inputStream else connection.errorStream)
-                ?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
-            if (status == HttpURLConnection.HTTP_UNAUTHORIZED) throw CloudAuthenticationExpiredException()
-            if (status == HttpURLConnection.HTTP_CONFLICT) {
-                throw SyncConflictException("Supabase rejected a concurrent write (HTTP $status)")
-            }
-            if (status !in 200..299) throw SyncServerException("Supabase sync failed (HTTP $status)", status)
-            response
-        } catch (network: IOException) {
-            throw SyncNetworkException(network.message?.take(160) ?: "Network request failed")
-        } finally {
-            connection.disconnect()
-        }
-    }
 }
 
 private const val PULL_PAGE_SIZE = 500

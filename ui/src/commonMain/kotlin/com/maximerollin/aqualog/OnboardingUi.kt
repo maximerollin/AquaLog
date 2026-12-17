@@ -101,6 +101,7 @@ fun AquaLogContent(
     rateApp: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    sharing: SharingEntry? = null,
 ) {
     ScreenBackHandler(state, viewModel)
     // [contentPadding] is the host's bottom and side insets (the gesture bar). The account screens are full-frame water that
@@ -178,7 +179,7 @@ fun AquaLogContent(
             ),
             modifier = framed,
         )
-        state.setup != null -> AquariumShell(state, viewModel, onExportData, onExportSpreadsheet, externalLinks, rateApp, framed)
+        state.setup != null -> AquariumShell(state, viewModel, onExportData, onExportSpreadsheet, externalLinks, rateApp, sharing, framed)
         state.step == OnboardingStep.WELCOME -> WelcomeContent(state.portableData, onboardingActions, modifier)
         state.step == OnboardingStep.PROFILE -> ProfileContent(state.profile, onboardingActions, framed)
         state.step == OnboardingStep.AQUARIUM -> AquariumStepContent(
@@ -450,6 +451,7 @@ private fun AquariumShell(
     onExportSpreadsheet: () -> Unit,
     externalLinks: ExternalLinks,
     rateApp: (() -> Unit)?,
+    sharing: SharingEntry?,
     modifier: Modifier,
 ) {
     // Reported by the home, which owns the guard: « + » records into the Aquarium the scene shows.
@@ -467,7 +469,7 @@ private fun AquariumShell(
             // Like the home, History, Trends and More draw their water under the status bar and clear the floating bar themselves.
             MainDestination.HISTORY -> TimelineScreen(state, viewModel, Modifier)
             MainDestination.TRENDS -> TrendsScreen(state, viewModel, Modifier)
-            MainDestination.MORE -> MoreScreen(state, viewModel, onExportData, externalLinks, rateApp, Modifier, onExportSpreadsheet)
+            MainDestination.MORE -> MoreScreen(state, viewModel, onExportData, externalLinks, rateApp, Modifier, onExportSpreadsheet, sharing)
         }
         FloatingNavBar(
             selected = state.destination,
