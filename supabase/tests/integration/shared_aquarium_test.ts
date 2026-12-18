@@ -221,3 +221,130 @@ Deno.test("a Member syncs a shared Aquarium both ways while a stranger stays out
     for (const id of [ownerId, memberId, strangerId]) await admin.auth.admin.deleteUser(id);
   }
 });
+
+Deno.test("a Member recovers a shared Aquarium after its owner deletes their account", async () => {
+  const admin = createClient(url, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const suffix = crypto.randomUUID();
+  const password = `Aq!${suffix}`;
+  const roles = ["owner", "first", "second"];
+  const created = await Promise.all(
+    roles.map((role) =>
+      admin.auth.admin.createUser({
+        email: `recover-${role}-${suffix}@example.com`,
+        password,
+        email_confirm: true,
+      })
+    ),
+  );
+  const [ownerId, firstId, secondId] = created.map((user) => {
+    if (user.error || !user.data.user) throw user.error ?? new Error("isolated user was not created");
+    return user.data.user.id;
+  });
+  const aquariumId = crypto.randomUUID();
+  const ownerSessionId = crypto.randomUUID();
+
+  const signIn = async (role: string) => {
+    const client = createClient(url, anonymousKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const signedIn = await client.auth.signInWithPassword({
+      email: `recover-${role}-${suffix}@example.com`,
+      password,
+    });
+    if (signedIn.error) throw signedIn.error;
+    return client;
+  };
+  const session = (key: string, id: string) => ({
+    key: `${key}-${suffix}`,
+    type: "session",
+    id,
+    payload: {
+      id,
+      aquarium_id: aquariumId,
+      occurred_at_epoch_millis: 1700000100000,
+      created_at_epoch_millis: 1700000100000,
+    },
+  });
+
+  try {
+    const [owner, first, second] = await Promise.all(roles.map(signIn));
+    await upsert(owner, {
+      key: `aquarium-${suffix}`,
+      type: "aquarium",
+      id: aquariumId,
+      payload: {
+        id: aquariumId,
+        name: "Salon",
+        volume: 120,
+        volume_unit: "liters",
+        created_at_epoch_millis: 1700000000000,
+        profile: "established",
+        is_archived: false,
+      },
+    });
+    await upsert(owner, session("owner-session", ownerSessionId));
+    for (const [client, accountId, name] of [[owner, ownerId, "Max"], [first, firstId, "Léa"], [second, secondId, "Tom"]] as const) {
+      const named = await client.from("profiles").upsert({ account_id: accountId, display_name: name });
+      if (named.error) throw named.error;
+    }
+    const invitation = await owner.rpc("create_aquarium_invitation", { p_aquarium_id: aquariumId });
+    if (invitation.error) throw invitation.error;
+    for (const member of [first, second]) {
+      const joined = await member.rpc("accept_aquarium_invitation", { p_token: invitation.data.token });
+      if (joined.error) throw joined.error;
+      if (joined.data.status !== "joined") throw new Error(`the invitation was refused: ${joined.data.status}`);
+    }
+
+    // The account is deleted through Auth, as the delete-account function finally does.
+    const deleted = await admin.auth.admin.deleteUser(ownerId);
+    if (deleted.error) throw deleted.error;
+
+    // The Members' pull is the same request the app sends.
+    const waiting = await first.from("aquariums").select("*,pro_covered");
+    if (waiting.error) throw waiting.error;
+    const kept = waiting.data[0];
+    if (waiting.data.length !== 1 || kept.id !== aquariumId || !kept.awaiting_recovery_since) {
+      throw new Error("the shared Aquarium did not wait for its Members");
+    }
+    if (kept.account_id === ownerId || kept.pro_covered !== false) {
+      throw new Error("the waiting Aquarium still belongs to its deleted owner");
+    }
+    const participants = await first.from("aquarium_members").select("account_id,role");
+    if (participants.error) throw participants.error;
+    if (participants.data.length !== 2 || participants.data.some((row) => row.role === "owner")) {
+      throw new Error("the waiting Aquarium still lists an owner");
+    }
+    const history = await first.from("sessions").select("id,created_by").eq("id", ownerSessionId);
+    if (history.error) throw history.error;
+    if (history.data.length !== 1 || history.data[0].created_by !== null) {
+      throw new Error("the deleted owner's Session did not stay without an author");
+    }
+    const ownerName = await first.from("profiles").select("account_id").eq("account_id", ownerId);
+    if (ownerName.error) throw ownerName.error;
+    if (ownerName.data.length !== 0) throw new Error("the deleted owner's name is still readable");
+    await upsert(first, session("waiting-session", crypto.randomUUID()));
+
+    const recovered = await second.rpc("recover_aquarium", { p_aquarium_id: aquariumId });
+    if (recovered.error) throw recovered.error;
+    if (recovered.data.status !== "recovered") throw new Error(`recovering was refused: ${recovered.data.status}`);
+    const late = await first.rpc("recover_aquarium", { p_aquarium_id: aquariumId });
+    if (late.error) throw late.error;
+    if (late.data.status !== "taken") throw new Error(`a second recovery was not told it came late: ${late.data.status}`);
+
+    const afterRecovery = await first.from("aquariums").select("account_id,awaiting_recovery_since");
+    if (afterRecovery.error) throw afterRecovery.error;
+    if (afterRecovery.data[0]?.account_id !== secondId || afterRecovery.data[0]?.awaiting_recovery_since !== null) {
+      throw new Error("the Members do not see who recovered the Aquarium");
+    }
+    const sessions = await second.from("sessions").select("account_id");
+    if (sessions.error) throw sessions.error;
+    if (sessions.data.length !== 2 || sessions.data.some((row) => row.account_id !== secondId)) {
+      throw new Error("the history did not move to the Member who recovered the Aquarium");
+    }
+  } finally {
+    // Deleting the accounts deletes what they own, the recovered Aquarium included.
+    for (const id of [firstId, secondId, ownerId]) await admin.auth.admin.deleteUser(id);
+  }
+});
