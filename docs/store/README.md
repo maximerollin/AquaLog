@@ -15,7 +15,7 @@ d'arrondi ni ombre extérieure ajoutée.
 
 ## Captures de la fiche Google Play
 
-`screenshots/<langue Play>/` contient six captures téléphone par fiche (`fr-FR`, `en-US`,
+`screenshots/<langue Play>/` contient sept captures téléphone par fiche (`fr-FR`, `en-US`,
 `de-DE`, `it-IT`, `es-ES`), en PNG 24 bits sans alpha, 1080 × 1920 (9:16, le format que
 Google Play demande pour la mise en avant) :
 
@@ -27,6 +27,7 @@ Google Play demande pour la mise en avant) :
 | `04-trends.png` | Tendances, nitrate à surveiller |
 | `05-onboarding.png` | Premier écran de l'onboarding |
 | `06-offer.png` | Offre Pro et ses deux formules |
+| `07-sharing.png` | Partage de l’aquarium : QR code d’invitation (lien de démonstration, sans serveur) |
 
 Elles sortent du test instrumenté `PlayStoreScreenshotsTest`, qui remplit un bac planté de
 120 L avec huit semaines de Sessions, des habitants et une tâche, dans chaque langue. Il est
