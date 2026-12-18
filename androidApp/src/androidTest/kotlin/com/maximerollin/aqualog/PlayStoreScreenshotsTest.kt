@@ -19,6 +19,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.services.storage.TestStorage
 import com.maximerollin.aqualog.shared.AquariumProfile
+import com.maximerollin.aqualog.shared.AquariumSharingCoordinator
+import com.maximerollin.aqualog.shared.AquariumSharingGateway
+import com.maximerollin.aqualog.shared.InvitationAnswer
+import com.maximerollin.aqualog.shared.InvitationStatus
+import com.maximerollin.aqualog.shared.InvitationTokenStorage
+import com.maximerollin.aqualog.shared.RecoveryStatus
+import com.maximerollin.aqualog.shared.SyncRunResult
+import com.maximerollin.aqualog.shared.SyncSession
+import com.maximerollin.aqualog.shared.SyncSessionProvider
 import com.maximerollin.aqualog.shared.BuiltInParameter
 import com.maximerollin.aqualog.shared.MaintenanceActionInput
 import com.maximerollin.aqualog.shared.MaintenanceActionType
@@ -126,7 +135,46 @@ class PlayStoreScreenshotsTest {
             compose.onNodeWithTag("onboarding-list").performScrollToNode(hasText(demo.annualPrice, substring = true) and !hasClickAction())
             capture(language, "06-offer")
         }
+
+        // Sharing: the owner's invitation, as More opens it. No server: a demo link nobody can join with.
+        application.qualificationSharingCoordinator = demoSharing()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.awaitLabel(strings.getString(Res.string.navigation_more))
+            compose.onNode(hasLabel(strings.getString(Res.string.navigation_more))).performClick()
+            val share = strings.getString(Res.string.share_aquarium)
+            compose.scrollAboveBar("settings-list", hasText(share))
+            compose.onNode(hasText(share) and hasClickAction()).performClick()
+            awaitText(strings.getString(Res.string.sharing_send_link))
+            capture(language, "07-sharing")
+        }
     }
+
+    private fun demoSharing() = AquariumSharingCoordinator(
+        object : AquariumSharingGateway {
+            override suspend fun displayName(session: SyncSession) = "Max"
+            override suspend fun suggestedName(session: SyncSession) = "Max"
+            override suspend fun saveDisplayName(session: SyncSession, name: String) = Unit
+            override suspend fun createInvitation(session: SyncSession, aquariumId: String) = InvitationAnswer(
+                InvitationStatus.CREATED, token = DEMO_INVITATION, expiresAtEpochMillis = application.clockMillis!! + 7 * DAY,
+            )
+            override suspend fun revokeInvitation(session: SyncSession, aquariumId: String) = Unit
+            override suspend fun previewInvitation(session: SyncSession, token: String) = InvitationAnswer(InvitationStatus.OWNER)
+            override suspend fun acceptInvitation(session: SyncSession, token: String) = InvitationAnswer(InvitationStatus.OWNER)
+            override suspend fun leave(session: SyncSession, aquariumId: String) = Unit
+            override suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String) = Unit
+            override suspend fun recoverAquarium(session: SyncSession, aquariumId: String) = RecoveryStatus.UNAVAILABLE
+        },
+        object : SyncSessionProvider {
+            override suspend fun currentSession() = SyncSession("demo", "demo")
+        },
+        object : InvitationTokenStorage {
+            override suspend fun ownedToken(aquariumId: String): String? = null
+            override suspend fun saveOwnedToken(aquariumId: String, token: String?) = Unit
+            override suspend fun pendingToken(): String? = null
+            override suspend fun savePendingToken(token: String?) = Unit
+        },
+        application.aquariumRepository,
+    ) { SyncRunResult.Synchronized(0) }
 
     /** About eight weeks of a planted shrimp tank: a reading every three or four days, nitrate creeping up lately. */
     private fun seed(demo: Demo) = runBlocking {
@@ -276,6 +324,9 @@ class PlayStoreScreenshotsTest {
             Reading(3, "24.7", "7.1", "7", "5", "221", "36"),
             Reading(0, "25.0", "7.0", "7", "5", "226", "44", "0.6", observation = "nitrate"),
         )
+
+        /** Shaped like a real token, but the server knows no such link. */
+        const val DEMO_INVITATION = "demoAquagendaInvitationLink00000"
 
         val DEMO = linkedMapOf(
             "fr" to Demo(
