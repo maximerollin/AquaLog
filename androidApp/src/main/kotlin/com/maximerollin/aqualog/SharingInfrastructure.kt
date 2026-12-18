@@ -11,9 +11,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.OffsetDateTime
 
-/** Sharing is offered where the person testing it installs from; testers and the public get it once #103 is there. */
-internal fun sharingIsOffered(distributionTrack: String): Boolean = distributionTrack in setOf("local", "internal")
-
 class SupabaseSharingGateway(configuration: SupabaseConfiguration) : AquariumSharingGateway {
     private val rest = SupabaseRest(configuration)
 

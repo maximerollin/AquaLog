@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
                 this,
                 viewModelFactory {
                     initializer {
-                        SharingViewModel(coordinator, sharingIsOffered(BuildConfig.DISTRIBUTION_TRACK), application.productTelemetry)
+                        SharingViewModel(coordinator, canInvite = true, application.productTelemetry)
                     }
                 },
             )[SharingViewModel::class.java]
