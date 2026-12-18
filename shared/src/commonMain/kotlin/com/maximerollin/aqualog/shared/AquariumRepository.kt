@@ -1195,6 +1195,7 @@ private fun AquariumEntity.toDomain() = Aquarium(
     isArchived = isArchived,
     proCovered = proCovered,
     isMember = isMember,
+    awaitingRecovery = awaitingRecovery,
 )
 
 private fun Aquarium.toEntity() = AquariumEntity(
@@ -1207,6 +1208,7 @@ private fun Aquarium.toEntity() = AquariumEntity(
     isArchived = isArchived,
     proCovered = proCovered,
     isMember = isMember,
+    awaitingRecovery = awaitingRecovery,
 )
 
 private fun AquariumSetupEntity.toDomain() = AquariumSetup(

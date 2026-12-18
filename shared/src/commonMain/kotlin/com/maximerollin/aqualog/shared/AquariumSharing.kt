@@ -54,6 +54,22 @@ data class InvitationAnswer(
     val expiresAtEpochMillis: Long? = null,
 )
 
+/** What recovering an Aquarium whose owner deleted their account came to. */
+enum class RecoveryStatus(val wireValue: String) {
+    /** The account is now the owner. */
+    RECOVERED("recovered"),
+
+    /** Another Member recovered it first: the account stays a Member. */
+    TAKEN("taken"),
+
+    /** The account is no longer in the Aquarium, or the Aquarium is gone. */
+    UNAVAILABLE("unavailable");
+
+    companion object {
+        fun fromWireValue(value: String): RecoveryStatus = entries.firstOrNull { it.wireValue == value } ?: UNAVAILABLE
+    }
+}
+
 /** A link the owner can show. */
 data class ActiveInvitation(val token: String, val expiresAtEpochMillis: Long)
 
@@ -71,6 +87,7 @@ interface AquariumSharingGateway {
     suspend fun acceptInvitation(session: SyncSession, token: String): InvitationAnswer
     suspend fun leave(session: SyncSession, aquariumId: String)
     suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String)
+    suspend fun recoverAquarium(session: SyncSession, aquariumId: String): RecoveryStatus
 }
 
 /** Keeps invitation tokens on this device, encrypted. The server only has their hash, so it cannot give them back. */
@@ -181,6 +198,15 @@ class AquariumSharingCoordinator(
         synchronize()
         return call { gateway.leave(it, aquariumId) }
             .also { if (it is SharingResult.Success) repository.forgetSharedAquarium(aquariumId) }
+    }
+
+    /**
+     * The owner deleted their account: the first Member to recover the Aquarium becomes its owner. What this phone
+     * still had to send goes first, and the pull after it brings the new owner.
+     */
+    suspend fun recover(aquariumId: String): SharingResult<RecoveryStatus> {
+        synchronize()
+        return call { gateway.recoverAquarium(it, aquariumId) }.also { if (it is SharingResult.Success) synchronize() }
     }
 
     /** Nothing more can be done with the invitation; the others can change (a name given, Pro bought, a place freed). */

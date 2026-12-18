@@ -44,6 +44,14 @@ class SupabasePullRowsTest {
     }
 
     @Test
+    fun `an Aquarium waits for recovery while the server has a date for it`() {
+        assertTrue(aquariumRow().put("awaiting_recovery_since", "2026-12-18T10:00:00+00:00").toAquarium("lea").awaitingRecovery)
+        assertFalse(aquariumRow().put("awaiting_recovery_since", JSONObject.NULL).toAquarium("lea").awaitingRecovery)
+        // A server from before recovery sends no such key.
+        assertFalse(aquariumRow().toAquarium("lea").awaitingRecovery)
+    }
+
+    @Test
     fun `a participant reads their role and name, null until they chose one`() {
         val row = JSONObject().put("aquarium_id", "a").put("account_id", "lea").put("role", "member")
         assertEquals(AquariumParticipant("a", "lea", isOwner = false, "Léa"), row.toParticipant(mapOf("lea" to "Léa")))

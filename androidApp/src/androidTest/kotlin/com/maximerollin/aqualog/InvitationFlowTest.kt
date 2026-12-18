@@ -126,6 +126,60 @@ class InvitationFlowTest {
         owner.database.close()
     }
 
+    /** The owner erases their account: the Member is offered the Aquarium at the next start, and owns it once recovered. */
+    @Test
+    fun anOwnerWhoDeletesTheirAccount_leavesTheAquariumToItsMember() {
+        val configuration = SupabaseConfiguration.fromBuildConfig()
+        assumeTrue("Local Supabase URL and anon key are required", configuration.isConfigured)
+        val owner = Phone(configuration, "leaving-owner")
+        val member = Phone(configuration, "heir")
+        val application = context.applicationContext as TestAquaLogApplication
+        val aquariumId = runBlocking {
+            val setup = owner.repository.createConfiguredAquarium(
+                "Salon", 120.0, VolumeUnit.LITERS, AquariumProfile.ESTABLISHED,
+                OnboardingPresets.parametersFor(AquariumProfile.ESTABLISHED),
+            )
+            owner.repository.saveRapidSession(
+                RapidSessionInput(
+                    setup.aquarium.id, System.currentTimeMillis(), UUID.randomUUID().toString(),
+                    mapOf(setup.parameters.first { it.isActive }.id to "24.5"),
+                ),
+            )
+            assertTrue(owner.sharing.saveDisplayName("Max") is SharingResult.Success)
+            assertTrue(member.sharing.saveDisplayName("Léa") is SharingResult.Success)
+            val token = requireNotNull((owner.sharing.openInvitation(setup.aquarium.id) as SharingResult.Success).value.token)
+            assertTrue(member.sharing.acceptInvitation(token) is SharingResult.Success)
+            // What the app's account deletion asks the server first.
+            SupabaseRest(configuration).request(
+                "/rest/v1/rpc/delete_account_data", "POST", owner.session.accessToken,
+                """{"p_operation_key":"${UUID.randomUUID()}"}""",
+            )
+            val result = member.sync.runOnce()
+            assertTrue(result.toString(), result is SyncRunResult.Synchronized)
+            val waiting = requireNotNull(member.repository.loadSetup(setup.aquarium.id)).aquarium
+            assertTrue(waiting.awaitingRecovery && waiting.isMember && !waiting.proCovered)
+            setup.aquarium.id
+        }
+        application.installRepository(member.repository, member.database)
+        application.qualificationSharingCoordinator = member.sharing
+
+        opened(Intent(context, MainActivity::class.java)) {
+            waitFor("“Salon” has no owner")
+            composeRule.onNodeWithText("Recover this Aquarium").performClick()
+            waitFor("You now own “Salon”. You can invite and remove participants.")
+            runBlocking {
+                val recovered = requireNotNull(member.repository.loadSetup(aquariumId)).aquarium
+                assertTrue(!recovered.isMember && !recovered.awaitingRecovery)
+                assertEquals(1, member.repository.observeTimeline(TimelineFilter(aquariumId = aquariumId)).first().size)
+                assertEquals(
+                    listOf(member.session.accountId to true),
+                    member.repository.observeParticipants().first().getValue(aquariumId).map { it.accountId to it.isOwner },
+                )
+            }
+        }
+        owner.database.close()
+    }
+
     @Test
     fun anInvitationWithoutAnAccount_asksForOne_andIsStillThereAfterARestart() {
         val configuration = SupabaseConfiguration.fromBuildConfig()

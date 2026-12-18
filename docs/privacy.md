@@ -18,6 +18,11 @@ it. It is never written to a log, an analytics event or a crash report. An invit
 encrypted until it is answered. QR codes are read by Google's own scanner: the app neither asks for the camera nor
 receives the picture. Someone who leaves or is removed loses access at
 once and the Aquarium is deleted from their phone; what they recorded stays in its history.
+When an owner deletes their account, their shared Aquariums are not deleted: their rows move to an identifier that is
+no account, the owner's name and membership are erased, and the Sessions they recorded stay without an author. The
+Aquarium has no owner and no Pro until a Member recovers it and becomes its owner. It is deleted once its last Member
+leaves or deletes their account. A Member who deletes their account leaves their entries in others' Aquariums,
+without their name.
 
 The app's Privacy action always presents this local summary. A hosted privacy URL is intentionally
 not assumed by the repository and must be supplied explicitly through `AQUALOG_PRIVACY_URL` before publication.

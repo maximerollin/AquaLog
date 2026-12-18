@@ -3,6 +3,7 @@ package com.maximerollin.aqualog
 import com.maximerollin.aqualog.shared.AquariumSharingGateway
 import com.maximerollin.aqualog.shared.InvitationAnswer
 import com.maximerollin.aqualog.shared.InvitationStatus
+import com.maximerollin.aqualog.shared.RecoveryStatus
 import com.maximerollin.aqualog.shared.SyncSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -57,6 +58,9 @@ class SupabaseSharingGateway(configuration: SupabaseConfiguration) : AquariumSha
     override suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String) {
         call(session, "remove_aquarium_member", "p_aquarium_id" to aquariumId, "p_account_id" to accountId)
     }
+
+    override suspend fun recoverAquarium(session: SyncSession, aquariumId: String): RecoveryStatus =
+        RecoveryStatus.fromWireValue(JSONObject(call(session, "recover_aquarium", "p_aquarium_id" to aquariumId)).getString("status"))
 
     /** Always in the body: a URL ends up in the server's request log. */
     private suspend fun call(session: SyncSession, function: String, vararg parameters: Pair<String, String>): String =

@@ -289,6 +289,24 @@ class SharedAquariumRepositoryTest {
     }
 
     @Test
+    fun `an Aquarium waits for recovery as long as the server says so, whatever is edited here`() = runTest {
+        val f = Fixture()
+        f.aquarium()
+        val waiting = lentCopy().let { it.copy(aquariums = listOf(lentAquarium.copy(awaitingRecovery = true))) }
+        f.repository.commitRemoteSnapshot(snapshotOf(waiting, lentParticipants.drop(1)), emptyList())
+
+        assertTrue(f.stored("lent").awaitingRecovery)
+        // A Member keeps using it meanwhile; a local edit does not end the wait.
+        f.repository.updateAquarium(f.stored("lent").copy(name = "Salon", awaitingRecovery = false))
+        assertTrue(f.stored("lent").awaitingRecovery)
+
+        // Recovered by someone: the next pull says so, even without a new version.
+        f.repository.commitRemoteSnapshot(snapshotOf(lentCopy(), lentParticipants), emptyList())
+        assertFalse(f.stored("lent").awaitingRecovery)
+        f.database.close()
+    }
+
+    @Test
     fun `an Aquarium missing from a pull leaves with its pending work, and comes back whole when joined again`() = runTest {
         val f = Fixture()
         val own = f.aquarium().aquarium

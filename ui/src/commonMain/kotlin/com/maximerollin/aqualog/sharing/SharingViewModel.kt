@@ -12,6 +12,7 @@ import com.maximerollin.aqualog.shared.InvitationStatus
 import com.maximerollin.aqualog.shared.MAX_DISPLAY_NAME_LENGTH
 import com.maximerollin.aqualog.shared.ProductEvent
 import com.maximerollin.aqualog.shared.ProductTelemetry
+import com.maximerollin.aqualog.shared.RecoveryStatus
 import com.maximerollin.aqualog.shared.SharingResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +46,13 @@ enum class SharingStep {
     JOIN_LIMIT,
     JOIN_REFUSED,
     JOINED,
+
+    /** The owner deleted their account: recover the Aquarium, leave it, or decide later. */
+    RECOVERY,
+    RECOVERED,
+
+    /** Another Member recovered it first. */
+    RECOVERY_TAKEN,
 }
 
 /** Why an invitation leads nowhere. */
@@ -86,6 +94,9 @@ class SharingViewModel(
 
     /** The invitation being answered. Not in the state: nothing on screen needs it. */
     private var joiningToken: String? = null
+
+    /** Aquariums whose recovery was put off: offered again at the next start, not before. */
+    private val postponedRecoveries = mutableSetOf<String>()
 
     init {
         viewModelScope.launch {
@@ -151,6 +162,7 @@ class SharingViewModel(
 
     fun open(aquarium: Aquarium) {
         when {
+            aquarium.awaitingRecovery -> show(SharingUiState(SharingStep.RECOVERY, aquarium))
             aquarium.isMember -> show(SharingUiState(SharingStep.MEMBER, aquarium))
             !canInvite -> show(SharingUiState(SharingStep.NO_INVITATION, aquarium))
             else -> {
@@ -166,9 +178,38 @@ class SharingViewModel(
         loadName()
     }
 
-    /** Closing an invitation is saying no to it: it does not come back at the next start. */
+    /**
+     * Offered without being asked, once per start, while the owner's account is gone and nobody recovered the
+     * Aquarium yet. Never over something already on screen.
+     */
+    fun offerRecovery(aquarium: Aquarium) {
+        if (aquarium.awaitingRecovery && aquarium.id !in postponedRecoveries && mutableUiState.value.step == SharingStep.CLOSED) {
+            show(SharingUiState(SharingStep.RECOVERY, aquarium))
+        }
+    }
+
+    fun recover() {
+        val aquarium = mutableUiState.value.aquarium ?: return
+        run({ coordinator.recover(aquarium.id) }) { status ->
+            when (status) {
+                RecoveryStatus.RECOVERED -> {
+                    telemetry.record(ProductEvent.AquariumRecovered)
+                    step(SharingStep.RECOVERED)
+                }
+                RecoveryStatus.TAKEN -> step(SharingStep.RECOVERY_TAKEN)
+                RecoveryStatus.UNAVAILABLE -> mutableUiState.update { it.copy(error = SharingError.FAILED) }
+            }
+        }
+    }
+
+    /**
+     * Closing an invitation is saying no to it: it does not come back at the next start. Closing a recovery only puts
+     * it off.
+     */
     fun close() {
         if (joiningToken != null) viewModelScope.launch { coordinator.dropInvitation() }
+        val state = mutableUiState.value
+        if (state.step == SharingStep.RECOVERY) state.aquarium?.let { postponedRecoveries += it.id }
         show(SharingUiState())
     }
 
@@ -218,12 +259,18 @@ class SharingViewModel(
     /** The server turns the link off with it: shown as it is, the link would look usable. */
     fun removeMember(accountId: String) {
         val aquarium = mutableUiState.value.aquarium ?: return
-        run({ coordinator.removeMember(aquarium.id, accountId) }) { showNoInvitation() }
+        run({ coordinator.removeMember(aquarium.id, accountId) }) {
+            telemetry.record(ProductEvent.MemberRemoved)
+            showNoInvitation()
+        }
     }
 
     fun leave() {
         val aquarium = mutableUiState.value.aquarium ?: return
-        run({ coordinator.leave(aquarium.id) }) { close() }
+        run({ coordinator.leave(aquarium.id) }) {
+            telemetry.record(ProductEvent.MemberLeft)
+            show(SharingUiState())
+        }
     }
 
     private fun showNoInvitation() =

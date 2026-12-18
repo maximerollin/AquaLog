@@ -125,7 +125,10 @@ fun MoreScreen(
         ),
         modifier = modifier,
     )
-    AccountSettingsDialog(state.accountSettings.dialog, viewModel, externalLinks)
+    AccountSettingsDialog(
+        state.accountSettings.dialog, viewModel, externalLinks,
+        sharesAquariums = state.participants.values.any { it.size > 1 },
+    )
     if (confirmArchive) {
         AlertDialog(
             onDismissRequest = { confirmArchive = false },
@@ -272,13 +275,23 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                         value = pendingTasks.takeIf { it > 0 }?.let { formatter.number(it.toDouble(), 0) },
                         onClick = actions.onOpenTasks,
                     )
-                    actions.sharing?.takeIf { it.canInvite || participants.size > 1 }?.let { sharing ->
+                    actions.sharing?.takeIf { it.canInvite || participants.size > 1 || aquarium.awaitingRecovery }?.let { sharing ->
                         SettingsRow(
                             // A Member does not invite: the row is about who is there, and leaving.
-                            stringResource(if (aquarium.isMember || !sharing.canInvite) Res.string.sharing_participants else Res.string.share_aquarium),
+                            stringResource(
+                                when {
+                                    aquarium.awaitingRecovery -> Res.string.recovery_action
+                                    aquarium.isMember || !sharing.canInvite -> Res.string.sharing_participants
+                                    else -> Res.string.share_aquarium
+                                },
+                            ),
                             AquagendaIcons.Users,
                             value = participants.size.takeIf { it > 1 }?.let { formatter.number(it.toDouble(), 0) },
-                            supporting = if (participants.size > 1) null else stringResource(Res.string.share_aquarium_description),
+                            supporting = when {
+                                aquarium.awaitingRecovery -> stringResource(Res.string.recovery_row_description)
+                                participants.size > 1 -> null
+                                else -> stringResource(Res.string.share_aquarium_description)
+                            },
                             onClick = { sharing.open(aquarium) },
                         )
                     }
@@ -557,6 +570,8 @@ private fun AccountSettingsDialog(
     dialog: AccountSettingsDialog,
     viewModel: HomeViewModel,
     externalLinks: ExternalLinks,
+    /** Others share an Aquarium with this account: deleting it does not take their Aquariums away. */
+    sharesAquariums: Boolean,
 ) {
     when (dialog) {
         AccountSettingsDialog.NONE -> Unit
@@ -578,7 +593,12 @@ private fun AccountSettingsDialog(
         AccountSettingsDialog.DELETE -> AlertDialog(
             onDismissRequest = viewModel::dismissAccountSettingsDialog,
             title = { Text(stringResource(Res.string.delete_account_confirmation_title)) },
-            text = { Text(stringResource(Res.string.delete_account_confirmation_description), modifier = Modifier.verticalScroll(rememberScrollState())) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.delete_account_confirmation_description))
+                    if (sharesAquariums) Text(stringResource(Res.string.delete_account_shared_aquariums))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = viewModel::deleteAccount) { Text(stringResource(Res.string.delete_account_confirm)) }
             },

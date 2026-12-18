@@ -704,6 +704,13 @@
     <string name="sharing_leave_title">Leave “%1$s”?</string>
     <string name="sharing_leave_description">It disappears from your phone. What you recorded stays for the other participants. You need a new invitation to come back.</string>
     <string name="sharing_leave_confirm">Leave</string>
+    <string name="recovery_title">“%1$s” has no owner</string>
+    <string name="recovery_explanation">The person who owned it deleted their account. Recover it to become its owner: you can then invite, remove participants and archive it. You can also leave it. Meanwhile, everyone can keep using it.</string>
+    <string name="recovery_action">Recover this Aquarium</string>
+    <string name="recovery_row_description">The owner deleted their account</string>
+    <string name="recovery_done">You now own “%1$s”. You can invite and remove participants.</string>
+    <string name="recovery_taken">Another participant already recovered “%1$s”. You remain a participant.</string>
+    <string name="delete_account_shared_aquariums">Your shared Aquariums are not deleted: their participants can recover them. What you recorded in other people’s Aquariums stays there, without your name.</string>
     <string name="sharing_error_offline">No connection. Sharing needs the internet.</string>
     <string name="sharing_error_failed">It did not work. Try again in a moment.</string>
     <string name="join_title">Join an Aquarium</string>

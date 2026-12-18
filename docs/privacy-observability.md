@@ -12,8 +12,9 @@ category values fail closed. The schema contains no stable user or account ID
 and no field capable of carrying water values, Aquarium names, email addresses,
 photos, notes, observations, or other free text.
 
-For shared Aquariums the schema has two events without properties, `invitation_shown` and
-`invitation_accepted`, a paywall source `invitation`, and a yes/no `shared_aquarium` on `paywall_viewed` and `purchase_confirmed`. Nothing says who shares what or with whom.
+For shared Aquariums the schema has five events without properties, `invitation_shown`,
+`invitation_accepted`, `member_left` (also when a Member declines to recover an Aquarium), `member_removed` and
+`aquarium_recovered`, a paywall source `invitation`, and a yes/no `shared_aquarium` on `paywall_viewed` and `purchase_confirmed`. Nothing says who shares what or with whom.
 
 The production application enables the PostHog Android adapter only when
 `AQUALOG_POSTHOG_API_KEY` and a safe `AQUALOG_POSTHOG_HOST` are supplied through

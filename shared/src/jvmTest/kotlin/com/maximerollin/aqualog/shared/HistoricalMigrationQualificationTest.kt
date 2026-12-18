@@ -40,6 +40,7 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
                     // Coverage and authors come from the server: unknown until the next pull.
                     assertEquals(false, aquarium.proCovered)
                     assertEquals(false, aquarium.isMember)
+                    assertEquals(false, aquarium.awaitingRecovery)
                     assertEquals(emptyMap(), repository.observeParticipants().first())
                     val session = assertNotNull(repository.observeLatestSession(aquarium.id).first())
                     assertEquals("session-19", session.session.id)
@@ -185,6 +186,6 @@ class HistoricalMigrationQualificationTest(private val version: Int) {
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "Room {0} to current")
-        fun versions() = (3..20).map { arrayOf(it) }
+        fun versions() = (3..21).map { arrayOf(it) }
     }
 }

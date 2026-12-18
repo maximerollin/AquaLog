@@ -18,6 +18,11 @@ data class Aquarium(
      * each pull, never pushed. Such a copy lives with the account: it goes when the account leaves or signs out.
      */
     val isMember: Boolean = false,
+    /**
+     * Server-owned like [isMember]: the owner deleted their account. The Aquarium has no owner and no Pro until a
+     * Member recovers it; meanwhile everyone keeps using it.
+     */
+    val awaitingRecovery: Boolean = false,
 )
 
 /** Someone who shares an Aquarium. [displayName] is null until they chose one. */

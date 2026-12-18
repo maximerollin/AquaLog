@@ -187,6 +187,21 @@ class MoreSemanticsTest {
     }
 
     @Test
+    fun `an Aquarium whose owner left offers its recovery, even to its last Member`() = french {
+        runComposeUiTest {
+            val waiting = salon.copy(isMember = true, awaitingRecovery = true)
+            var opened = 0
+            more(
+                free.copy(setup = AquariumSetup(waiting, emptyList()), aquariums = listOf(waiting, bureau)),
+                MoreActions(sharing = SharingEntry(canInvite = false, open = { opened++ }, editName = {})),
+            )
+            onNodeWithText("Son propriétaire a supprimé son compte").assertExists()
+            row("Récupérer l’aquarium").performClick()
+            assertEquals(1, opened)
+        }
+    }
+
+    @Test
     fun `a build that does not offer sharing shows it only where it is already used`() = french {
         val entry = SharingEntry(canInvite = false, open = {}, editName = {})
         runComposeUiTest {
