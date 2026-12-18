@@ -10,7 +10,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.maximerollin.aqualog.shared.TaskDate
 import com.maximerollin.aqualog.shared.TaskOccurrence
 import org.junit.After
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -53,15 +52,26 @@ class TaskReminderNotificationTest {
                 .putExtra(AndroidTaskReminderScheduler.EXTRA_OCCURRENCE_ID, occurrence.id)
                 .putExtra(AndroidTaskReminderScheduler.EXTRA_TASK_TITLE, occurrence.title),
         )
-        assertTrue(shown())
+        assertTrue(becomes(shown = true))
 
         // Still pending after a sync: it stays.
         scheduler.reconcile(listOf(occurrence))
-        assertTrue(shown())
+        Thread.sleep(500)
+        assertTrue(becomes(shown = true))
 
         // The next sync brings it resolved on another phone: it is no longer pending here.
         scheduler.reconcile(emptyList())
-        assertFalse(shown())
+        assertTrue(becomes(shown = false))
+    }
+
+    /** The system posts and removes notifications asynchronously: waits up to five seconds for [shown]. */
+    private fun becomes(shown: Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < deadline) {
+            if (shown() == shown) return true
+            Thread.sleep(100)
+        }
+        return shown() == shown
     }
 
     private fun shown() = notifications.activeNotifications.any { it.id == reminderNotificationId(occurrence.id) }
