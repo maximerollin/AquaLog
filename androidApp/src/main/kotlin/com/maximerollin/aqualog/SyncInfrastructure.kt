@@ -350,6 +350,7 @@ internal fun JSONObject.toAquarium(accountId: String) = Aquarium(
     isArchived = optBoolean("is_archived", false),
     proCovered = !isNull("pro_covered") && getBoolean("pro_covered"),
     isMember = getString("account_id") != accountId,
+    awaitingRecovery = has("awaiting_recovery_since") && !isNull("awaiting_recovery_since"),
 )
 
 internal fun JSONObject.toParticipant(names: Map<String, String>) = AquariumParticipant(

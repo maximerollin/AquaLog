@@ -58,6 +58,7 @@ internal class SharingActions(
     val onLeave: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onAcceptInvitation: () -> Unit = {},
+    val onRecover: () -> Unit = {},
     val onOpenPaywall: () -> Unit = {},
     /** Shows the Aquarium joined, or one already shared. */
     val onOpenAquarium: (aquariumId: String) -> Unit = {},
@@ -98,6 +99,7 @@ internal fun SharingContent(
             when {
                 state.isJoining && state.step != SharingStep.NAME -> stringResource(Res.string.join_title)
                 aquarium == null -> stringResource(Res.string.sharing_name_title)
+                state.step == SharingStep.RECOVERY -> stringResource(Res.string.recovery_title, aquarium.name)
                 aquarium.isMember -> stringResource(Res.string.sharing_participants)
                 else -> stringResource(Res.string.share_aquarium_named, aquarium.name)
             },
@@ -150,6 +152,27 @@ internal fun SharingContent(
                 val known = state.joinAquariumId?.takeIf { state.refusal == JoinRefusal.ALREADY_MEMBER }
                 if (known != null) OpenAquarium { actions.onOpenAquarium(known) } else CloseAction(actions.onDismiss)
             }
+            SharingStep.RECOVERY -> {
+                Text(stringResource(Res.string.recovery_explanation))
+                Button(actions.onRecover, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.isWorking) {
+                    Text(stringResource(Res.string.recovery_action))
+                }
+                TextButton(actions.onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.not_now)) }
+            }
+            SharingStep.RECOVERED -> {
+                Text(
+                    stringResource(Res.string.recovery_done, aquarium?.name.orEmpty()),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                CloseAction(actions.onDismiss)
+            }
+            SharingStep.RECOVERY_TAKEN -> {
+                Text(
+                    stringResource(Res.string.recovery_taken, aquarium?.name.orEmpty()),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                CloseAction(actions.onDismiss)
+            }
             SharingStep.JOINED -> {
                 Text(
                     stringResource(Res.string.join_done, state.joinAquariumName.orEmpty()),
@@ -172,12 +195,15 @@ internal fun SharingContent(
         if (aquarium != null && state.step in StepsWithParticipants && participants.size > 1) {
             Participants(participants, ownAccountId, isOwner = !aquarium.isMember, state.isWorking, actions)
         }
-        if (state.step == SharingStep.MEMBER && aquarium != null) LeaveAction(aquarium.name, state.isWorking, actions.onLeave)
+        if (state.step in LeavingSteps && aquarium != null) LeaveAction(aquarium.name, state.isWorking, actions.onLeave)
     }
 }
 
 private val StepsWithParticipants =
-    setOf(SharingStep.INVITATION, SharingStep.NO_INVITATION, SharingStep.FULL, SharingStep.MEMBER)
+    setOf(SharingStep.INVITATION, SharingStep.NO_INVITATION, SharingStep.FULL, SharingStep.MEMBER, SharingStep.RECOVERY)
+
+/** Declining to recover an Aquarium is leaving it. */
+private val LeavingSteps = setOf(SharingStep.MEMBER, SharingStep.RECOVERY)
 
 @Composable
 private fun refusalText(refusal: JoinRefusal?, aquariumName: String): String = when (refusal) {

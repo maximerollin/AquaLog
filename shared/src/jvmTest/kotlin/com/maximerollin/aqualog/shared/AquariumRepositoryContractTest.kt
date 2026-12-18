@@ -94,6 +94,7 @@ class AquariumRepositoryContractTest {
             connection.execSQL("ALTER TABLE task_occurrences DROP COLUMN maintenanceActionType")
             connection.execSQL("ALTER TABLE aquariums DROP COLUMN proCovered")
             connection.execSQL("ALTER TABLE aquariums DROP COLUMN isMember")
+            connection.execSQL("ALTER TABLE aquariums DROP COLUMN awaitingRecovery")
             connection.execSQL("DROP TABLE aquarium_participants")
             listOf("sessions", "measurements", "maintenance_actions", "session_events", "tasks", "task_occurrences").forEach {
                 connection.execSQL("ALTER TABLE $it DROP COLUMN createdBy")

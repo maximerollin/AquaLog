@@ -704,6 +704,13 @@
     <string name="sharing_leave_title">„%1$s“ verlassen?</string>
     <string name="sharing_leave_description">Es verschwindet von Ihrem Smartphone. Ihre Einträge bleiben für die anderen erhalten. Für eine Rückkehr brauchen Sie eine neue Einladung.</string>
     <string name="sharing_leave_confirm">Verlassen</string>
+    <string name="recovery_title">„%1$s“ ohne Besitzer/in</string>
+    <string name="recovery_explanation">Die Person, der es gehörte, hat ihr Konto gelöscht. Übernehmen Sie es, um Besitzer/in zu werden: Dann können Sie einladen, Teilnehmende entfernen und es archivieren. Sie können es auch verlassen. Bis dahin können alle es weiter nutzen.</string>
+    <string name="recovery_action">Aquarium übernehmen</string>
+    <string name="recovery_row_description">Besitzer/in hat das Konto gelöscht</string>
+    <string name="recovery_done">Sie sind jetzt Besitzer/in von „%1$s“ und können Personen einladen und entfernen.</string>
+    <string name="recovery_taken">Eine andere teilnehmende Person hat „%1$s“ bereits übernommen. Sie bleiben dabei.</string>
+    <string name="delete_account_shared_aquariums">Geteilte Aquarien werden nicht gelöscht: Die Teilnehmenden können sie übernehmen. Ihre Einträge in den Aquarien anderer bleiben dort, ohne Ihren Namen.</string>
     <string name="sharing_error_offline">Keine Verbindung. Zum Teilen ist Internet nötig.</string>
     <string name="sharing_error_failed">Das hat nicht geklappt. Versuchen Sie es gleich noch einmal.</string>
     <string name="join_title">Einem Aquarium beitreten</string>

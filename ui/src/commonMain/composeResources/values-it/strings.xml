@@ -704,6 +704,13 @@
     <string name="sharing_leave_title">Lasciare «%1$s»?</string>
     <string name="sharing_leave_description">Scomparirà dal tuo telefono. Ciò che hai registrato resta agli altri partecipanti. Per tornare servirà un nuovo invito.</string>
     <string name="sharing_leave_confirm">Lascia</string>
+    <string name="recovery_title">«%1$s» non ha più un proprietario</string>
+    <string name="recovery_explanation">La persona a cui apparteneva ha eliminato il suo account. Recuperalo per diventarne proprietario: potrai invitare, rimuovere partecipanti e archiviarlo. Puoi anche lasciarlo. Nel frattempo tutti possono continuare a usarlo.</string>
+    <string name="recovery_action">Recupera l’acquario</string>
+    <string name="recovery_row_description">Il proprietario ha eliminato il suo account</string>
+    <string name="recovery_done">Ora sei il proprietario di «%1$s». Puoi invitare e rimuovere partecipanti.</string>
+    <string name="recovery_taken">Un altro partecipante ha già recuperato «%1$s». Resti partecipante.</string>
+    <string name="delete_account_shared_aquariums">I tuoi acquari condivisi non vengono eliminati: i partecipanti potranno recuperarli. Ciò che hai registrato negli acquari degli altri resta lì, senza il tuo nome.</string>
     <string name="sharing_error_offline">Nessuna connessione. Per condividere serve internet.</string>
     <string name="sharing_error_failed">L’operazione non è riuscita. Riprova tra poco.</string>
     <string name="join_title">Unisciti a un acquario</string>

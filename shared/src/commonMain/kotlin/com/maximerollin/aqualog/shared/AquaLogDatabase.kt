@@ -37,6 +37,8 @@ data class AquariumEntity(
     @ColumnInfo(defaultValue = "0") val proCovered: Boolean = false,
     /** Server-owned like [proCovered]: the account is a Member, the Aquarium is someone else's. */
     @ColumnInfo(defaultValue = "0") val isMember: Boolean = false,
+    /** Server-owned like [proCovered]: the owner deleted their account, and a Member may recover the Aquarium. */
+    @ColumnInfo(defaultValue = "0") val awaitingRecovery: Boolean = false,
 )
 
 /** Who shares each Aquarium, replaced by each pull. */
@@ -523,7 +525,11 @@ abstract class AquariumDao {
     open suspend fun updateAquarium(aquarium: AquariumEntity, syncOperation: SyncOperationEntity): AquariumEntity {
         val existing = requireNotNull(getSetup(aquarium.id)) { "Aquarium does not exist" }.aquarium
         // Pro coverage and whose Aquarium it is only come from the server.
-        val stored = aquarium.copy(proCovered = existing.proCovered, isMember = existing.isMember)
+        val stored = aquarium.copy(
+            proCovered = existing.proCovered,
+            isMember = existing.isMember,
+            awaitingRecovery = existing.awaitingRecovery,
+        )
         upsertAquarium(stored)
         insertSyncOperations(listOf(syncOperation))
         return stored
@@ -1212,6 +1218,9 @@ abstract class SyncDao : AquariumRemovalDao() {
     @Query("UPDATE aquariums SET isMember = :isMember WHERE id = :id AND isMember != :isMember")
     protected abstract suspend fun updateIsMember(id: String, isMember: Boolean)
 
+    @Query("UPDATE aquariums SET awaitingRecovery = :awaiting WHERE id = :id AND awaitingRecovery != :awaiting")
+    protected abstract suspend fun updateAwaitingRecovery(id: String, awaiting: Boolean)
+
     @Query("SELECT * FROM aquarium_participants")
     protected abstract suspend fun allParticipants(): List<AquariumParticipantEntity>
 
@@ -1251,7 +1260,7 @@ abstract class SyncDao : AquariumRemovalDao() {
 
     /**
      * Applies what only the server knows to every pulled row, whatever its version or a pending local edit: the
-     * owner's Pro coverage (computed from their entitlement), whose Aquarium it is, and each row's author (backfilled on existing rows,
+     * owner's Pro coverage (computed from their entitlement), whose Aquarium it is, whether it waits for a Member to recover it, and each row's author (backfilled on existing rows,
      * cleared when a participant deletes their account, both without a new version).
      */
     private suspend fun applyServerFields(
@@ -1266,6 +1275,7 @@ abstract class SyncDao : AquariumRemovalDao() {
         aquariums.forEach {
             updateProCoverage(it.id, it.proCovered)
             updateIsMember(it.id, it.isMember)
+            updateAwaitingRecovery(it.id, it.awaitingRecovery)
         }
         sessions.forEach { updateSessionAuthor(it.id, it.createdBy) }
         measurements.forEach { updateMeasurementAuthor(it.id, it.createdBy) }
@@ -1507,7 +1517,7 @@ abstract class SyncDao : AquariumRemovalDao() {
         AssistantDismissalEntity::class,
         InhabitantEntity::class,
     ],
-    version = 21,
+    version = 22,
     exportSchema = true,
 )
 @ConstructedBy(AquaLogDatabaseConstructor::class)
@@ -1554,6 +1564,7 @@ fun createAquaLogDatabase(
         MIGRATION_18_19,
         MIGRATION_19_20,
         MIGRATION_20_21,
+        MIGRATION_21_22,
     )
     .build()
 
@@ -1761,4 +1772,9 @@ private val MIGRATION_20_21 = Migration(20, 21) { connection ->
         "CREATE TABLE IF NOT EXISTS aquarium_participants (aquariumId TEXT NOT NULL, accountId TEXT NOT NULL, " +
             "isOwner INTEGER NOT NULL, displayName TEXT, PRIMARY KEY(aquariumId, accountId))",
     )
+}
+
+/** Aquariums whose owner deleted their account: unknown until the next pull. */
+private val MIGRATION_21_22 = Migration(21, 22) { connection ->
+    connection.execSQL("ALTER TABLE aquariums ADD COLUMN awaitingRecovery INTEGER NOT NULL DEFAULT 0")
 }

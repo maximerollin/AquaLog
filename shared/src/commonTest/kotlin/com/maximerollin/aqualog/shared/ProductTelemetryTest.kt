@@ -21,6 +21,9 @@ class ProductTelemetryTest {
             ProductEvent.PurchaseConfirmed(ProProduct.ANNUAL),
             ProductEvent.InvitationShown,
             ProductEvent.InvitationAccepted,
+            ProductEvent.MemberLeft,
+            ProductEvent.MemberRemoved,
+            ProductEvent.AquariumRecovered,
             ProductEvent.EntitlementConfirmed(active = true, product = ProProduct.ANNUAL),
         ).map(ProductAnalyticsSchema::encode)
 
@@ -38,6 +41,9 @@ class ProductTelemetryTest {
                 "purchase_confirmed",
                 "invitation_shown",
                 "invitation_accepted",
+                "member_left",
+                "member_removed",
+                "aquarium_recovered",
                 "entitlement_confirmed",
             ),
             payloads.map(AnalyticsPayload::name),

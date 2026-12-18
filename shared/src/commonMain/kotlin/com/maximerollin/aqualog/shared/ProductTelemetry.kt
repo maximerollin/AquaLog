@@ -80,6 +80,15 @@ sealed interface ProductEvent {
 
     /** Someone joined a shared Aquarium from this phone. */
     data object InvitationAccepted : ProductEvent
+
+    /** A Member left a shared Aquarium, or declined to recover it. */
+    data object MemberLeft : ProductEvent
+
+    /** The owner removed a Member. */
+    data object MemberRemoved : ProductEvent
+
+    /** A Member recovered an Aquarium whose owner deleted their account. */
+    data object AquariumRecovered : ProductEvent
     data class EntitlementConfirmed(val active: Boolean, val product: ProProduct) : ProductEvent
 }
 
@@ -167,6 +176,9 @@ object ProductAnalyticsSchema {
         ),
         "invitation_shown" to emptyMap(),
         "invitation_accepted" to emptyMap(),
+        "member_left" to emptyMap(),
+        "member_removed" to emptyMap(),
+        "aquarium_recovered" to emptyMap(),
         "entitlement_confirmed" to mapOf(
             "active" to PropertyRule(type = ValueType.FLAG),
             "product" to PropertyRule(allowedCategories = ProProduct.entries.mapTo(mutableSetOf()) { it.wireValue }),
@@ -219,6 +231,9 @@ object ProductAnalyticsSchema {
             )
             ProductEvent.InvitationShown -> AnalyticsPayload("invitation_shown")
             ProductEvent.InvitationAccepted -> AnalyticsPayload("invitation_accepted")
+            ProductEvent.MemberLeft -> AnalyticsPayload("member_left")
+            ProductEvent.MemberRemoved -> AnalyticsPayload("member_removed")
+            ProductEvent.AquariumRecovered -> AnalyticsPayload("aquarium_recovered")
             is ProductEvent.EntitlementConfirmed -> AnalyticsPayload(
                 "entitlement_confirmed",
                 mapOf(

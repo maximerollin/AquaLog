@@ -80,6 +80,9 @@ class AquariumSharingCoordinatorTest {
         override suspend fun leave(session: SyncSession, aquariumId: String) = answer("leave", session) { }
         override suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String) =
             answer("remove:$accountId", session) { }
+        var recovery = RecoveryStatus.RECOVERED
+        override suspend fun recoverAquarium(session: SyncSession, aquariumId: String) =
+            answer("recover:$aquariumId", session) { recovery }
     }
 
     private class Fixture(signedIn: Boolean = true) {
@@ -110,6 +113,26 @@ class AquariumSharingCoordinatorTest {
     }
 
     private fun created(token: String) = InvitationAnswer(InvitationStatus.CREATED, token = token, expiresAtEpochMillis = 5L)
+
+    @Test
+    fun `recovering sends what is pending first and pulls the new owner after`() = runTest {
+        val f = Fixture()
+        assertEquals(SharingResult.Success(RecoveryStatus.RECOVERED), f.sharing.recover("salon"))
+        assertEquals(listOf("sync", "recover:salon", "sync"), f.gateway.calls)
+
+        f.gateway.calls.clear()
+        f.gateway.recovery = RecoveryStatus.TAKEN
+        assertEquals(SharingResult.Success(RecoveryStatus.TAKEN), f.sharing.recover("salon"))
+        f.gateway.failure = SyncNetworkException("offline")
+        assertEquals(SharingResult.Offline, f.sharing.recover("salon"))
+        f.database.close()
+    }
+
+    @Test
+    fun `an unknown recovery answer from a later server recovers nothing`() {
+        assertEquals(RecoveryStatus.TAKEN, RecoveryStatus.fromWireValue("taken"))
+        assertEquals(RecoveryStatus.UNAVAILABLE, RecoveryStatus.fromWireValue("something new"))
+    }
 
     @Test
     fun `a link shown before is shown again while it works`() = runTest {

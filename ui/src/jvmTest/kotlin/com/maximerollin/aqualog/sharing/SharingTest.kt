@@ -37,6 +37,7 @@ import com.maximerollin.aqualog.shared.InvitationTokenStorage
 import com.maximerollin.aqualog.shared.ProductEvent
 import com.maximerollin.aqualog.shared.ProductTelemetry
 import com.maximerollin.aqualog.shared.RoomAquariumRepository
+import com.maximerollin.aqualog.shared.RecoveryStatus
 import com.maximerollin.aqualog.shared.SyncNetworkException
 import com.maximerollin.aqualog.shared.SyncRunResult
 import com.maximerollin.aqualog.shared.SyncSession
@@ -63,6 +64,7 @@ import kotlinx.coroutines.withTimeout
 
 private const val TOKEN = "abcdefghijklmnopqrstuvwxyz_-0123"
 private val salon = Aquarium("salon", "Salon", 120.0, VolumeUnit.LITERS, 0L)
+private val waitingSalon = salon.copy(isMember = true, awaitingRecovery = true)
 
 class QrCodeTest {
     /** Reads the drawn modules back with a real decoder, with the quiet border the white card gives. */
@@ -117,6 +119,11 @@ class SharingViewModelTest {
         }
         override suspend fun leave(session: SyncSession, aquariumId: String) { left = true }
         override suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String) = Unit
+        var recovery = RecoveryStatus.RECOVERED
+        override suspend fun recoverAquarium(session: SyncSession, aquariumId: String): RecoveryStatus {
+            if (offline) throw SyncNetworkException()
+            return recovery
+        }
     }
     private val tokens = object : InvitationTokenStorage {
         override suspend fun ownedToken(aquariumId: String): String? = null
@@ -168,6 +175,7 @@ class SharingViewModelTest {
         viewModel.createInvitation()
         viewModel.removeMember("lea")
         assertEquals(SharingStep.NO_INVITATION, viewModel.uiState.value.step)
+        assertEquals(listOf(ProductEvent.InvitationShown, ProductEvent.InvitationShown, ProductEvent.MemberRemoved), events)
     }
 
     @Test
@@ -227,7 +235,60 @@ class SharingViewModelTest {
         // Forgetting the local copy goes through the database, on its own threads.
         runBlocking { withTimeout(5_000) { viewModel.uiState.first { it.step == SharingStep.CLOSED } } }
         assertEquals(true, gateway.left)
-        assertEquals(emptyList(), events)
+        assertEquals(listOf<ProductEvent>(ProductEvent.MemberLeft), events)
+    }
+
+    private val waiting = salon.copy(isMember = true, awaitingRecovery = true)
+
+    @Test
+    fun `recovery is offered once per start, never over another sheet`() {
+        val viewModel = viewModel()
+        viewModel.openInvitation(link)
+        viewModel.offerRecovery(waiting)
+        assertEquals(SharingStep.JOIN, viewModel.uiState.value.step)
+        viewModel.close()
+
+        viewModel.offerRecovery(waiting)
+        assertEquals(SharingStep.RECOVERY, viewModel.uiState.value.step)
+        viewModel.close()
+        viewModel.offerRecovery(waiting)
+        assertEquals(SharingStep.CLOSED, viewModel.uiState.value.step)
+        // Asked for from More, it is there again.
+        viewModel.open(waiting)
+        assertEquals(SharingStep.RECOVERY, viewModel.uiState.value.step)
+        viewModel.offerRecovery(salon.copy(isMember = true))
+        assertEquals(SharingStep.RECOVERY, viewModel.uiState.value.step)
+    }
+
+    @Test
+    fun `the first Member to recover becomes the owner, a later one is told`() {
+        val viewModel = viewModel()
+        viewModel.offerRecovery(waiting)
+        viewModel.recover()
+        assertEquals(SharingStep.RECOVERED, viewModel.uiState.value.step)
+        assertEquals(listOf<ProductEvent>(ProductEvent.AquariumRecovered), events)
+
+        gateway.recovery = RecoveryStatus.TAKEN
+        viewModel.open(waiting)
+        viewModel.recover()
+        assertEquals(SharingStep.RECOVERY_TAKEN, viewModel.uiState.value.step)
+
+        gateway.offline = true
+        viewModel.open(waiting)
+        viewModel.recover()
+        assertEquals(SharingStep.RECOVERY, viewModel.uiState.value.step)
+        assertEquals(SharingError.OFFLINE, viewModel.uiState.value.error)
+        assertEquals(listOf<ProductEvent>(ProductEvent.AquariumRecovered), events)
+    }
+
+    @Test
+    fun `declining to recover is leaving`() {
+        val viewModel = viewModel()
+        viewModel.offerRecovery(waiting)
+        viewModel.leave()
+        runBlocking { withTimeout(5_000) { viewModel.uiState.first { it.step == SharingStep.CLOSED } } }
+        assertEquals(true, gateway.left)
+        assertEquals(listOf<ProductEvent>(ProductEvent.MemberLeft), events)
     }
 
     @Test
@@ -425,6 +486,30 @@ class SharingSheetSemanticsTest {
             assertEquals(0, left)
             onNodeWithText("Quitter").performClick()
             assertEquals(1, left)
+        }
+    }
+
+    @Test
+    fun `a waiting Aquarium can be recovered, put off or left`() {
+        var recovered = 0
+        var left = 0
+        var dismissed = 0
+        sheet(
+            SharingUiState(SharingStep.RECOVERY, waitingSalon),
+            SharingActions(onRecover = { recovered++ }, onLeave = { left++ }, onDismiss = { dismissed++ }),
+            participants = everyone.filterNot { it.isOwner },
+            own = "lea",
+        ) {
+            onNodeWithText("« Salon » n’a plus de propriétaire").assertExists()
+            onNodeWithText("Propriétaire").assertDoesNotExist()
+            onNodeWithText("Récupérer l’aquarium").performClick()
+            onNodeWithText("Pas maintenant").performClick()
+            onNodeWithText("Quitter cet aquarium").performScrollTo().performClick()
+            onNodeWithText("Quitter").performClick()
+        }
+        assertEquals(listOf(1, 1, 1), listOf(recovered, dismissed, left))
+        sheet(SharingUiState(SharingStep.RECOVERED, waitingSalon), own = "lea") {
+            onNodeWithText("Vous êtes maintenant propriétaire de « Salon ». Vous pouvez inviter et retirer des participants.").assertExists()
         }
     }
 

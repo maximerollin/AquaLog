@@ -116,6 +116,9 @@ private fun SharingHost(
     LaunchedEffect(accountId) {
         if (accountId != null && sharing.step == SharingStep.ACCOUNT) sharingViewModel.retry()
     }
+    // An Aquarium whose owner deleted their account is offered for recovery at each start until someone answers.
+    val waiting = home.aquariums.firstOrNull { it.awaitingRecovery }
+    LaunchedEffect(waiting, sharing.step == SharingStep.CLOSED) { waiting?.let(sharingViewModel::offerRecovery) }
     // Pro lifts the limit that stopped the invitation.
     LaunchedEffect(home.accountProActive) {
         if (home.accountProActive && sharing.step == SharingStep.JOIN_LIMIT) sharingViewModel.retry()
@@ -137,6 +140,7 @@ private fun SharingHost(
             onLeave = sharingViewModel::leave,
             onRetry = sharingViewModel::retry,
             onAcceptInvitation = sharingViewModel::acceptInvitation,
+            onRecover = sharingViewModel::recover,
             onOpenPaywall = homeViewModel::openInvitationPaywall,
             onOpenAquarium = { id ->
                 sharingViewModel.close()
