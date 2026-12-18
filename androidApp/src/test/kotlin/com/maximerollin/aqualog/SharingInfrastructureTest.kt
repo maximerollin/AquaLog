@@ -8,9 +8,7 @@ import java.net.URI
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.w3c.dom.Element
 
@@ -53,13 +51,5 @@ class SharingInfrastructureTest {
 
         val made = listOf("fr", "en", "de", "it", "es", "nl").map { URI(InvitationLink.of("t".repeat(32), it)).path }.toSet()
         assertEquals(made, values("pathPrefix").toSet())
-    }
-
-    @Test
-    fun `sharing is offered on the internal track only until it is released`() {
-        assertTrue(sharingIsOffered("internal"))
-        assertTrue(sharingIsOffered("local"))
-        assertFalse(sharingIsOffered("alpha"))
-        assertFalse(sharingIsOffered("production"))
     }
 }

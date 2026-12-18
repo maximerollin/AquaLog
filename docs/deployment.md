@@ -78,7 +78,7 @@ Les invitations (#100) sont des liens `https://aquagenda-website.vercel.app/join
 
 - Android n’ouvre ces liens directement dans l’app que si `/.well-known/assetlinks.json`, servi par le site, contient l’empreinte du certificat de signature de Google Play. Après une installation depuis Google Play : `adb shell pm get-app-links com.maximerollin.aquagenda` doit afficher `verified`.
 - Une version installée depuis Android Studio n’est pas vérifiée, c’est normal : `adb shell am start -a android.intent.action.VIEW -d "<lien>" com.maximerollin.aquagenda`.
-- Inviter n’est proposé que sur la piste interne (`sharingIsOffered`) tant que #103 n’est pas faite : si le propriétaire supprime son compte, l’Aquarium disparaît pour tous ses participants.
+- Le partage est proposé sur toutes les pistes. Avant de publier une version qui le propose, appliquer `20261218100000_aquarium_recovery.sql` : sans elle, un propriétaire qui supprime son compte efface l’Aquarium de tous ses participants.
 
 ## Qualification locale
 
