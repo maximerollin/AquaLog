@@ -26,7 +26,7 @@ select is((select count(*) from public.aquariums), 0::bigint, 'deleted owner see
 select is((select count(*) from public.sessions), 0::bigint, 'deleted owner sees no session');
 select is((select count(*) from public.inhabitants), 0::bigint, 'deleted owner sees no inhabitant');
 select ok(
-    pg_catalog.pg_get_functiondef('public.delete_account_data(text)'::regprocedure) like '%delete from public.inhabitants where account_id%',
+    pg_catalog.pg_get_functiondef('public.delete_owned_account_rows(uuid)'::regprocedure) like '%delete from public.inhabitants where account_id%',
     'account deletion lists the inhabitants explicitly'
 );
 
