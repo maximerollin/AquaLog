@@ -12,7 +12,9 @@ imports, without them.
 
 Sharing an Aquarium (#100) is optional and needs an account. Its participants, six at most, see each other's display
 name, which each person types, and everything recorded in that Aquarium; never an e-mail address. The server stores who
-takes part, since when, and who recorded each row. An invitation link holds a random token, valid seven days: the server
+takes part, since when, who recorded each row and who last did, skipped or moved each Tâche. The Chronologie and the
+spreadsheet export of a shared Aquarium show those names, so an export made by one participant contains the others'
+display names. An invitation link holds a random token, valid seven days: the server
 keeps only its hash, the owner's phone keeps it encrypted, and it is placed after the `#` so the website never receives
 it. It is never written to a log, an analytics event or a crash report. An invitation opened without an account is kept
 encrypted until it is answered. QR codes are read by Google's own scanner: the app neither asks for the camera nor

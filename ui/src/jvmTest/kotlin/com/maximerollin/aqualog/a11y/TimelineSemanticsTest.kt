@@ -1,6 +1,7 @@
 package com.maximerollin.aqualog.a11y
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import com.maximerollin.aqualog.TimelineUiState
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.BuiltInParameter
+import com.maximerollin.aqualog.shared.EntryAuthor
 import com.maximerollin.aqualog.shared.MaintenanceAction
 import com.maximerollin.aqualog.shared.MaintenanceActionType
 import com.maximerollin.aqualog.shared.Measurement
@@ -83,6 +85,25 @@ class TimelineSemanticsTest {
                 .fetchSemanticsNode()
             val spoken = card.config[SemanticsProperties.StateDescription]
             assertTrue("7.8" in spoken && "outside your indicative range" in spoken, spoken)
+        }
+    }
+
+    @Test
+    fun `a session card of a shared Aquarium says who recorded it beside its time`() = withEnglish {
+        runComposeUiTest {
+            setContent {
+                AquaLogTheme(false) {
+                    Column {
+                        TimelineSessionCard(entry, showAquarium = false, onClick = {}, author = EntryAuthor.Participant("Léa"))
+                        TimelineSessionCard(entry, showAquarium = false, onClick = {}, author = EntryAuthor.You)
+                        TimelineSessionCard(entry, showAquarium = false, onClick = {}, author = EntryAuthor.FormerParticipant)
+                        TimelineSessionCard(entry, showAquarium = false, onClick = {}, author = EntryAuthor.Participant(null))
+                    }
+                }
+            }
+            listOf("Léa · ", "You · ", "Former participant · ", "Participant · ").forEach {
+                onNodeWithText(it, substring = true, useUnmergedTree = true).assertExists()
+            }
         }
     }
 

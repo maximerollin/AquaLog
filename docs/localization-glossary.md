@@ -20,6 +20,7 @@ Les catalogues conservent les mêmes concepts métier, sans transformer les rep�
 | Trial | Trial | Essai | Testzeitraum | Prova | Prueba |
 | Intervention | Intervention | Intervention | Eingriff | Intervento | Intervención |
 | Participant (of a shared Aquarium) | Participant | Participant | Teilnehmende | Partecipante | Participante |
+| Former participant (left, or deleted their account) | Former participant | Ancien participant | Ehemalige teilnehmende Person | Ex partecipante | Ex participante |
 | Owner (of a shared Aquarium) | Owner | Propriétaire | Besitzer/in | Proprietario | Propietario |
 | Invitation | Invitation | Invitation | Einladung | Invito | Invitación |
 | Recover (an Aquarium whose owner deleted their account) | Recover | Récupérer | Übernehmen | Recuperare | Recuperar |

@@ -43,6 +43,9 @@ interface AquariumRepository {
     /** Forgets an Aquarium the account just left, without waiting for the next pull. */
     suspend fun forgetSharedAquarium(aquariumId: String) = Unit
 
+    /** Ids of the rows changed here that the server has not accepted yet: the server has not named their author. */
+    fun observeChangedHereIds(): Flow<Set<String>> = flowOf(emptySet())
+
     /** Only the owner archives: the server keeps their choice whatever a Member sends. */
     suspend fun archiveAquarium(aquariumId: String): Aquarium
 
@@ -278,6 +281,8 @@ class RoomAquariumRepository(
             participants.map { AquariumParticipant(it.aquariumId, it.accountId, it.isOwner, it.displayName) }
                 .groupBy(AquariumParticipant::aquariumId)
         }
+
+    override fun observeChangedHereIds(): Flow<Set<String>> = syncDao.observePendingEntityIds().map { it.toSet() }
 
     override suspend fun forgetSharedAquarium(aquariumId: String) {
         if (aquariumDao.getSetup(aquariumId)?.aquarium?.isMember == true) syncDao.removeAquariums(listOf(aquariumId))
@@ -1158,6 +1163,7 @@ private fun TaskOccurrence.toEntity() = TaskOccurrenceEntity(
     resolvedAtEpochMillis = resolvedAtEpochMillis,
     maintenanceActionType = maintenanceActionType?.storageValue,
     createdBy = createdBy,
+    resolvedBy = resolvedBy,
 )
 
 private fun TaskOccurrenceEntity.toDomain() = TaskOccurrence(
@@ -1172,6 +1178,7 @@ private fun TaskOccurrenceEntity.toDomain() = TaskOccurrence(
     resolvedAtEpochMillis = resolvedAtEpochMillis,
     maintenanceActionType = maintenanceActionType?.let(MaintenanceActionType::fromStorageValue),
     createdBy = createdBy,
+    resolvedBy = resolvedBy,
 )
 
 private fun TaskOccurrence.following(date: TaskDate, minute: Int?, zone: String) = copy(
@@ -1183,6 +1190,7 @@ private fun TaskOccurrence.following(date: TaskDate, minute: Int?, zone: String)
     resolvedAtEpochMillis = null,
     // Created here: the server names its author once pushed.
     createdBy = null,
+    resolvedBy = null,
 )
 
 private fun AquariumEntity.toDomain() = Aquarium(

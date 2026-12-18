@@ -264,6 +264,8 @@ data class TaskOccurrenceEntity(
     val resolvedAtEpochMillis: Long?,
     val maintenanceActionType: String? = null,
     val createdBy: String? = null,
+    /** Server-owned like [createdBy]: who resolved it; cleared here when resolved here, until the server says. */
+    val resolvedBy: String? = null,
 )
 
 /** Local-only: which Session last dismissed an assistant card of [kind] for an Aquarium. */
@@ -717,7 +719,7 @@ abstract class TaskDao {
         timeZoneId: String,
     ): TaskOccurrenceEntity?
 
-    @Query("UPDATE task_occurrences SET resolution = :resolution, resolvedAtEpochMillis = :resolvedAt WHERE id = :occurrenceId AND resolution IS NULL")
+    @Query("UPDATE task_occurrences SET resolution = :resolution, resolvedAtEpochMillis = :resolvedAt, resolvedBy = NULL WHERE id = :occurrenceId AND resolution IS NULL")
     protected abstract suspend fun markResolved(occurrenceId: String, resolution: String, resolvedAt: Long): Int
 
     // An archived Aquarium is out of reach: its Occurrences must neither be listed nor remind.
@@ -1116,6 +1118,9 @@ abstract class SyncDao : AquariumRemovalDao() {
     @Query("SELECT MIN(nextAttemptAtEpochMillis) FROM sync_operations WHERE nextAttemptAtEpochMillis > 0")
     abstract suspend fun nextOperationRetryAtEpochMillis(): Long?
 
+    @Query("SELECT DISTINCT entityId FROM sync_operations")
+    abstract fun observePendingEntityIds(): Flow<List<String>>
+
     @Query("SELECT * FROM sync_runtime_state WHERE singletonId = 1")
     abstract fun observeRuntimeState(): Flow<SyncRuntimeStateEntity?>
 
@@ -1258,10 +1263,13 @@ abstract class SyncDao : AquariumRemovalDao() {
     @Query("UPDATE task_occurrences SET createdBy = :createdBy WHERE id = :id AND createdBy IS NOT :createdBy")
     protected abstract suspend fun updateTaskOccurrenceAuthor(id: String, createdBy: String?)
 
+    @Query("UPDATE task_occurrences SET resolvedBy = :resolvedBy WHERE id = :id AND resolvedBy IS NOT :resolvedBy")
+    protected abstract suspend fun updateTaskOccurrenceResolver(id: String, resolvedBy: String?)
+
     /**
      * Applies what only the server knows to every pulled row, whatever its version or a pending local edit: the
-     * owner's Pro coverage (computed from their entitlement), whose Aquarium it is, whether it waits for a Member to recover it, and each row's author (backfilled on existing rows,
-     * cleared when a participant deletes their account, both without a new version).
+     * owner's Pro coverage (computed from their entitlement), whose Aquarium it is, whether it waits for a Member to recover it, and each row's author and each
+     * Occurrence's resolver (backfilled on existing rows, cleared when a participant deletes their account, both without a new version).
      */
     private suspend fun applyServerFields(
         aquariums: List<AquariumEntity>,
@@ -1282,7 +1290,10 @@ abstract class SyncDao : AquariumRemovalDao() {
         actions.forEach { updateActionAuthor(it.id, it.createdBy) }
         events.forEach { updateEventAuthor(it.id, it.createdBy) }
         tasks.forEach { updateTaskAuthor(it.id, it.createdBy) }
-        taskOccurrences.forEach { updateTaskOccurrenceAuthor(it.id, it.createdBy) }
+        taskOccurrences.forEach {
+            updateTaskOccurrenceAuthor(it.id, it.createdBy)
+            updateTaskOccurrenceResolver(it.id, it.resolvedBy)
+        }
     }
 
     @Upsert
@@ -1517,7 +1528,7 @@ abstract class SyncDao : AquariumRemovalDao() {
         AssistantDismissalEntity::class,
         InhabitantEntity::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = true,
 )
 @ConstructedBy(AquaLogDatabaseConstructor::class)
@@ -1565,6 +1576,7 @@ fun createAquaLogDatabase(
         MIGRATION_19_20,
         MIGRATION_20_21,
         MIGRATION_21_22,
+        MIGRATION_22_23,
     )
     .build()
 
@@ -1777,4 +1789,9 @@ private val MIGRATION_20_21 = Migration(20, 21) { connection ->
 /** Aquariums whose owner deleted their account: unknown until the next pull. */
 private val MIGRATION_21_22 = Migration(21, 22) { connection ->
     connection.execSQL("ALTER TABLE aquariums ADD COLUMN awaitingRecovery INTEGER NOT NULL DEFAULT 0")
+}
+
+/** Who resolved each Occurrence: unknown until the next pull. */
+private val MIGRATION_22_23 = Migration(22, 23) { connection ->
+    connection.execSQL("ALTER TABLE task_occurrences ADD COLUMN resolvedBy TEXT")
 }
