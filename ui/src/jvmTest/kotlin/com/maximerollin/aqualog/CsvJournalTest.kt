@@ -30,6 +30,7 @@ class CsvJournalTest {
         measurement = "Mesure", maintenance = "Entretien", observation = "Observation", incident = "Incident", task = "Tâche",
         parameter = { if (it == BuiltInParameter.PH) "pH" else "Nitrates" },
         action = { "Changement d’eau" },
+        author = "Auteur",
     )
 
     @Test
@@ -68,13 +69,36 @@ class CsvJournalTest {
     }
 
     @Test
+    fun `a shared Aquarium says who did each line in a last column`() {
+        val authors = mapOf("m1" to "Léa", "m2" to "Léa", "a" to "Max", "e" to "Ancien participant", "t" to "Léa")
+        val csv = journal(decimalSeparator = ',', authorOf = { aquariumId, _, entityId -> authors[entityId].takeIf { aquariumId == "aq" } })
+
+        val lines = csv.removePrefix("\uFEFF").split("\r\n").dropLast(1)
+        assertEquals("Date;Aquarium;Type;Nom;Valeur;Unité;Note;Auteur", lines[0])
+        assertEquals(
+            listOf(
+                "2026-12-05 10:30;Salon;Mesure;Nitrates;10;mg/L;;Léa",
+                "2026-12-05 10:30;Salon;Mesure;pH;7,20;;;Léa",
+                "2026-12-05 10:30;Salon;Entretien;Changement d’eau;30,5;L;Prime;Max",
+                "2026-12-05 10:30;Salon;Observation;;;;Feuilles jaunes;Ancien participant",
+                "2026-12-07 09:00;Salon;Tâche;Nettoyer le filtre;;;;Léa",
+            ),
+            lines.drop(1),
+        )
+    }
+
+    @Test
     fun `a skipped Task is not in the journal`() {
         val csv = journal(decimalSeparator = ',', resolution = TaskResolution.IGNORED)
 
         assertTrue("Nettoyer le filtre" !in csv)
     }
 
-    private fun journal(decimalSeparator: Char, resolution: TaskResolution = TaskResolution.COMPLETED): String {
+    private fun journal(
+        decimalSeparator: Char,
+        resolution: TaskResolution = TaskResolution.COMPLETED,
+        authorOf: (String, String?, String) -> String? = { _, _, _ -> null },
+    ): String {
         val at = epoch(LocalDateTime.of(2026, 12, 5, 10, 30))
         val ph = definition("ph", BuiltInParameter.PH, "", 2, position = 1)
         val nitrate = definition("no3", BuiltInParameter.NITRATE, "mg/L", 0, position = 0)
@@ -93,7 +117,7 @@ class CsvJournalTest {
             minuteOfDay = null, timeZoneId = "Europe/Paris", resolution = resolution,
             resolvedAtEpochMillis = epoch(LocalDateTime.of(2026, 12, 7, 9, 0)),
         )
-        return buildCsvJournal(listOf(session), listOf(task), mapOf("aq" to "Salon"), labels, paris, decimalSeparator)
+        return buildCsvJournal(listOf(session), listOf(task), mapOf("aq" to "Salon"), labels, paris, decimalSeparator, authorOf)
     }
 
     private fun definition(id: String, parameter: BuiltInParameter, unit: String, precision: Int, position: Int) =

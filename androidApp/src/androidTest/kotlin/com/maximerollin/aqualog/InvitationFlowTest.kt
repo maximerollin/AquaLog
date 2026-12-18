@@ -26,6 +26,11 @@ import com.maximerollin.aqualog.shared.SyncCoordinator
 import com.maximerollin.aqualog.shared.SyncRunResult
 import com.maximerollin.aqualog.shared.SyncSession
 import com.maximerollin.aqualog.shared.SyncSessionProvider
+import com.maximerollin.aqualog.shared.TaskDate
+import com.maximerollin.aqualog.shared.TaskInput
+import com.maximerollin.aqualog.shared.TaskRecurrence
+import com.maximerollin.aqualog.shared.TaskResolution
+import com.maximerollin.aqualog.shared.TaskResolutionInput
 import com.maximerollin.aqualog.shared.TimelineFilter
 import com.maximerollin.aqualog.shared.VolumeUnit
 import com.maximerollin.aqualog.shared.createAndroidDatabaseBuilder
@@ -124,6 +129,63 @@ class InvitationFlowTest {
             }
         }
         owner.database.close()
+    }
+
+    /** What the Member records and does reaches the owner's Chronologie under the Member's name (#101). */
+    @Test
+    fun aMembersSessionAndTask_showWhoDidThem_inTheOwnersChronology() {
+        val configuration = SupabaseConfiguration.fromBuildConfig()
+        assumeTrue("Local Supabase URL and anon key are required", configuration.isConfigured)
+        val owner = Phone(configuration, "author-owner")
+        val member = Phone(configuration, "author-member")
+        val application = context.applicationContext as TestAquaLogApplication
+        runBlocking {
+            val setup = owner.repository.createConfiguredAquarium(
+                "Salon", 120.0, VolumeUnit.LITERS, AquariumProfile.ESTABLISHED,
+                OnboardingPresets.parametersFor(AquariumProfile.ESTABLISHED),
+            )
+            val aquariumId = setup.aquarium.id
+            val parameter = setup.parameters.first { it.isActive }
+            owner.repository.saveRapidSession(
+                RapidSessionInput(aquariumId, System.currentTimeMillis() - 60_000, UUID.randomUUID().toString(), mapOf(parameter.id to "24.5")),
+            )
+            val today = java.time.LocalDate.now()
+            owner.repository.createTask(
+                TaskInput(
+                    aquariumId, "Clean the filter", TaskRecurrence.WEEKLY, TaskDate(today.year, today.monthValue, today.dayOfMonth),
+                    null, java.time.ZoneId.systemDefault().id,
+                ),
+            )
+            assertTrue(owner.sharing.saveDisplayName("Max") is SharingResult.Success)
+            assertTrue(member.sharing.saveDisplayName("Léa") is SharingResult.Success)
+            val token = requireNotNull((owner.sharing.openInvitation(aquariumId) as SharingResult.Success).value.token)
+            assertTrue(member.sharing.acceptInvitation(token) is SharingResult.Success)
+
+            member.repository.saveRapidSession(
+                RapidSessionInput(aquariumId, System.currentTimeMillis(), UUID.randomUUID().toString(), mapOf(parameter.id to "25.5")),
+            )
+            val occurrence = member.repository.observePendingTaskOccurrences().first().single()
+            member.repository.resolveTaskOccurrence(
+                TaskResolutionInput(occurrence.id, TaskResolution.COMPLETED, System.currentTimeMillis()),
+            )
+            assertTrue(member.sync.runOnce() is SyncRunResult.Synchronized)
+            assertTrue(owner.sync.runOnce() is SyncRunResult.Synchronized)
+            assertEquals(member.session.accountId, owner.repository.observeResolvedTaskOccurrences().first().single().resolvedBy)
+            // Signed in as the owner, as account activation leaves it.
+            owner.repository.beginAccountMigration(owner.session.accountId, null)
+            owner.repository.completeAccountMigration(owner.session.accountId)
+        }
+        application.installRepository(owner.repository, owner.database)
+        application.qualificationSharingCoordinator = owner.sharing
+
+        opened(Intent(context, MainActivity::class.java)) {
+            waitFor("measured today", substring = true)
+            composeRule.onNode(hasLabel("History")).performClick()
+            waitFor("Léa · ", substring = true)
+            waitFor("You · ", substring = true)
+            waitFor("Completed · Léa · ", substring = true)
+        }
+        member.database.close()
     }
 
     /** The owner erases their account: the Member is offered the Aquarium at the next start, and owns it once recovered. */

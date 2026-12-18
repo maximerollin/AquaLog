@@ -141,6 +141,49 @@ class SharedAquariumRepositoryTest {
     }
 
     @Test
+    fun `who resolved an Occurrence comes from the server, and is cleared with a deleted account`() = runTest {
+        val f = Fixture()
+        val setup = f.aquarium()
+        val resolved = remoteSession(setup, author = "owner-account").let { copy ->
+            copy.copy(
+                taskOccurrences = copy.taskOccurrences.map {
+                    it.copy(resolution = TaskResolution.COMPLETED, resolvedAtEpochMillis = 1_699_500_000_000L, resolvedBy = "member-account")
+                },
+            )
+        }
+
+        f.pull(resolved)
+        val occurrence = f.repository.observeResolvedTaskOccurrences().first().single()
+        assertEquals("member-account", occurrence.resolvedBy)
+        assertEquals("owner-account", occurrence.createdBy)
+
+        f.pull(resolved.copy(taskOccurrences = resolved.taskOccurrences.map { it.copy(resolvedBy = null) }), sameVersion = true)
+        assertNull(f.repository.observeResolvedTaskOccurrences().first().single().resolvedBy)
+        f.database.close()
+    }
+
+    @Test
+    fun `a row changed here is this account's until the server accepts it`() = runTest {
+        val f = Fixture()
+        val setup = f.aquarium()
+        f.pull(remoteSession(setup, author = "owner-account"))
+        assertEquals(emptySet(), f.repository.observeChangedHereIds().first())
+
+        val pending = f.repository.observePendingTaskOccurrences().first().single()
+        val result = f.repository.resolveTaskOccurrence(
+            TaskResolutionInput(pending.id, TaskResolution.COMPLETED, 1_700_000_000_000L),
+        )
+
+        assertNull(result.resolved.resolvedBy)
+        val next = requireNotNull(result.nextOccurrence)
+        assertNull(next.createdBy)
+        assertEquals(setOf(pending.id, next.id), f.repository.observeChangedHereIds().first())
+        f.acknowledgeAll()
+        assertEquals(emptySet(), f.repository.observeChangedHereIds().first())
+        f.database.close()
+    }
+
+    @Test
     fun `local edits never wipe the server's coverage or authors`() = runTest {
         val f = Fixture()
         val setup = f.aquarium()

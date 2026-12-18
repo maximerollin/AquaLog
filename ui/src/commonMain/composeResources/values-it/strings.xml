@@ -199,6 +199,7 @@
     <string name="csv_column_value">Valore</string>
     <string name="csv_column_unit">Unità</string>
     <string name="csv_column_note">Nota</string>
+    <string name="csv_column_author">Autore</string>
     <string name="csv_type_measurement">Misurazione</string>
     <string name="csv_type_maintenance">Manutenzione</string>
     <string name="csv_type_observation">Osservazione</string>
@@ -696,6 +697,7 @@
     <string name="sharing_you">Tu</string>
     <string name="sharing_owner">Proprietario</string>
     <string name="sharing_unnamed">Partecipante</string>
+    <string name="entry_author_former">Ex partecipante</string>
     <string name="sharing_remove">Rimuovi</string>
     <string name="sharing_remove_named">Rimuovi %1$s</string>
     <string name="sharing_remove_title">Rimuovere %1$s?</string>

@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.maximerollin.aqualog.shared.AquariumParticipant
+import com.maximerollin.aqualog.shared.EntryAuthor
+import com.maximerollin.aqualog.shared.entryAuthor
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.proApplies
@@ -120,6 +122,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -436,6 +439,8 @@ data class HomeUiState(
     val archivedAquariums: List<Aquarium> = emptyList(),
     /** Who shares each Aquarium, by Aquarium id, the owner first. */
     val participants: Map<String, List<AquariumParticipant>> = emptyMap(),
+    /** Rows changed here and not yet accepted by the server: their author is this account, not yet named. */
+    val changedHereIds: Set<String> = emptySet(),
     val aquariumEditor: AquariumEditorUiState? = null,
     val step: OnboardingStep = OnboardingStep.WELCOME,
     val profile: AquariumProfile = AquariumProfile.ESTABLISHED,
@@ -506,6 +511,16 @@ val HomeUiState.accountProActive: Boolean get() = pro.purchaseStatus == ProPurch
 fun HomeUiState.proAppliesTo(aquariumId: String?): Boolean = proApplies(
     aquariums.firstOrNull { it.id == aquariumId } ?: setup?.aquarium?.takeIf { it.id == aquariumId },
     accountProActive,
+)
+
+/**
+ * Who did the entry [entityId] of [aquariumId], from its server author [authorId]; null when the Aquarium is not shared.
+ */
+fun HomeUiState.authorOf(aquariumId: String, authorId: String?, entityId: String): EntryAuthor? = entryAuthor(
+    authorId = authorId,
+    changedHere = entityId in changedHereIds,
+    ownAccountId = accountSettings.identity?.accountId,
+    participants = participants[aquariumId].orEmpty(),
 )
 
 /** Whether the Aquarium on screen has several participants. */
@@ -639,6 +654,11 @@ class HomeViewModel(
         viewModelScope.launch {
             aquariumRepository.observeParticipants().collect { participants ->
                 mutableUiState.update { it.copy(participants = participants) }
+            }
+        }
+        viewModelScope.launch {
+            aquariumRepository.observeChangedHereIds().distinctUntilChanged().collect { ids ->
+                mutableUiState.update { it.copy(changedHereIds = ids) }
             }
         }
         viewModelScope.launch {

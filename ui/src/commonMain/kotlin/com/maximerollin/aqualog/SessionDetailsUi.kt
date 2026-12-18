@@ -1,5 +1,6 @@
 package com.maximerollin.aqualog
 
+import com.maximerollin.aqualog.shared.EntryAuthor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,11 +64,14 @@ fun SessionDetailsScreen(
     showDeleteConfirmation: Boolean,
     viewModel: HomeViewModel,
     modifier: Modifier = Modifier,
+    /** Who recorded it; null where the Aquarium is not shared. */
+    author: EntryAuthor? = null,
 ) {
     val today = viewModel.today()
     SessionDetailsContent(
         recorded = recorded,
         setup = setup,
+        author = author,
         returnToTimeline = returnToTimeline,
         showDeleteConfirmation = showDeleteConfirmation,
         today = LocalDate.of(today.year, today.month, today.day),
@@ -101,6 +105,7 @@ internal fun SessionDetailsContent(
     today: LocalDate,
     actions: SessionDetailsActions,
     modifier: Modifier = Modifier,
+    author: EntryAuthor? = null,
 ) {
     val formatter = currentLocalizedFormatters()
     val aquarium = setup.aquarium
@@ -129,9 +134,12 @@ internal fun SessionDetailsContent(
                 WaterHeader(
                     aquarium = aquarium,
                     title = formatter.shortDateTime(occurredAt),
-                    subtitle = stringResource(
-                        Res.string.session_details_context, stringResource(Res.string.session_details), aquarium.name,
-                    ),
+                    subtitle = listOfNotNull(
+                        stringResource(
+                            Res.string.session_details_context, stringResource(Res.string.session_details), aquarium.name,
+                        ),
+                        author?.label(),
+                    ).joinToString(" · "),
                     leading = {
                         GlassIconButton(
                             AquagendaIcons.ArrowLeft,

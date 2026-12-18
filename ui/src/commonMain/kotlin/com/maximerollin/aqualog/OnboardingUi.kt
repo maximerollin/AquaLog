@@ -158,6 +158,7 @@ fun AquaLogContent(
         state.sessionDetail != null && state.setup != null -> SessionDetailsScreen(
             recorded = state.sessionDetail,
             setup = state.sessionDetailSetup ?: state.setup,
+            author = state.sessionDetail.session.let { state.authorOf(it.aquariumId, it.createdBy, it.id) },
             returnToTimeline = state.sessionDetailReturnsToTimeline,
             showDeleteConfirmation = state.showDeleteConfirmation,
             viewModel = viewModel,

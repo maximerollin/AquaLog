@@ -490,6 +490,7 @@ internal fun JSONObject.toTaskOccurrence() = TaskOccurrence(
     resolvedAtEpochMillis = if (isNull("resolved_at_epoch_millis")) null else getLong("resolved_at_epoch_millis"),
     maintenanceActionType = nullableString("maintenance_action_type")?.let(MaintenanceActionType::fromStorageValue),
     createdBy = nullableString("created_by"),
+    resolvedBy = nullableString("resolved_by"),
 )
 
 private fun JSONObject.putNullable(name: String, value: Any?): JSONObject = put(name, value ?: JSONObject.NULL)

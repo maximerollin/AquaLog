@@ -1,6 +1,7 @@
 package com.maximerollin.aqualog
 
 import com.maximerollin.aqualog.resources.Res
+import com.maximerollin.aqualog.resources.csv_column_author
 import com.maximerollin.aqualog.resources.csv_column_aquarium
 import com.maximerollin.aqualog.resources.csv_column_date
 import com.maximerollin.aqualog.resources.csv_column_name
@@ -13,14 +14,19 @@ import com.maximerollin.aqualog.resources.csv_type_maintenance
 import com.maximerollin.aqualog.resources.csv_type_measurement
 import com.maximerollin.aqualog.resources.csv_type_observation
 import com.maximerollin.aqualog.resources.csv_type_task
+import com.maximerollin.aqualog.resources.entry_author_former
+import com.maximerollin.aqualog.resources.sharing_unnamed
+import com.maximerollin.aqualog.resources.sharing_you
 import com.maximerollin.aqualog.shared.AquariumRepository
 import com.maximerollin.aqualog.shared.BuiltInParameter
+import com.maximerollin.aqualog.shared.EntryAuthor
 import com.maximerollin.aqualog.shared.EventType
 import com.maximerollin.aqualog.shared.MaintenanceActionType
 import com.maximerollin.aqualog.shared.TaskOccurrence
 import com.maximerollin.aqualog.shared.TaskResolution
 import com.maximerollin.aqualog.shared.TimelineFilter
 import com.maximerollin.aqualog.shared.TimelineSession
+import com.maximerollin.aqualog.shared.entryAuthor
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.getString
 import java.math.BigDecimal
@@ -39,11 +45,14 @@ class CsvJournalLabels(
     val task: String,
     val parameter: (BuiltInParameter) -> String,
     val action: (MaintenanceActionType) -> String,
+    /** Heading of the last column, who did each line: only there when an Aquarium of the journal is shared. */
+    val author: String = "",
 )
 
 /**
  * Every Session of every Aquarium, archived ones included, and every Task done, as one CSV that opens in Excel,
- * LibreOffice or Sheets: one line per Measurement, action, observation, incident or Task, oldest first.
+ * LibreOffice or Sheets: one line per Measurement, action, observation, incident or Task, oldest first. When an
+ * Aquarium is shared, a last column says who did each line ([authorOf] gives null where an Aquarium is not shared).
  *
  * Read by a spreadsheet of the person's region: UTF-8 with a byte-order mark (Excel otherwise misreads accents), `;`
  * between fields where the comma is the decimal separator, numbers in that separator without grouping, dates as
@@ -56,22 +65,32 @@ fun buildCsvJournal(
     labels: CsvJournalLabels,
     zone: ZoneId,
     decimalSeparator: Char,
+    authorOf: (aquariumId: String, authorId: String?, entityId: String) -> String? = { _, _, _ -> null },
 ): String {
     val separator = if (decimalSeparator == ',') ';' else ','
-    val rows = mutableListOf<Pair<Long, List<String>>>()
+    val rows = mutableListOf<Triple<Long, List<String>, String?>>()
     sessions.forEach { entry ->
         val at = entry.session.occurredAtEpochMillis
         val aquarium = entry.aquarium.name
+        val author = { authorId: String?, entityId: String -> authorOf(entry.aquarium.id, authorId, entityId) }
         entry.measurements.sortedBy { it.definition.position }.forEach { (measurement, definition) ->
-            rows += at to listOf(
-                aquarium, labels.measurement, labels.parameter(definition.parameter),
-                number(measurement.value, definition.precision, decimalSeparator), definition.unit, "",
+            rows += Triple(
+                at,
+                listOf(
+                    aquarium, labels.measurement, labels.parameter(definition.parameter),
+                    number(measurement.value, definition.precision, decimalSeparator), definition.unit, "",
+                ),
+                author(measurement.createdBy, measurement.id),
             )
         }
         entry.maintenanceActions.forEach { action ->
-            rows += at to listOf(
-                aquarium, labels.maintenance, labels.action(action.type),
-                action.quantity?.let { number(it, null, decimalSeparator) }.orEmpty(), action.unit.orEmpty(), action.product.orEmpty(),
+            rows += Triple(
+                at,
+                listOf(
+                    aquarium, labels.maintenance, labels.action(action.type),
+                    action.quantity?.let { number(it, null, decimalSeparator) }.orEmpty(), action.unit.orEmpty(), action.product.orEmpty(),
+                ),
+                author(action.createdBy, action.id),
             )
         }
         entry.events.forEach { event ->
@@ -79,20 +98,27 @@ fun buildCsvJournal(
                 EventType.OBSERVATION -> labels.observation
                 EventType.INCIDENT -> labels.incident
             }
-            rows += at to listOf(aquarium, type, "", "", "", event.note)
+            rows += Triple(at, listOf(aquarium, type, "", "", "", event.note), author(event.createdBy, event.id))
         }
     }
     resolvedTasks.filter { it.resolution == TaskResolution.COMPLETED }.forEach { task ->
         val at = task.resolvedAtEpochMillis ?: return@forEach
-        rows += at to listOf(aquariumNames[task.aquariumId].orEmpty(), labels.task, task.title, "", "", "")
+        rows += Triple(
+            at,
+            listOf(aquariumNames[task.aquariumId].orEmpty(), labels.task, task.title, "", "", ""),
+            authorOf(task.aquariumId, task.resolvedBy, task.id),
+        )
     }
+    val saysAuthors = rows.any { it.third != null }
     val dates = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(zone)
     return buildString {
         // The byte-order mark: without it Excel reads the file as Windows-1252 and garbles accents.
         append(0xFEFF.toChar())
-        val lines = listOf(labels.columns) +
+        val lines = listOf(if (saysAuthors) labels.columns + labels.author else labels.columns) +
             // Stable: the lines of one Session keep their order (Measurements, then actions, then notes).
-            rows.sortedBy { it.first }.map { (at, cells) -> listOf(dates.format(Instant.ofEpochMilli(at))) + cells }
+            rows.sortedBy { it.first }.map { (at, cells, author) ->
+                listOf(dates.format(Instant.ofEpochMilli(at))) + cells + listOfNotNull(author.orEmpty().takeIf { saysAuthors })
+            }
         lines.forEach { cells ->
             append(cells.joinToString(separator.toString()) { field(it, separator) })
             append("\r\n")
@@ -129,10 +155,14 @@ internal fun field(text: String, separator: Char): String {
 /** A number as this file writes one (« -1,5 », « 7.20 »): never a formula, so never escaped. */
 private val PLAIN_NUMBER = Regex("""-?\d+([.,]\d+)?""")
 
-/** The journal file in the app's language and the device's time zone and decimal separator. */
+/**
+ * The journal file in the app's language and the device's time zone and decimal separator. In a shared Aquarium each
+ * line says who did it by name, [ownAccountId]'s included.
+ */
 suspend fun exportCsvJournal(
     repository: AquariumRepository,
     zone: ZoneId,
+    ownAccountId: String?,
     decimalSeparator: Char = regionalDecimalSeparator(),
 ): String {
     val aquariums = repository.observeAquariums(includeArchived = true).first()
@@ -150,7 +180,14 @@ suspend fun exportCsvJournal(
         task = getString(Res.string.csv_type_task),
         parameter = parameters::getValue,
         action = actions::getValue,
+        author = getString(Res.string.csv_column_author),
     )
+    val participants = repository.observeParticipants().first()
+    val changedHere = repository.observeChangedHereIds().first()
+    val ownName = participants.values.flatten().firstOrNull { it.accountId == ownAccountId }?.displayName
+    val you = ownName ?: getString(Res.string.sharing_you)
+    val unnamed = getString(Res.string.sharing_unnamed)
+    val former = getString(Res.string.entry_author_former)
     return buildCsvJournal(
         sessions = repository.observeTimeline(TimelineFilter()).first(),
         resolvedTasks = repository.observeResolvedTaskOccurrences().first(),
@@ -158,5 +195,13 @@ suspend fun exportCsvJournal(
         labels = labels,
         zone = zone,
         decimalSeparator = decimalSeparator,
+        authorOf = { aquariumId, authorId, entityId ->
+            when (val author = entryAuthor(authorId, entityId in changedHere, ownAccountId, participants[aquariumId].orEmpty())) {
+                null -> null
+                EntryAuthor.You -> you
+                is EntryAuthor.Participant -> author.name ?: unnamed
+                EntryAuthor.FormerParticipant -> former
+            }
+        },
     )
 }

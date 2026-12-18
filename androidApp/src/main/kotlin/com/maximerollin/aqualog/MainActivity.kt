@@ -289,6 +289,7 @@ class MainActivity : ComponentActivity() {
                     val csv = exportCsvJournal(
                         application.aquariumRepository,
                         java.time.ZoneId.of(application.currentTimeZoneId()),
+                        ownAccountId = homeViewModel.uiState.value.accountSettings.identity?.accountId,
                     )
                     requireNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(csv.toByteArray(Charsets.UTF_8)) }
                 }

@@ -11,6 +11,7 @@ import com.maximerollin.aqualog.shared.SessionEvent
 import com.maximerollin.aqualog.shared.TaskDate
 import com.maximerollin.aqualog.shared.TaskOccurrence
 import com.maximerollin.aqualog.shared.TaskRecurrence
+import com.maximerollin.aqualog.shared.TaskResolution
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -89,6 +90,18 @@ class SupabasePullRowsTest {
         assertEquals(event.copy(createdBy = author), pulled[3].toSessionEvent())
         assertEquals(task.copy(createdBy = author), pulled[4].toTask())
         assertEquals(occurrence.copy(createdBy = author), pulled[5].toTaskOccurrence())
+    }
+
+    @Test
+    fun `an Occurrence reads who resolved it, never sends it, and reads null from a server without the column`() {
+        val occurrence = TaskOccurrence(
+            "o", "t", "a", "Filtre", TaskDate(2026, 12, 14), 600, "Europe/Paris", TaskResolution.COMPLETED, 30L,
+        )
+        val pushed = occurrence.copy(resolvedBy = "member").toRemoteJson("owner")
+
+        assertFalse(pushed.has("resolved_by"))
+        assertNull(pushed.toTaskOccurrence().resolvedBy)
+        assertEquals(occurrence.copy(resolvedBy = "member"), JSONObject(pushed.toString()).put("resolved_by", "member").toTaskOccurrence())
     }
 
     @Test

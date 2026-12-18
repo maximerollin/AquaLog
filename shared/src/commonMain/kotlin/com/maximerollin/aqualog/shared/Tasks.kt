@@ -93,6 +93,11 @@ data class TaskOccurrence(
     val maintenanceActionType: MaintenanceActionType? = null,
     /** Account that created this Occurrence, filled by the server; null until synced, or for a former participant. */
     val createdBy: String? = null,
+    /**
+     * Account that resolved this Occurrence, filled by the server; null while pending, until a resolution made here is
+     * synced, or for a former participant. Not [createdBy]: the one who resolved the previous Occurrence created it.
+     */
+    val resolvedBy: String? = null,
 )
 
 data class TaskInput(

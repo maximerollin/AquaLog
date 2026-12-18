@@ -1,5 +1,6 @@
 package com.maximerollin.aqualog
 
+import com.maximerollin.aqualog.shared.EntryAuthor
 import com.maximerollin.aqualog.ui.icon.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.maximerollin.aqualog.resources.*
@@ -184,6 +185,7 @@ fun TimelineScreen(
                     items = timelineItems(state),
                     showAquarium = timeline.aquariumId == null && state.aquariums.size > 1,
                     inhabitantName = { it.inhabitant.displayName(encyclopedia, language) },
+                    authorOf = state::authorOf,
                     onOpenSession = viewModel::openTimelineSession,
                 )
             }
@@ -244,6 +246,8 @@ private fun LazyListScope.timelineEntries(
     items: List<TimelineListItem>,
     showAquarium: Boolean,
     inhabitantName: (TimelineInhabitantChange) -> String,
+    /** Who did an entry, from its Aquarium, server author and id; null where the Aquarium is not shared. */
+    authorOf: (aquariumId: String, authorId: String?, entityId: String) -> EntryAuthor?,
     onOpenSession: (String) -> Unit,
 ) {
     if (items.isEmpty()) {
@@ -275,17 +279,20 @@ private fun LazyListScope.timelineEntries(
                 val isLast = index == items.lastIndex || formatter.date(items[index + 1].timestamp) != date
                 when (item) {
                     is TimelineListItem.SessionItem -> TimelineEntry(AquagendaIcons.FlaskConical, emphasized = true, isFirst, isLast) {
+                        val session = item.entry.session
                         TimelineSessionCard(
                             item.entry,
                             showAquarium,
-                            onClick = { onOpenSession(item.entry.session.id) },
+                            onClick = { onOpenSession(session.id) },
+                            author = authorOf(session.aquariumId, session.createdBy, session.id),
                         )
                     }
                     is TimelineListItem.InhabitantItem -> TimelineEntry(AquagendaIcons.Fish, emphasized = false, isFirst, isLast) {
                         TimelineInhabitantLine(item.change, inhabitantName(item.change), showAquarium)
                     }
                     is TimelineListItem.TaskItem -> TimelineEntry(AquagendaIcons.Check, emphasized = false, isFirst, isLast) {
-                        TimelineTaskLine(item.occurrence)
+                        val occurrence = item.occurrence
+                        TimelineTaskLine(occurrence, authorOf(occurrence.aquariumId, occurrence.resolvedBy, occurrence.id))
                     }
                 }
             }
@@ -325,7 +332,7 @@ private fun TimelineEntry(
 }
 
 @Composable
-private fun TimelineTaskLine(occurrence: TaskOccurrence) {
+private fun TimelineTaskLine(occurrence: TaskOccurrence, author: EntryAuthor?) {
     val formatter = currentLocalizedFormatters()
     val resolutionLabel = when (occurrence.resolution) {
         TaskResolution.COMPLETED -> stringResource(Res.string.task_completed)
@@ -333,7 +340,11 @@ private fun TimelineTaskLine(occurrence: TaskOccurrence) {
         TaskResolution.IGNORED -> stringResource(Res.string.task_ignored)
         null -> return
     }
-    val resolution = "$resolutionLabel · ${formatter.clock(requireNotNull(occurrence.resolvedAtEpochMillis))}"
+    val resolution = listOfNotNull(
+        resolutionLabel,
+        author?.label(),
+        formatter.clock(requireNotNull(occurrence.resolvedAtEpochMillis)),
+    ).joinToString(" · ")
     TimelineLine(occurrence.title, resolution)
 }
 
@@ -350,6 +361,14 @@ private fun TimelineInhabitantLine(change: TimelineInhabitantChange, name: Strin
         line,
         listOfNotNull(change.aquarium.name.takeIf { showAquarium }, formatter.clock(change.atEpochMillis)).joinToString(" · "),
     )
+}
+
+/** Who did an entry, as the Chronologie and the Session details say it. */
+@Composable
+internal fun EntryAuthor.label(): String = when (this) {
+    EntryAuthor.You -> stringResource(Res.string.sharing_you)
+    is EntryAuthor.Participant -> name ?: stringResource(Res.string.sharing_unnamed)
+    EntryAuthor.FormerParticipant -> stringResource(Res.string.entry_author_former)
 }
 
 /** A plain entry: its line and, at the right, its time; the top padding centres the first line on the node. */
@@ -371,7 +390,14 @@ private fun TimelineLine(text: String, trailing: String) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TimelineSessionCard(entry: TimelineSession, showAquarium: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TimelineSessionCard(
+    entry: TimelineSession,
+    showAquarium: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Who recorded it, said beside its time in a shared Aquarium. */
+    author: EntryAuthor? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val formatter = currentLocalizedFormatters()
     val description = stringResource(Res.string.open_session_details)
@@ -421,7 +447,7 @@ internal fun TimelineSessionCard(entry: TimelineSession, showAquarium: Boolean, 
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             )
             Text(
-                formatter.clock(entry.session.occurredAtEpochMillis),
+                listOfNotNull(author?.label(), formatter.clock(entry.session.occurredAtEpochMillis)).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant,
             )
