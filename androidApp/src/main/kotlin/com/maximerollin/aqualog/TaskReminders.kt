@@ -53,10 +53,17 @@ class AndroidTaskReminderScheduler(
         alarmManager.cancel(pendingIntent(occurrenceId, ""))
     }
 
-    /** Also cancels the alarms of Occurrences that are gone: resolved elsewhere, deleted, or removed with the local copy. */
+    /**
+     * Also cancels the alarms of Occurrences that are gone: resolved elsewhere, deleted, or removed with the local copy.
+     * A reminder already shown for one goes too: a Tâche another participant did has nothing left to do here.
+     */
     override fun reconcile(occurrences: List<TaskOccurrence>) {
         val pending = occurrences.mapTo(mutableSetOf(), TaskOccurrence::id)
-        (preferences.ids(KEY_SCHEDULED) - pending).forEach(::cancel)
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        (preferences.ids(KEY_SCHEDULED) - pending).forEach { occurrenceId ->
+            cancel(occurrenceId)
+            notifications.cancel(reminderNotificationId(occurrenceId))
+        }
         preferences.edit()
             .putStringSet(KEY_SCHEDULED, pending)
             .putStringSet(KEY_SHOWN, preferences.ids(KEY_SHOWN) intersect pending)
@@ -133,7 +140,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
         if (cannotNotify(context)) return
         val title = intent.getStringExtra(AndroidTaskReminderScheduler.EXTRA_TASK_TITLE).orEmpty()
         val occurrenceId = intent.getStringExtra(AndroidTaskReminderScheduler.EXTRA_OCCURRENCE_ID) ?: return
-        val notificationId = occurrenceId.hashCode()
+        val notificationId = reminderNotificationId(occurrenceId)
         postReminder(
             context,
             ReminderChannel.TASKS,
@@ -157,6 +164,9 @@ class TaskReminderReceiver : BroadcastReceiver() {
             .apply()
     }
 }
+
+/** The notification of the reminder of [occurrenceId]: one per Occurrence. */
+internal fun reminderNotificationId(occurrenceId: String): Int = occurrenceId.hashCode()
 
 /** A copy: the set SharedPreferences returns must not be modified. */
 private fun android.content.SharedPreferences.ids(key: String): Set<String> =
@@ -246,7 +256,7 @@ class TaskNotificationActionReceiver : BroadcastReceiver() {
         val occurrenceId = intent.getStringExtra(AndroidTaskReminderScheduler.EXTRA_OCCURRENCE_ID) ?: return
         val action = intent.action
         if (action != ACTION_DONE && action != ACTION_TOMORROW) return
-        context.getSystemService(NotificationManager::class.java).cancel(occurrenceId.hashCode())
+        context.getSystemService(NotificationManager::class.java).cancel(reminderNotificationId(occurrenceId))
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
