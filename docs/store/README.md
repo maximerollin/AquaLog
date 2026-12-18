@@ -34,6 +34,7 @@ ignoré dans la suite normale. Sur l'émulateur Pixel_9a, depuis la racine du d�
 
 ```sh
 adb shell wm size 1080x1920
+adb shell svc wifi enable  # sans Wi-Fi actif, le mode démo n'affiche pas son icône
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
