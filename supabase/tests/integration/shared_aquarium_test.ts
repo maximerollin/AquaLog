@@ -182,6 +182,50 @@ Deno.test("a Member syncs a shared Aquarium both ways while a stranger stays out
       throw new Error("the owner did not receive the Member's Measurement");
     }
 
+    // The owner's Tâche, done by the Member: the owner's pull says who did it.
+    const taskId = crypto.randomUUID();
+    const occurrenceId = crypto.randomUUID();
+    const occurrence = {
+      id: occurrenceId,
+      task_id: taskId,
+      aquarium_id: aquariumId,
+      title: "Water change",
+      due_year: 2027,
+      due_month: 1,
+      due_day: 10,
+      minute_of_day: null,
+      time_zone_id: "Europe/Paris",
+      resolution: null,
+      resolved_at_epoch_millis: null,
+      maintenance_action_type: "water_change",
+    };
+    await upsert(owner, {
+      key: `task-${suffix}`,
+      type: "task",
+      id: taskId,
+      payload: {
+        id: taskId,
+        aquarium_id: aquariumId,
+        title: "Water change",
+        recurrence: "weekly",
+        monthly_anchor_day: 10,
+        maintenance_action_type: "water_change",
+      },
+    });
+    await upsert(owner, { key: `occurrence-${suffix}`, type: "task_occurrence", id: occurrenceId, payload: occurrence });
+    await upsert(member, {
+      key: `member-done-${suffix}`,
+      type: "task_occurrence",
+      id: occurrenceId,
+      baseVersion: 1,
+      payload: { ...occurrence, resolution: "completed", resolved_at_epoch_millis: 1700000300000 },
+    });
+    const done = await owner.from("task_occurrences").select("resolution,created_by,resolved_by").eq("id", occurrenceId);
+    if (done.error) throw done.error;
+    if (done.data[0]?.resolution !== "completed" || done.data[0]?.created_by !== ownerId || done.data[0]?.resolved_by !== memberId) {
+      throw new Error("the owner did not learn that the Member did the Tâche");
+    }
+
     for (const table of ["aquariums", "sessions", "measurements", "aquarium_members"]) {
       const isolated = await stranger.from(table).select("*");
       if (isolated.error) throw isolated.error;
@@ -215,7 +259,7 @@ Deno.test("a Member syncs a shared Aquarium both ways while a stranger stays out
     if (kept.error) throw kept.error;
     if (kept.data.length !== 1) throw new Error("the removed Member's Session left the Aquarium's history");
   } finally {
-    for (const table of ["measurements", "sessions", "parameter_definitions", "aquariums"]) {
+    for (const table of ["task_occurrences", "tasks", "measurements", "sessions", "parameter_definitions", "aquariums"]) {
       await admin.from(table).delete().eq("account_id", ownerId);
     }
     for (const id of [ownerId, memberId, strangerId]) await admin.auth.admin.deleteUser(id);
