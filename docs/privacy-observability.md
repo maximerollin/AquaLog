@@ -67,4 +67,8 @@ event is unchanged.
 
 LogSnag receives closed payment lifecycle categories from authenticated server webhooks and review-flow request events from release builds. Sandbox payments use a separate channel without push notifications. No account ID, email, store receipt, Aquarium content or free text is included. Review requests do not establish that a dialog was shown or an opinion published. The hosted privacy policy must disclose LogSnag before distribution. See [setup](revenuecat-setup.md).
 
+## Activity push notifications (#102)
+
+In a shared Aquarium, Firebase Cloud Messaging carries one data message per phone of every other participant when someone records a Session, completes a Tâche or adds or removes inhabitants, and to every Member when the owner deletes their account. A message holds only what the notification shows: the Aquarium's name, the participant's display name, the Tâche's title or the inhabitants' species and number, how many activities it groups, and the Aquarium's identifier, which opens it. It never holds an e-mail address, account ID, Measurement value or note. The server deletes each activity as it sends it, drops what could not be sent within an hour, and logs counts only. Each phone's FCM token is stored with its account until the app signs out, the account is deleted, or FCM reports the token gone. The hosted privacy policy must disclose Firebase Cloud Messaging before distribution.
+
 PostHog events may include a closed `release_channel` category (local/internal/alpha/production). Debug and Firebase Test Lab disable both PostHog and Crashlytics adapters.
