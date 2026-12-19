@@ -25,6 +25,10 @@ import com.google.zxing.LuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import com.maximerollin.aqualog.shared.ActiveInvitation
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import com.maximerollin.aqualog.shared.ActivityNotificationCategory
+import com.maximerollin.aqualog.shared.ActivityNotificationSettings
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.AquariumParticipant
 import com.maximerollin.aqualog.shared.AquariumRepository
@@ -124,6 +128,17 @@ class SharingViewModelTest {
             if (offline) throw SyncNetworkException()
             return recovery
         }
+        var notifications = ActivityNotificationSettings(tasks = true, mutedTaskIds = setOf("gone"))
+        val savedNotifications = mutableListOf<ActivityNotificationSettings>()
+        override suspend fun activityNotifications(session: SyncSession, aquariumId: String): ActivityNotificationSettings {
+            if (offline) throw SyncNetworkException()
+            return notifications
+        }
+        override suspend fun saveActivityNotifications(session: SyncSession, aquariumId: String, settings: ActivityNotificationSettings) {
+            if (offline) throw SyncNetworkException()
+            savedNotifications += settings
+            notifications = settings
+        }
     }
     private val tokens = object : InvitationTokenStorage {
         override suspend fun ownedToken(aquariumId: String): String? = null
@@ -215,6 +230,63 @@ class SharingViewModelTest {
         viewModel.retry()
         assertEquals(SharingStep.INVITATION, viewModel.uiState.value.step)
         assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `the activity notifications load, save each change and say what was muted`() {
+        val viewModel = viewModel()
+        viewModel.openNotifications(salon)
+        assertEquals(SharingStep.NOTIFICATIONS, viewModel.uiState.value.step)
+        assertEquals(gateway.notifications, viewModel.uiState.value.notifications)
+
+        viewModel.setSessionNotifications(false)
+        viewModel.setTaskNotifications("water-change", false)
+        viewModel.setTaskNotifications("water-change", true)
+
+        assertEquals(
+            listOf(
+                ActivityNotificationSettings(sessions = false, mutedTaskIds = setOf("gone")),
+                // A Tâche muted earlier and no longer pending here stays muted.
+                ActivityNotificationSettings(sessions = false, mutedTaskIds = setOf("gone", "water-change")),
+                ActivityNotificationSettings(sessions = false, mutedTaskIds = setOf("gone")),
+            ),
+            gateway.savedNotifications,
+        )
+        assertEquals(
+            listOf<ProductEvent>(
+                ProductEvent.ActivityNotificationsMuted(ActivityNotificationCategory.SESSIONS),
+                ProductEvent.ActivityNotificationsMuted(ActivityNotificationCategory.TASK),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `an activity setting the server did not take goes back as it was`() {
+        val viewModel = viewModel()
+        viewModel.openNotifications(salon)
+        gateway.offline = true
+
+        viewModel.setInhabitantNotifications(false)
+
+        assertEquals(true, viewModel.uiState.value.notifications?.inhabitants)
+        assertEquals(SharingError.OFFLINE, viewModel.uiState.value.error)
+        assertEquals(SharingStep.NOTIFICATIONS, viewModel.uiState.value.step)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `activity notifications opened offline can be tried again`() {
+        gateway.offline = true
+        val viewModel = viewModel()
+        viewModel.openNotifications(salon)
+        assertEquals(SharingStep.LOADING, viewModel.uiState.value.step)
+        assertEquals(SharingError.OFFLINE, viewModel.uiState.value.error)
+
+        gateway.offline = false
+        viewModel.retry()
+
+        assertEquals(SharingStep.NOTIFICATIONS, viewModel.uiState.value.step)
     }
 
     @Test
@@ -422,6 +494,7 @@ class SharingSheetSemanticsTest {
         participants: List<AquariumParticipant> = everyone,
         own: String = "max",
         canInvite: Boolean = true,
+        tasks: List<NotifiableTask> = emptyList(),
         test: ComposeUiTest.() -> Unit,
     ) {
         val previous = Locale.getDefault()
@@ -430,7 +503,7 @@ class SharingSheetSemanticsTest {
             runComposeUiTest {
                 setContent {
                     AquaLogTheme {
-                        Box(Modifier.size(412.dp, 915.dp)) { SharingContent(state, participants, own, canInvite, actions) }
+                        Box(Modifier.size(412.dp, 915.dp)) { SharingContent(state, participants, own, canInvite, actions, tasks) }
                     }
                 }
                 test()
@@ -469,6 +542,35 @@ class SharingSheetSemanticsTest {
             onAllNodesWithText("Retirer").let { it[it.fetchSemanticsNodes().lastIndex] }.performClick()
             assertEquals(listOf("revoked", "lea"), done)
             onNodeWithContentDescription("Retirer Max").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `each kind of activity is a switch, and each Tâche one while Tâches notify`() {
+        val changes = mutableListOf<String>()
+        val actions = SharingActions(
+            onSessionNotifications = { changes += "sessions $it" },
+            onTaskNotifications = { changes += "tasks $it" },
+            onOneTaskNotifications = { id, on -> changes += "$id $on" },
+        )
+        val tasks = listOf(NotifiableTask("filter", "Nettoyer le filtre"), NotifiableTask("water", "Changement d’eau"))
+        val settings = ActivityNotificationSettings(mutedTaskIds = setOf("water"))
+        sheet(SharingUiState(SharingStep.NOTIFICATIONS, salon, isNotifications = true, notifications = settings), actions, tasks = tasks) {
+            onNodeWithText("Notifications pour Salon").assertExists()
+            onNodeWithText("Sessions enregistrées").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+                .assertIsOn().performClick()
+            onNodeWithText("Nettoyer le filtre").performScrollTo().assertIsOn()
+            onNodeWithText("Changement d’eau").performScrollTo().assertIsOff().performClick()
+            onNodeWithText("Tâches terminées").performClick()
+        }
+        assertEquals(listOf("sessions false", "water true", "tasks false"), changes)
+
+        sheet(
+            SharingUiState(SharingStep.NOTIFICATIONS, salon, isNotifications = true, notifications = settings.copy(tasks = false)),
+            tasks = tasks,
+        ) {
+            onNodeWithText("Tâche par tâche").assertDoesNotExist()
+            onNodeWithText("Nettoyer le filtre").assertDoesNotExist()
         }
     }
 

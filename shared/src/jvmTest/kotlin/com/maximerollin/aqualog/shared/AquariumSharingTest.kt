@@ -83,6 +83,11 @@ class AquariumSharingCoordinatorTest {
         var recovery = RecoveryStatus.RECOVERED
         override suspend fun recoverAquarium(session: SyncSession, aquariumId: String) =
             answer("recover:$aquariumId", session) { recovery }
+        var notifications = ActivityNotificationSettings()
+        override suspend fun activityNotifications(session: SyncSession, aquariumId: String) =
+            answer("notifications:$aquariumId", session) { notifications }
+        override suspend fun saveActivityNotifications(session: SyncSession, aquariumId: String, settings: ActivityNotificationSettings) =
+            answer("save notifications:$aquariumId", session) { notifications = settings }
     }
 
     private class Fixture(signedIn: Boolean = true) {

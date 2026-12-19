@@ -733,4 +733,12 @@
     <string name="join_scanner_unavailable">The QR code reader is not available on this phone. Scan the code with the camera app, or open the link you received.</string>
     <string name="join_scan">Scan an invitation</string>
     <string name="join_scan_description">To join someone’s Aquarium with its QR code</string>
+    <string name="activity_settings_row">Participants’ activity</string>
+    <string name="activity_settings_row_description">Choose what you are notified of</string>
+    <string name="activity_settings_title">Notifications for %1$s</string>
+    <string name="activity_settings_explanation">Aquagenda tells you when another participant does something in this Aquarium, on all your phones.</string>
+    <string name="activity_settings_sessions">Sessions recorded</string>
+    <string name="activity_settings_inhabitants">Inhabitants added or removed</string>
+    <string name="activity_settings_tasks">Tasks completed</string>
+    <string name="activity_settings_each_task">Task by task</string>
 </resources>

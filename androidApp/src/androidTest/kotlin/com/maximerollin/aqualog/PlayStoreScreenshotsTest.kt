@@ -20,6 +20,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.services.storage.TestStorage
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.AquariumSharingCoordinator
+import com.maximerollin.aqualog.shared.ActivityNotificationSettings
 import com.maximerollin.aqualog.shared.AquariumSharingGateway
 import com.maximerollin.aqualog.shared.InvitationAnswer
 import com.maximerollin.aqualog.shared.InvitationStatus
@@ -163,6 +164,10 @@ class PlayStoreScreenshotsTest {
             override suspend fun leave(session: SyncSession, aquariumId: String) = Unit
             override suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String) = Unit
             override suspend fun recoverAquarium(session: SyncSession, aquariumId: String) = RecoveryStatus.UNAVAILABLE
+            override suspend fun activityNotifications(session: SyncSession, aquariumId: String) = ActivityNotificationSettings()
+            override suspend fun saveActivityNotifications(
+                session: SyncSession, aquariumId: String, settings: ActivityNotificationSettings,
+            ) = Unit
         },
         object : SyncSessionProvider {
             override suspend fun currentSession() = SyncSession("demo", "demo")

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -18,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.maximerollin.aqualog.currentLocalizedFormatters
 import com.maximerollin.aqualog.resources.*
 import com.maximerollin.aqualog.shared.ActiveInvitation
+import com.maximerollin.aqualog.shared.ActivityNotificationSettings
 import com.maximerollin.aqualog.shared.AquariumParticipant
 import com.maximerollin.aqualog.shared.InvitationLink
 import com.maximerollin.aqualog.ui.theme.CarnetSectionTitle
@@ -63,7 +67,14 @@ internal class SharingActions(
     /** Shows the Aquarium joined, or one already shared. */
     val onOpenAquarium: (aquariumId: String) -> Unit = {},
     val onDismiss: () -> Unit = {},
+    val onSessionNotifications: (Boolean) -> Unit = {},
+    val onInhabitantNotifications: (Boolean) -> Unit = {},
+    val onTaskNotifications: (Boolean) -> Unit = {},
+    val onOneTaskNotifications: (taskId: String, on: Boolean) -> Unit = { _, _ -> },
 )
+
+/** A Tâche of the Aquarium whose completion can be muted on its own. */
+internal data class NotifiableTask(val id: String, val title: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,10 +85,11 @@ internal fun SharingSheet(
     canInvite: Boolean,
     actions: SharingActions,
     onDismiss: () -> Unit,
+    tasks: List<NotifiableTask> = emptyList(),
 ) {
     // Opened in full: half a QR code cannot be scanned.
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SharingContent(state, participants, ownAccountId, canInvite, actions)
+        SharingContent(state, participants, ownAccountId, canInvite, actions, tasks)
     }
 }
 
@@ -88,6 +100,7 @@ internal fun SharingContent(
     ownAccountId: String?,
     canInvite: Boolean,
     actions: SharingActions,
+    tasks: List<NotifiableTask> = emptyList(),
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
@@ -99,6 +112,8 @@ internal fun SharingContent(
             when {
                 state.isJoining && state.step != SharingStep.NAME -> stringResource(Res.string.join_title)
                 aquarium == null -> stringResource(Res.string.sharing_name_title)
+                state.isNotifications && state.step != SharingStep.ACCOUNT ->
+                    stringResource(Res.string.activity_settings_title, aquarium.name)
                 state.step == SharingStep.RECOVERY -> stringResource(Res.string.recovery_title, aquarium.name)
                 aquarium.isMember -> stringResource(Res.string.sharing_participants)
                 else -> stringResource(Res.string.share_aquarium_named, aquarium.name)
@@ -173,6 +188,9 @@ internal fun SharingContent(
                 )
                 CloseAction(actions.onDismiss)
             }
+            SharingStep.NOTIFICATIONS -> state.notifications?.let { settings ->
+                NotificationsStep(settings, tasks, enabled = !state.isWorking, actions)
+            }
             SharingStep.JOINED -> {
                 Text(
                     stringResource(Res.string.join_done, state.joinAquariumName.orEmpty()),
@@ -204,6 +222,47 @@ private val StepsWithParticipants =
 
 /** Declining to recover an Aquarium is leaving it. */
 private val LeavingSteps = setOf(SharingStep.MEMBER, SharingStep.RECOVERY)
+
+@Composable
+private fun NotificationsStep(
+    settings: ActivityNotificationSettings,
+    tasks: List<NotifiableTask>,
+    enabled: Boolean,
+    actions: SharingActions,
+) {
+    Text(stringResource(Res.string.activity_settings_explanation))
+    Column {
+        SwitchRow(stringResource(Res.string.activity_settings_sessions), settings.sessions, enabled, actions.onSessionNotifications)
+        SwitchRow(stringResource(Res.string.activity_settings_inhabitants), settings.inhabitants, enabled, actions.onInhabitantNotifications)
+        SwitchRow(stringResource(Res.string.activity_settings_tasks), settings.tasks, enabled, actions.onTaskNotifications)
+    }
+    // Muting one Tâche only matters while the others still notify.
+    if (settings.tasks && tasks.isNotEmpty()) {
+        Text(
+            stringResource(Res.string.activity_settings_each_task),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column {
+            tasks.forEach { task ->
+                SwitchRow(task.title, task.id !in settings.mutedTaskIds, enabled) { actions.onOneTaskNotifications(task.id, it) }
+            }
+        }
+    }
+}
+
+/** The whole row toggles, and reads as one switch. */
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
 
 @Composable
 private fun refusalText(refusal: JoinRefusal?, aquariumName: String): String = when (refusal) {

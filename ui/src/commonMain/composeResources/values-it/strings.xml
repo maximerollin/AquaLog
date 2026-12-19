@@ -733,4 +733,12 @@
     <string name="join_scanner_unavailable">Il lettore di codici QR non è disponibile su questo telefono. Inquadra il codice con la fotocamera o apri il link ricevuto.</string>
     <string name="join_scan">Scansiona un invito</string>
     <string name="join_scan_description">Per unirti all’acquario di qualcuno con il suo codice QR</string>
+    <string name="activity_settings_row">Attività dei partecipanti</string>
+    <string name="activity_settings_row_description">Scegli di cosa ricevere notifica</string>
+    <string name="activity_settings_title">Notifiche per %1$s</string>
+    <string name="activity_settings_explanation">Aquagenda ti avvisa su tutti i tuoi telefoni quando un altro partecipante fa qualcosa in questo acquario.</string>
+    <string name="activity_settings_sessions">Sessioni registrate</string>
+    <string name="activity_settings_inhabitants">Abitanti aggiunti o rimossi</string>
+    <string name="activity_settings_tasks">Attività completate</string>
+    <string name="activity_settings_each_task">Attività per attività</string>
 </resources>

@@ -89,6 +89,9 @@ sealed interface ProductEvent {
 
     /** A Member recovered an Aquarium whose owner deleted their account. */
     data object AquariumRecovered : ProductEvent
+
+    /** A participant turned off some of what they are told of in a shared Aquarium. Not which Aquarium or Tâche. */
+    data class ActivityNotificationsMuted(val category: ActivityNotificationCategory) : ProductEvent
     data class EntitlementConfirmed(val active: Boolean, val product: ProProduct) : ProductEvent
 }
 
@@ -179,6 +182,9 @@ object ProductAnalyticsSchema {
         "member_left" to emptyMap(),
         "member_removed" to emptyMap(),
         "aquarium_recovered" to emptyMap(),
+        "activity_notifications_muted" to mapOf(
+            "category" to PropertyRule(allowedCategories = ActivityNotificationCategory.entries.mapTo(mutableSetOf()) { it.wireValue }),
+        ),
         "entitlement_confirmed" to mapOf(
             "active" to PropertyRule(type = ValueType.FLAG),
             "product" to PropertyRule(allowedCategories = ProProduct.entries.mapTo(mutableSetOf()) { it.wireValue }),
@@ -234,6 +240,10 @@ object ProductAnalyticsSchema {
             ProductEvent.MemberLeft -> AnalyticsPayload("member_left")
             ProductEvent.MemberRemoved -> AnalyticsPayload("member_removed")
             ProductEvent.AquariumRecovered -> AnalyticsPayload("aquarium_recovered")
+            is ProductEvent.ActivityNotificationsMuted -> AnalyticsPayload(
+                "activity_notifications_muted",
+                mapOf("category" to AnalyticsValue.Category(event.category.wireValue)),
+            )
             is ProductEvent.EntitlementConfirmed -> AnalyticsPayload(
                 "entitlement_confirmed",
                 mapOf(

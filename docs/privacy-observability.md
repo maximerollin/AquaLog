@@ -14,7 +14,7 @@ photos, notes, observations, or other free text.
 
 For shared Aquariums the schema has five events without properties, `invitation_shown`,
 `invitation_accepted`, `member_left` (also when a Member declines to recover an Aquarium), `member_removed` and
-`aquarium_recovered`, a paywall source `invitation`, and a yes/no `shared_aquarium` on `paywall_viewed` and `purchase_confirmed`. Nothing says who shares what or with whom.
+`aquarium_recovered`; `activity_notifications_muted` with a closed `category` (`sessions`, `tasks`, `task` or `inhabitants`, never which Aquarium or Tâche), a paywall source `invitation`, and a yes/no `shared_aquarium` on `paywall_viewed` and `purchase_confirmed`. Nothing says who shares what or with whom.
 
 The production application enables the PostHog Android adapter only when
 `AQUALOG_POSTHOG_API_KEY` and a safe `AQUALOG_POSTHOG_HOST` are supplied through
