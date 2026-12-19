@@ -179,6 +179,7 @@ class MainActivity : ComponentActivity() {
         // A recreation still carries the launch intent, whose extras were already handled.
         if (savedInstanceState == null) {
             handleWidgetIntent(intent)
+            handleActivityIntent(intent)
             handleInvitationIntent(intent)
         }
         // Reads an invitation left unanswered, which a sign-in by e-mail or Android closing the app can interrupt.
@@ -194,7 +195,15 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         handleAuthenticationIntent(intent)
         handleWidgetIntent(intent)
+        handleActivityIntent(intent)
         handleInvitationIntent(intent)
+    }
+
+    /** A participant's activity notification opens its Aquarium, like a widget, without interrupting an entry. */
+    private fun handleActivityIntent(intent: Intent?) {
+        val aquariumId = intent?.getStringExtra(EXTRA_ACTIVITY_AQUARIUM_ID) ?: return
+        setIntent(Intent(this, MainActivity::class.java))
+        homeViewModel.openFromWidget(aquariumId, WidgetTarget.HOME)
     }
 
     private fun handleInvitationIntent(intent: Intent?) {
@@ -339,6 +348,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_WIDGET_AQUARIUM_ID = "widget-aquarium-id"
         const val EXTRA_WIDGET_TARGET = "widget-target"
+        const val EXTRA_ACTIVITY_AQUARIUM_ID = "activity-aquarium-id"
         private const val NOTIFICATIONS_ASKED = "notifications-asked"
         private const val MAX_PORTABLE_DATA_BYTES = 10 * 1024 * 1024
     }

@@ -129,6 +129,7 @@ dependencies {
     implementation(libs.google.code.scanner)
     implementation(libs.posthog.android)
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.messaging)
     implementation(libs.androidx.work.runtime)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)

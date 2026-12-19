@@ -33,6 +33,32 @@ class AccountControlTest {
     }
 
     @Test
+    fun `logout lets the phone unregister while still signed in, and a failure there does not block it`() = runTest {
+        val local = FakeAccountControlLocalData(
+            account = AccountIdentity("account-1", "owner@example.com"),
+            hasLocalData = true,
+            hasPendingSync = false,
+        )
+        val tokens = FakeTokenStorage(AuthTokens("access", "refresh"))
+        val tokensSeenBeforeSignOut = mutableListOf<AuthTokens?>()
+        val coordinator = AccountControlCoordinator(
+            local,
+            tokens,
+            FakeDeletionGateway(),
+            beforeSignOut = {
+                tokensSeenBeforeSignOut += tokens.read()
+                error("offline")
+            },
+        )
+
+        val result = coordinator.logout(LocalCopyDecision.KEEP)
+
+        assertEquals(listOf<AuthTokens?>(AuthTokens("access", "refresh")), tokensSeenBeforeSignOut)
+        assertEquals(AccountControlResult.SignedOut(LocalCopyDecision.KEEP), result)
+        assertNull(tokens.read())
+    }
+
+    @Test
     fun `a cloud deletion failure stays pending and keeps local data and tokens for retry`() = runTest {
         val local = FakeAccountControlLocalData(
             account = AccountIdentity("account-1", "owner@example.com"),

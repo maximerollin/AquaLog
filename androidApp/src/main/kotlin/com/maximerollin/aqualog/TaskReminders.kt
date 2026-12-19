@@ -298,7 +298,8 @@ internal fun AquaLogApplication.taskCompleter() = TaskCompleter(
  * realme UI and ColorOS draw the small icon in its own colours, so there it is the app icon. Stock Android and
  * the others draw it as a one-colour silhouette on the app's teal, where only the fish reads.
  */
-private fun notificationIcon(): Int =
+/** The small icon of every notification the app posts. */
+internal fun notificationIcon(): Int =
     if (Build.MANUFACTURER.lowercase() in FULL_COLOUR_ICON_MANUFACTURERS) R.mipmap.ic_launcher_round else R.drawable.ic_notification
 
 private val FULL_COLOUR_ICON_MANUFACTURERS = setOf("realme", "oppo")

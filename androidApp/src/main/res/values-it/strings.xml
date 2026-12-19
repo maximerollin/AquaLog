@@ -33,4 +33,21 @@
     <string name="widget_preview_status">Tutto nell’intervallo indicativo</string>
     <string name="widget_preview_task_1">Cambiare il 20% dell’acqua</string>
     <string name="widget_preview_task_2">Pulire il filtro</string>
+    <string name="activity_notification_channel">Attività dei partecipanti</string>
+    <string name="activity_someone">Un partecipante</string>
+    <plurals name="activity_sessions">
+        <item quantity="one">%1$s ha registrato una sessione</item>
+        <item quantity="other">%1$s ha registrato %2$d sessioni</item>
+    </plurals>
+    <string name="activity_task">%1$s ha completato «%2$s»</string>
+    <plurals name="activity_tasks">
+        <item quantity="one">%1$s ha completato un’attività</item>
+        <item quantity="other">%1$s ha completato %2$d attività</item>
+    </plurals>
+    <string name="activity_inhabitants_added">%1$s ha aggiunto %2$s × %3$d</string>
+    <string name="activity_inhabitants_removed">%1$s ha rimosso %2$s × %3$d</string>
+    <string name="activity_inhabitants_added_several">%1$s ha aggiunto degli abitanti</string>
+    <string name="activity_inhabitants_removed_several">%1$s ha rimosso degli abitanti</string>
+    <string name="activity_recovery_title">«%1$s» non ha più un proprietario</string>
+    <string name="activity_recovery_text">Apri Aquagenda per recuperarlo.</string>
 </resources>
