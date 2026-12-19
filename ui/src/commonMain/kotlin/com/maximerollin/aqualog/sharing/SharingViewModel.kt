@@ -3,6 +3,7 @@ package com.maximerollin.aqualog.sharing
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.maximerollin.aqualog.shared.ActiveInvitation
+import com.maximerollin.aqualog.shared.ActivityNotificationSettings
 import com.maximerollin.aqualog.shared.Aquarium
 import com.maximerollin.aqualog.shared.AquariumSharingCoordinator
 import com.maximerollin.aqualog.shared.DisabledProductTelemetry
@@ -53,6 +54,9 @@ enum class SharingStep {
 
     /** Another Member recovered it first. */
     RECOVERY_TAKEN,
+
+    /** What the other participants' activity in the Aquarium tells this account (#102). */
+    NOTIFICATIONS,
 }
 
 /** Why an invitation leads nowhere. */
@@ -72,6 +76,9 @@ data class SharingUiState(
     val refusal: JoinRefusal? = null,
     val invitation: ActiveInvitation? = null,
     val nameInput: String = "",
+    /** Opened for the activity notifications: [notifications] once loaded. */
+    val isNotifications: Boolean = false,
+    val notifications: ActivityNotificationSettings? = null,
     val isWorking: Boolean = false,
     val error: SharingError? = null,
 ) {
@@ -172,6 +179,48 @@ class SharingViewModel(
         }
     }
 
+    /** From More, for a shared Aquarium: what its other participants' activity tells this account. */
+    fun openNotifications(aquarium: Aquarium) {
+        show(SharingUiState(SharingStep.LOADING, aquarium, isNotifications = true))
+        loadNotifications()
+    }
+
+    private fun loadNotifications() {
+        val aquarium = mutableUiState.value.aquarium ?: return
+        run({ coordinator.activityNotifications(aquarium.id) }) { settings ->
+            mutableUiState.update { it.copy(step = SharingStep.NOTIFICATIONS, notifications = settings) }
+        }
+    }
+
+    fun setSessionNotifications(on: Boolean) = changeNotifications { it.copy(sessions = on) }
+
+    fun setInhabitantNotifications(on: Boolean) = changeNotifications { it.copy(inhabitants = on) }
+
+    fun setTaskNotifications(on: Boolean) = changeNotifications { it.copy(tasks = on) }
+
+    fun setTaskNotifications(taskId: String, on: Boolean) =
+        changeNotifications { it.copy(mutedTaskIds = if (on) it.mutedTaskIds - taskId else it.mutedTaskIds + taskId) }
+
+    /**
+     * Shown at once and saved; put back as it was when the server refuses. One save at a time (the switches wait for
+     * it), so two quick changes cannot reach the server in the wrong order.
+     */
+    private fun changeNotifications(change: (ActivityNotificationSettings) -> ActivityNotificationSettings) {
+        val state = mutableUiState.value
+        val aquarium = state.aquarium ?: return
+        val before = state.notifications ?: return
+        val after = change(before)
+        if (state.isWorking || after == before) return
+        mutableUiState.update { it.copy(notifications = after) }
+        run({
+            coordinator.saveActivityNotifications(aquarium.id, after).also { result ->
+                if (result !is SharingResult.Success) mutableUiState.update { it.copy(notifications = before) }
+            }
+        }) {
+            before.mutedIn(after).forEach { telemetry.record(ProductEvent.ActivityNotificationsMuted(it)) }
+        }
+    }
+
     /** From More: the name alone, without an Aquarium. */
     fun editName() {
         show(SharingUiState(SharingStep.LOADING))
@@ -225,6 +274,7 @@ class SharingViewModel(
         val token = joiningToken
         when {
             token != null -> loadJoin(token)
+            mutableUiState.value.isNotifications -> loadNotifications()
             mutableUiState.value.aquarium == null -> loadName()
             else -> loadInvitation()
         }

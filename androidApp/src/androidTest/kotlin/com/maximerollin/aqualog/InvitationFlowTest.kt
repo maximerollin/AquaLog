@@ -15,6 +15,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.maximerollin.aqualog.shared.InvitationStatus
+import com.maximerollin.aqualog.shared.ActivityNotificationSettings
 import com.maximerollin.aqualog.shared.AquariumSharingCoordinator
 import com.maximerollin.aqualog.shared.AquariumProfile
 import com.maximerollin.aqualog.shared.InvitationLink
@@ -129,6 +131,45 @@ class InvitationFlowTest {
             }
         }
         owner.database.close()
+    }
+
+    /** Each participant chooses what the others' activity tells them, and registers their phone for it (#102). */
+    @Test
+    fun eachParticipant_keepsTheirOwnActivityNotifications_onTheServer() {
+        val configuration = SupabaseConfiguration.fromBuildConfig()
+        assumeTrue("Local Supabase URL and anon key are required", configuration.isConfigured)
+        val owner = Phone(configuration, "owner")
+        val member = Phone(configuration, "member")
+        val stranger = Phone(configuration, "stranger")
+        runBlocking {
+            val setup = owner.repository.createConfiguredAquarium(
+                "Salon", 120.0, VolumeUnit.LITERS, AquariumProfile.ESTABLISHED,
+                OnboardingPresets.parametersFor(AquariumProfile.ESTABLISHED),
+            )
+            val aquariumId = setup.aquarium.id
+            assertTrue(owner.sharing.saveDisplayName("Max") is SharingResult.Success)
+            val token = requireNotNull((owner.sharing.openInvitation(aquariumId) as SharingResult.Success).value.token)
+            assertTrue(member.sharing.saveDisplayName("Léa") is SharingResult.Success)
+            assertEquals(InvitationStatus.JOINED, (member.sharing.acceptInvitation(token) as SharingResult.Success).value.status)
+
+            // Never changed: everything on.
+            assertEquals(SharingResult.Success(ActivityNotificationSettings()), member.sharing.activityNotifications(aquariumId))
+            val muted = ActivityNotificationSettings(
+                sessions = false,
+                mutedTaskIds = setOf(UUID.randomUUID().toString(), UUID.randomUUID().toString()),
+            )
+            assertEquals(SharingResult.Success(Unit), member.sharing.saveActivityNotifications(aquariumId, muted))
+            assertEquals(SharingResult.Success(muted), member.sharing.activityNotifications(aquariumId))
+            assertEquals(SharingResult.Success(ActivityNotificationSettings()), owner.sharing.activityNotifications(aquariumId))
+            // Only a participant has settings for an Aquarium.
+            assertEquals(SharingResult.Failed, stranger.sharing.saveActivityNotifications(aquariumId, muted))
+
+            val push = SupabasePushTokenGateway(configuration)
+            push.register(member.session, "fcm-token-$aquariumId")
+            push.register(owner.session, "fcm-token-$aquariumId")
+            push.unregister(owner.session, "fcm-token-$aquariumId")
+        }
+        listOf(owner, member, stranger).forEach { it.database.close() }
     }
 
     /** What the Member records and does reaches the owner's Chronologie under the Member's name (#101). */

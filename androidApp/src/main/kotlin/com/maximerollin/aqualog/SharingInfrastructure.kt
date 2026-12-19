@@ -1,5 +1,6 @@
 package com.maximerollin.aqualog
 
+import com.maximerollin.aqualog.shared.ActivityNotificationSettings
 import com.maximerollin.aqualog.shared.AquariumSharingGateway
 import com.maximerollin.aqualog.shared.InvitationAnswer
 import com.maximerollin.aqualog.shared.InvitationStatus
@@ -59,6 +60,34 @@ class SupabaseSharingGateway(configuration: SupabaseConfiguration) : AquariumSha
     override suspend fun recoverAquarium(session: SyncSession, aquariumId: String): RecoveryStatus =
         RecoveryStatus.fromWireValue(JSONObject(call(session, "recover_aquarium", "p_aquarium_id" to aquariumId)).getString("status"))
 
+    override suspend fun activityNotifications(session: SyncSession, aquariumId: String): ActivityNotificationSettings =
+        withContext(Dispatchers.IO) {
+            val rows = JSONArray(
+                rest.request(
+                    "/rest/v1/activity_notification_settings?select=sessions,tasks,inhabitants,muted_task_ids" +
+                        "&aquarium_id=eq.$aquariumId&account_id=eq.${session.accountId}",
+                    "GET",
+                    session.accessToken,
+                ),
+            )
+            if (rows.length() == 0) ActivityNotificationSettings() else rows.getJSONObject(0).toActivityNotificationSettings()
+        }
+
+    override suspend fun saveActivityNotifications(session: SyncSession, aquariumId: String, settings: ActivityNotificationSettings) {
+        withContext(Dispatchers.IO) {
+            rest.request(
+                "/rest/v1/rpc/set_activity_notifications", "POST", session.accessToken,
+                JSONObject()
+                    .put("p_aquarium_id", aquariumId)
+                    .put("p_sessions", settings.sessions)
+                    .put("p_tasks", settings.tasks)
+                    .put("p_inhabitants", settings.inhabitants)
+                    .put("p_muted_task_ids", JSONArray(settings.mutedTaskIds.sorted()))
+                    .toString(),
+            )
+        }
+    }
+
     /** Always in the body: a URL ends up in the server's request log. */
     private suspend fun call(session: SyncSession, function: String, vararg parameters: Pair<String, String>): String =
         withContext(Dispatchers.IO) {
@@ -72,6 +101,16 @@ internal fun googleName(user: JSONObject): String? {
     return listOf("full_name", "name").firstNotNullOfOrNull { key ->
         metadata.optString(key).takeIf { it.isNotBlank() && !metadata.isNull(key) }
     }
+}
+
+internal fun JSONObject.toActivityNotificationSettings(): ActivityNotificationSettings {
+    val muted = optJSONArray("muted_task_ids") ?: JSONArray()
+    return ActivityNotificationSettings(
+        sessions = optBoolean("sessions", true),
+        tasks = optBoolean("tasks", true),
+        inhabitants = optBoolean("inhabitants", true),
+        mutedTaskIds = (0 until muted.length()).mapTo(mutableSetOf()) { muted.getString(it) },
+    )
 }
 
 internal fun String.toInvitationAnswer(): InvitationAnswer {

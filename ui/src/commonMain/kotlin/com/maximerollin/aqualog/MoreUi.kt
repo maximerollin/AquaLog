@@ -191,6 +191,8 @@ class SharingEntry(
     val editName: () -> Unit,
     /** Opens the QR code reader; null where there is none or while sharing is not offered. */
     val scan: (() -> Unit)? = null,
+    /** What the other participants' activity in a shared Aquarium tells this account. */
+    val openNotifications: (Aquarium) -> Unit = {},
 )
 
 /** The deep water of the Pro banner, deep at the text and fading to the right so the scene shows through. */
@@ -293,6 +295,13 @@ internal fun MoreContent(state: HomeUiState, actions: MoreActions, modifier: Mod
                                 else -> stringResource(Res.string.share_aquarium_description)
                             },
                             onClick = { sharing.open(aquarium) },
+                        )
+                    }
+                    actions.sharing?.takeIf { participants.size > 1 && !aquarium.awaitingRecovery }?.let { sharing ->
+                        SettingsRow(
+                            stringResource(Res.string.activity_settings_row), AquagendaIcons.Bell,
+                            supporting = stringResource(Res.string.activity_settings_row_description),
+                            onClick = { sharing.openNotifications(aquarium) },
                         )
                     }
                     actions.sharing?.scan?.let { scan ->

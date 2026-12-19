@@ -24,6 +24,7 @@ class ProductTelemetryTest {
             ProductEvent.MemberLeft,
             ProductEvent.MemberRemoved,
             ProductEvent.AquariumRecovered,
+            ProductEvent.ActivityNotificationsMuted(ActivityNotificationCategory.TASK),
             ProductEvent.EntitlementConfirmed(active = true, product = ProProduct.ANNUAL),
         ).map(ProductAnalyticsSchema::encode)
 
@@ -44,6 +45,7 @@ class ProductTelemetryTest {
                 "member_left",
                 "member_removed",
                 "aquarium_recovered",
+                "activity_notifications_muted",
                 "entitlement_confirmed",
             ),
             payloads.map(AnalyticsPayload::name),

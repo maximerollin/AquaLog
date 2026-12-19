@@ -55,6 +55,33 @@ fun parseActivityPush(data: Map<String, String>): ActivityPush? {
     )
 }
 
+/**
+ * What one participant is told of in one shared Aquarium, on all their phones. Everything until they turn it off; a
+ * completed Tâche in [mutedTaskIds] tells nothing even while [tasks] is on.
+ */
+data class ActivityNotificationSettings(
+    val sessions: Boolean = true,
+    val tasks: Boolean = true,
+    val inhabitants: Boolean = true,
+    val mutedTaskIds: Set<String> = emptySet(),
+) {
+    /** What [after] turns off that this left on, for the product event. */
+    fun mutedIn(after: ActivityNotificationSettings): List<ActivityNotificationCategory> = buildList {
+        if (sessions && !after.sessions) add(ActivityNotificationCategory.SESSIONS)
+        if (inhabitants && !after.inhabitants) add(ActivityNotificationCategory.INHABITANTS)
+        if (tasks && !after.tasks) add(ActivityNotificationCategory.TASKS)
+        if ((after.mutedTaskIds - mutedTaskIds).isNotEmpty()) add(ActivityNotificationCategory.TASK)
+    }
+}
+
+/** A switch of the activity notifications: a whole kind, or one Tâche. */
+enum class ActivityNotificationCategory(internal val wireValue: String) {
+    SESSIONS("sessions"),
+    TASKS("tasks"),
+    TASK("task"),
+    INHABITANTS("inhabitants"),
+}
+
 /** Registers this phone with the server so it is told of the other participants' activity. */
 interface PushTokenGateway {
     suspend fun register(session: SyncSession, token: String)

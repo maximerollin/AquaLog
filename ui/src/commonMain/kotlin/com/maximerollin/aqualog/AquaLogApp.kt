@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maximerollin.aqualog.sharing.SharingActions
+import com.maximerollin.aqualog.sharing.NotifiableTask
 import com.maximerollin.aqualog.sharing.SharingSheet
 import com.maximerollin.aqualog.sharing.SharingStep
 import com.maximerollin.aqualog.sharing.SharingViewModel
@@ -95,6 +96,7 @@ fun AquaLogApp(
                 remember(sharing, onScanInvitation) {
                     SharingEntry(
                         sharing.canInvite, sharing::open, sharing::editName, onScanInvitation?.takeIf { sharing.canInvite },
+                        openNotifications = sharing::openNotifications,
                     )
                 }
             },
@@ -147,7 +149,15 @@ private fun SharingHost(
                 homeViewModel.showJoinedAquarium(id)
             },
             onDismiss = sharingViewModel::close,
+            onSessionNotifications = sharingViewModel::setSessionNotifications,
+            onInhabitantNotifications = sharingViewModel::setInhabitantNotifications,
+            onTaskNotifications = sharingViewModel::setTaskNotifications,
+            onOneTaskNotifications = sharingViewModel::setTaskNotifications,
         ),
         onDismiss = sharingViewModel::close,
+        // Each Tâche once, by its pending Occurrence: a one-off already done will not notify again.
+        tasks = home.tasks.pendingOccurrences.filter { it.aquariumId == sharing.aquarium?.id }
+            .distinctBy { it.taskId }
+            .map { NotifiableTask(it.taskId, it.title) },
     )
 }

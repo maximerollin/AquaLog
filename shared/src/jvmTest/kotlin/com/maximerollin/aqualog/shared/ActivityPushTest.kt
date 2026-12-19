@@ -67,6 +67,18 @@ class ActivityPushTest {
     }
 
     @Test
+    fun `only what a change turns off is reported as muted`() {
+        val before = ActivityNotificationSettings(tasks = false, mutedTaskIds = setOf("a"))
+
+        assertEquals(
+            listOf(ActivityNotificationCategory.SESSIONS, ActivityNotificationCategory.INHABITANTS, ActivityNotificationCategory.TASK),
+            before.mutedIn(before.copy(sessions = false, inhabitants = false, mutedTaskIds = setOf("a", "b"))),
+        )
+        assertEquals(emptyList(), before.mutedIn(before.copy(tasks = true, mutedTaskIds = emptySet())))
+        assertEquals(listOf(ActivityNotificationCategory.TASKS), ActivityNotificationSettings().mutedIn(ActivityNotificationSettings(tasks = false)))
+    }
+
+    @Test
     fun `the phone registers once per account and token`() = runTest {
         val fixture = Fixture()
 

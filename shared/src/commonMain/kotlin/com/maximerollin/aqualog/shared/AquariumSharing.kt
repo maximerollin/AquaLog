@@ -88,6 +88,10 @@ interface AquariumSharingGateway {
     suspend fun leave(session: SyncSession, aquariumId: String)
     suspend fun removeMember(session: SyncSession, aquariumId: String, accountId: String)
     suspend fun recoverAquarium(session: SyncSession, aquariumId: String): RecoveryStatus
+
+    /** Everything on while the participant never changed them. */
+    suspend fun activityNotifications(session: SyncSession, aquariumId: String): ActivityNotificationSettings
+    suspend fun saveActivityNotifications(session: SyncSession, aquariumId: String, settings: ActivityNotificationSettings)
 }
 
 /** Keeps invitation tokens on this device, encrypted. The server only has their hash, so it cannot give them back. */
@@ -208,6 +212,13 @@ class AquariumSharingCoordinator(
         synchronize()
         return call { gateway.recoverAquarium(it, aquariumId) }.also { if (it is SharingResult.Success) synchronize() }
     }
+
+    /** What the other participants' activity in [aquariumId] tells this account, on all its phones (#102). */
+    suspend fun activityNotifications(aquariumId: String): SharingResult<ActivityNotificationSettings> =
+        call { gateway.activityNotifications(it, aquariumId) }
+
+    suspend fun saveActivityNotifications(aquariumId: String, settings: ActivityNotificationSettings): SharingResult<Unit> =
+        call { gateway.saveActivityNotifications(it, aquariumId, settings) }
 
     /** Nothing more can be done with the invitation; the others can change (a name given, Pro bought, a place freed). */
     private val settled = setOf(
