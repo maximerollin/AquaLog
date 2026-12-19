@@ -47,6 +47,10 @@ internal data class ObservabilityConfiguration(
     val hasPostHog: Boolean get() = postHogApiKey.isNotBlank() && postHogHost.isSafeEndpoint()
     val hasFirebase: Boolean
         get() = firebaseApplicationId.isNotBlank() && firebaseApiKey.isNotBlank() && firebaseProjectId.isNotBlank()
+
+    /** The project number, which FCM needs: the second part of the app ID (`1:<number>:android:<hash>`). */
+    val firebaseSenderId: String?
+        get() = firebaseApplicationId.split(":").getOrNull(1)?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
     val hasFeedback: Boolean get() = feedbackUrl.isSafeEndpoint()
 
     companion object {
@@ -123,16 +127,7 @@ internal class PostHogAnalyticsSink(
 internal fun createCrashReporter(context: Context, config: ObservabilityConfiguration): CrashReporter {
     if (BuildConfig.DEBUG || isFirebaseTestLab(context)) return DisabledCrashReporter
     return createCrashReporter(config) {
-        if (runCatching { FirebaseApp.getInstance() }.getOrNull() == null) {
-            FirebaseApp.initializeApp(
-                context,
-                FirebaseOptions.Builder()
-                    .setApplicationId(config.firebaseApplicationId)
-                    .setApiKey(config.firebaseApiKey)
-                    .setProjectId(config.firebaseProjectId)
-                    .build(),
-            )
-        }
+        ensureFirebase(context, config)
         val crashlytics = FirebaseCrashlytics.getInstance()
         crashlytics.setCrashlyticsCollectionEnabled(true)
         FirebaseTechnicalFailureClient { failure ->
@@ -143,6 +138,25 @@ internal fun createCrashReporter(context: Context, config: ObservabilityConfigur
                 crashlytics.recordException(AquaLogTechnicalFailure(failure.kind), keys.build())
         }
     }
+}
+
+/**
+ * The default Firebase app, initialised from BuildConfig (there is no google-services.json), the same way for
+ * Crashlytics and for push. False when this build has no Firebase.
+ */
+internal fun ensureFirebase(context: Context, config: ObservabilityConfiguration): Boolean {
+    if (!config.hasFirebase) return false
+    if (runCatching { FirebaseApp.getInstance() }.getOrNull() != null) return true
+    FirebaseApp.initializeApp(
+        context,
+        FirebaseOptions.Builder()
+            .setApplicationId(config.firebaseApplicationId)
+            .setApiKey(config.firebaseApiKey)
+            .setProjectId(config.firebaseProjectId)
+            .apply { config.firebaseSenderId?.let(::setGcmSenderId) }
+            .build(),
+    )
+    return true
 }
 
 internal fun createCrashReporter(

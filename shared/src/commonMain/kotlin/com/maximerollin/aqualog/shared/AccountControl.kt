@@ -160,6 +160,8 @@ class AccountControlCoordinator(
     private val deletionCredentialStorage: DeletionRecoveryCredentialStorage? = null,
     private val reauthenticationGateway: AuthGateway? = null,
     private val onAccountDeleted: () -> Unit = {},
+    /** Runs while still signed in, before the tokens go: the server stops telling this phone. Best effort. */
+    private val beforeSignOut: suspend () -> Unit = {},
     private val generateOperationKey: () -> String = { error("Deletion operation key generator is not configured") },
 ) {
     suspend fun identity(): AccountIdentity? = localData.accountIdentity()
@@ -189,6 +191,12 @@ class AccountControlCoordinator(
         reauthenticateDeletion(reauthenticationGateway?.completeMagicLink(callbackUrl))
 
     suspend fun logout(localCopyDecision: LocalCopyDecision): AccountControlResult {
+        try {
+            beforeSignOut()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+        }
         operationGate?.beginRevocation()
         try {
             tokenStorage.clear()

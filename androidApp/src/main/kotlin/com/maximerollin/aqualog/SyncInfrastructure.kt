@@ -282,6 +282,8 @@ class AquaLogSyncWorker(
         runCatching {
             application.taskReminderScheduler.reconcile(application.aquariumRepository.observePendingTaskOccurrences().first())
         }
+        // Signed in on this phone: it is told of the other participants' activity.
+        runCatching { application.pushRegistration.ensureRegistered() }
         return Result.success()
     }
 }

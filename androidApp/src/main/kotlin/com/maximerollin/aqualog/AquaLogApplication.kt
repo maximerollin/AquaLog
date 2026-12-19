@@ -5,6 +5,7 @@ import android.app.Activity
 import com.maximerollin.aqualog.shared.AQUA_LOG_DATABASE_NAME
 import com.maximerollin.aqualog.shared.AccountActivationCoordinator
 import com.maximerollin.aqualog.shared.AccountControlCoordinator
+import com.maximerollin.aqualog.shared.PushRegistrationCoordinator
 import com.maximerollin.aqualog.shared.AccountOperationGate
 import com.maximerollin.aqualog.shared.DeletionAwareSyncSessionProvider
 import com.maximerollin.aqualog.shared.AquariumRepository
@@ -125,6 +126,16 @@ open class AquaLogApplication : Application() {
         )
     }
 
+    /** Keeps this phone told of the other participants' activity (#102); does nothing without Firebase or an account. */
+    open val pushRegistration: PushRegistrationCoordinator by lazy {
+        PushRegistrationCoordinator(
+            gateway = SupabasePushTokenGateway(SupabaseConfiguration.fromBuildConfig()),
+            source = FirebasePushTokenSource(this, observabilityConfiguration),
+            sessions = accountSessionProvider,
+            memo = AndroidPushRegistrationMemo(this),
+        )
+    }
+
     open val portableDataService: PortableDataService by lazy {
         PortableDataService(database)
     }
@@ -176,7 +187,12 @@ open class AquaLogApplication : Application() {
             deletionCredentialStorage = secureTokenStorage,
             reauthenticationGateway = signInGateway(configuration),
             generateOperationKey = { UUID.randomUUID().toString() },
-            onAccountDeleted = { feedbackInstallIds.clear() },
+            onAccountDeleted = {
+                feedbackInstallIds.clear()
+                // The server dropped the account's phones with it: only this phone's token is left.
+                applicationScope.launch { pushRegistration.forgetLocally() }
+            },
+            beforeSignOut = { pushRegistration.forget(accountSessionProvider.currentSession()) },
         )
     }
 

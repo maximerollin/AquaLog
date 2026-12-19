@@ -33,4 +33,21 @@
     <string name="widget_preview_status">Alles im Richtbereich</string>
     <string name="widget_preview_task_1">20 % Wasser wechseln</string>
     <string name="widget_preview_task_2">Filter reinigen</string>
+    <string name="activity_notification_channel">Aktivität der Teilnehmenden</string>
+    <string name="activity_someone">Eine teilnehmende Person</string>
+    <plurals name="activity_sessions">
+        <item quantity="one">%1$s hat eine Sitzung erfasst</item>
+        <item quantity="other">%1$s hat %2$d Sitzungen erfasst</item>
+    </plurals>
+    <string name="activity_task">%1$s hat „%2$s“ erledigt</string>
+    <plurals name="activity_tasks">
+        <item quantity="one">%1$s hat eine Aufgabe erledigt</item>
+        <item quantity="other">%1$s hat %2$d Aufgaben erledigt</item>
+    </plurals>
+    <string name="activity_inhabitants_added">%1$s hat %2$s × %3$d hinzugefügt</string>
+    <string name="activity_inhabitants_removed">%1$s hat %2$s × %3$d entfernt</string>
+    <string name="activity_inhabitants_added_several">%1$s hat Bewohner hinzugefügt</string>
+    <string name="activity_inhabitants_removed_several">%1$s hat Bewohner entfernt</string>
+    <string name="activity_recovery_title">„%1$s“ ohne Besitzer/in</string>
+    <string name="activity_recovery_text">Öffnen Sie Aquagenda, um es zu übernehmen.</string>
 </resources>
