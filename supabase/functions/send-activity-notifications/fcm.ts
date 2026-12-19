@@ -16,9 +16,12 @@ function base64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function pemToDer(pem: string): Uint8Array {
-  const body = pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, "").replace(/\s+/g, "");
-  return Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
+// An ArrayBuffer, not a Uint8Array: newer TypeScript libraries refuse a view that might sit on a SharedArrayBuffer.
+function pemToDer(pem: string): ArrayBuffer {
+  const binary = atob(pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, "").replace(/\s+/g, ""));
+  const der = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let index = 0; index < binary.length; index++) der[index] = binary.charCodeAt(index);
+  return der.buffer;
 }
 
 /** A signed JWT asking Google for an FCM access token (OAuth 2.0 JWT bearer grant). */
