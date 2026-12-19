@@ -55,8 +55,8 @@ jobs:
         run: python3 tools/qualification/test_environment_configuration.py
       - name: Edge unit tests and types
         run: |
-          deno test supabase/functions/migrate-initial-copy/service_test.ts supabase/functions/verify-pro-purchase/service_test.ts supabase/functions/delete-account/service_test.ts supabase/functions/submit-feedback/service_test.ts supabase/functions/_shared/logsnag_test.ts
-          deno check supabase/functions/migrate-initial-copy/index.ts supabase/functions/verify-pro-purchase/index.ts supabase/functions/revenuecat-webhook/index.ts supabase/functions/delete-account/index.ts supabase/functions/submit-feedback/index.ts
+          deno test supabase/functions/migrate-initial-copy/service_test.ts supabase/functions/verify-pro-purchase/service_test.ts supabase/functions/delete-account/service_test.ts supabase/functions/submit-feedback/service_test.ts supabase/functions/_shared/logsnag_test.ts supabase/functions/send-activity-notifications/service_test.ts
+          deno check supabase/functions/migrate-initial-copy/index.ts supabase/functions/verify-pro-purchase/index.ts supabase/functions/revenuecat-webhook/index.ts supabase/functions/delete-account/index.ts supabase/functions/submit-feedback/index.ts supabase/functions/send-activity-notifications/index.ts
       - name: Start isolated local backend
         run: python3 tools/ci/backend.py prepare
       - name: Database and authenticated HTTP integration

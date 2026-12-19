@@ -25,6 +25,10 @@ no account, the owner's name and membership are erased, and the Sessions they re
 Aquarium has no owner and no Pro until a Member recovers it and becomes its owner. It is deleted once its last Member
 leaves or deletes their account. A Member who deletes their account leaves their entries in others' Aquariums,
 without their name.
+The other participants of a shared Aquarium are told on their phones, through Firebase Cloud Messaging, when someone
+records a Session, completes a Tâche or adds or removes inhabitants; each participant can turn this off per Aquarium,
+for Sessions, inhabitants, Tâches or one Tâche. The message holds only what the notification shows (see
+privacy-observability.md). The server keeps each phone's push token with its account until the app signs out.
 
 The app's Privacy action always presents this local summary. A hosted privacy URL is intentionally
 not assumed by the repository and must be supplied explicitly through `AQUALOG_PRIVACY_URL` before publication.
