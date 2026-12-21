@@ -84,8 +84,9 @@ android {
                 "proguard-rules.pro",
             )
             // Firebase is initialised manually from BuildConfig, so there is no
-            // google-services.json for the Crashlytics plugin to upload against.
-            // R8 still emits mapping.txt; the release workflow ships it to Play.
+            // google-services.json for the Crashlytics plugin's own upload task. The
+            // release workflow uploads mapping.txt with the Firebase CLI instead; the
+            // mapping file id it needs is stamped below.
             configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
                 mappingFileUploadEnabled = false
             }
@@ -101,6 +102,13 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+}
+
+// With the plugin's upload off, every build would carry the blank mapping file id 000…0 and
+// Crashlytics could match no mapping.txt to a crash. Give each build its own id instead.
+// The plugin sets useBlankMappingFileId after any configureEach, so it is overridden when the task runs.
+tasks.withType<com.google.firebase.crashlytics.buildtools.gradle.tasks.InjectMappingFileIdTask>().matching { it.name.endsWith("Release") }.configureEach {
+    doFirst { useBlankMappingFileId.set(false) }
 }
 
 androidComponents {

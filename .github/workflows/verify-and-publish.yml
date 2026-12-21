@@ -244,6 +244,26 @@ jobs:
           name: mapping-file
           path: androidApp/build/outputs/mapping/release/mapping.txt
           retention-days: 90
+      # Firebase is configured from BuildConfig, without google-services.json, so the Crashlytics
+      # Gradle plugin cannot upload. The CLI only needs the app id and the mapping file id the build
+      # stamped into its resources. Before the Play upload: a failure here publishes nothing.
+      - name: Upload mapping file to Crashlytics
+        env:
+          AQUALOG_FIREBASE_APPLICATION_ID: ${{ secrets.AQUALOG_FIREBASE_APPLICATION_ID }}
+        run: |
+          if [[ -z "$AQUALOG_FIREBASE_APPLICATION_ID" ]]; then
+            echo 'Crashlytics is not configured: no mapping file to upload.'
+            exit 0
+          fi
+          resource=androidApp/build/generated/res/injectCrashlyticsMappingFileIdRelease/values/com_google_firebase_crashlytics_mappingfileid.xml
+          if grep -q '>00000000000000000000000000000000<' "$resource"; then
+            echo 'The release carries the blank Crashlytics mapping file id.'
+            exit 1
+          fi
+          npx --yes firebase-tools@14.3.1 crashlytics:mappingfile:upload \
+            --app="$AQUALOG_FIREBASE_APPLICATION_ID" \
+            --resource-file="$resource" \
+            androidApp/build/outputs/mapping/release/mapping.txt
       - name: Upload to selected track
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
