@@ -59,7 +59,6 @@ elif args.mode == "verify":
         "SUPABASE_SERVICE_ROLE_KEY": keys["SERVICE_ROLE_KEY"],
     }
     run(*deno, "test", "--allow-env", "--allow-net", "supabase/tests/integration/entity_sync_test.ts",
-        "supabase/tests/integration/aquarium_photo_test.ts",
         "supabase/tests/integration/shared_aquarium_test.ts", env=environment)
 else:
     if config.exists():

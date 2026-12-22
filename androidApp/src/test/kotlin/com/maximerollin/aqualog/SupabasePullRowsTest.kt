@@ -108,7 +108,7 @@ class SupabasePullRowsTest {
     fun `a pushed Aquarium carries neither the server's coverage nor its former photo`() {
         val pushed = aquariumRow().put("pro_covered", true).put("photo_id", "p1").toAquarium("owner").toRemoteJson("owner")
         assertFalse(pushed.has("pro_covered"))
-        // Without the key the server keeps its value, still read by older apps.
+        // The server has no photo column: a pushed Aquarium never names one.
         assertFalse(pushed.has("photo_id"))
         assertNull(pushed.opt("created_by"))
     }
