@@ -1,6 +1,6 @@
 # Déploiement Aquagenda
 
-Une application Play `com.maximerollin.aquagenda`, un projet RevenueCat, un Supabase, un PostHog et un LogSnag. Ajouter un projet Firebase/Crashlytics si les rapports techniques doivent être activés. Les pistes internal, alpha et production partagent ces ressources ; `release_channel` permet de filtrer les analyses. Debug et Firebase Test Lab désactivent PostHog et Crashlytics. Debug désactive aussi les notifications d’avis LogSnag.
+Une application Play `com.maximerollin.aquagenda`, un projet RevenueCat, un Supabase, un PostHog et un LogSnag. Ajouter un projet Firebase/Crashlytics si les rapports techniques doivent être activés. Les pistes internal, alpha et production partagent ces ressources ; `release_channel` permet de filtrer les analyses. Debug et Firebase Test Lab désactivent PostHog et Crashlytics. Debug et Firebase Test Lab désactivent aussi les signaux LogSnag de l’app (avis, installations).
 
 ## Contrôles avant déploiement
 
@@ -49,7 +49,7 @@ Configuration publique de l’app transmise comme secrets GitHub :
 - `AQUALOG_FIREBASE_APPLICATION_ID`, `AQUALOG_FIREBASE_API_KEY`, `AQUALOG_FIREBASE_PROJECT_ID` ;
 - `AQUALOG_PRIVACY_URL`, `AQUALOG_TERMS_URL` (pages hébergées, en `https://`) ;
 - `AQUALOG_SUPPORT_EMAIL` (adresse e-mail d’assistance seule, sans `mailto:` ; remplace l’ancien `AQUALOG_SUPPORT_URL`, à supprimer des environments) ;
-- `AQUALOG_LOGSNAG_PROJECT`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` (Public, limité à reviews) ;
+- `AQUALOG_LOGSNAG_PROJECT`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` (Public, limité aux channels reviews et installs) ;
 - `AQUALOG_GOOGLE_WEB_CLIENT_ID` (facultatif : identifiant du client OAuth **Web** déjà renseigné dans le fournisseur Google de Supabase, `….apps.googleusercontent.com`, jamais son secret). Voir [Connexion Google native](#connexion-google-native).
 
 Les groupes Supabase/PostHog/Firebase/LogSnag doivent être complets ou entièrement absents ; la publication exige Supabase, RevenueCat, les URLs de confidentialité et de conditions d’utilisation, et l’adresse d’assistance. Le workflow choisit `AQUALOG_DISTRIBUTION_TRACK`, `versionCode=GITHUB_RUN_NUMBER` et `versionName=AA.MMJJ.N` : année sur deux chiffres, mois puis jour à l'heure de Paris, et N le nombre de versions déjà publiées ce jour-là, à partir de 0 (par exemple `26.1202.0`, puis `26.1202.1`). Après un envoi réussi, le workflow pose le tag `v<versionName>` sur le commit construit ; N se déduit de ces tags, si bien qu'un envoi échoué ne consomme pas de numéro. `git checkout v26.1202.1` redonne le code exact d'une version signalée. Maintenir un versionCode supérieur à toute version déjà téléversée et conserver la même clé d’upload. Un premier téléversement manuel et les formalités Play Console peuvent être nécessaires avant l’accès API. Les secrets serveur RevenueCat/LogSnag et service_role restent exclusivement dans Supabase : voir [configuration des achats](revenuecat-setup.md).

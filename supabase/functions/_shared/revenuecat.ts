@@ -67,6 +67,13 @@ export function revenueCatServer() {
           });
           if (!response.ok) throw new Error("LogSnag is unavailable");
         },
+        async increment(insight) {
+          const response = await fetch("https://api.logsnag.com/v1/insight", {
+            method: "PATCH", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+            body: JSON.stringify(insight), signal: AbortSignal.timeout(10_000),
+          });
+          if (!response.ok) throw new Error("LogSnag Insights is unavailable");
+        },
       });
     },
     async authenticatedAccountId(request: Request): Promise<string | null> {

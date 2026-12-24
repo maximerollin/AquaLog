@@ -56,6 +56,7 @@ open class AquaLogApplication : Application() {
         super.onCreate()
         keepWidgetsFresh()
         deleteFormerAquariumPhotos()
+        applicationScope.launch(Dispatchers.IO) { runCatching { countInstallOnce(this@AquaLogApplication) } }
     }
 
     /** Aquariums had a photo until Room 20. On every start: an Android restore can bring the files back. */

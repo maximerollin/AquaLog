@@ -71,7 +71,7 @@ internal class GooglePlayInAppReviewGateway(
                 manager.launchReviewFlow(activity, request.result)
                 runCatching { telemetry.record(ProductEvent.ReviewRequested) }
                 (activity as? androidx.lifecycle.LifecycleOwner)?.lifecycleScope?.launch(Dispatchers.IO) {
-                    runCatching { notifyLogSnagReview() }
+                    runCatching { LogSnagSignals.fromBuildConfig(activity.applicationContext)?.reviewRequested() }
                 }
             }
         }
