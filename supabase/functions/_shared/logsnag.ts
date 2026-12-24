@@ -21,10 +21,32 @@ export function paymentNotification(value: Record<string, unknown>, project: str
     tags: { plan, environment: sandbox ? "sandbox" : "production" } };
 }
 
+/**
+ * The LogSnag Insights counter a payment adds one to, or null. A paid annual start counts once, whether
+ * paid at once or when its trial converts; a sandbox payment counts apart, under « Test ».
+ */
+export function paymentInsight(value: Record<string, unknown>, project: string): Record<string, unknown> | null {
+  const notification = paymentNotification(value, project);
+  if (!notification) return null;
+  const plan = (notification.tags as Record<string, string>).plan;
+  const paid = typeof value.price === "number" && value.price > 0;
+  const trial = value.period_type === "TRIAL";
+  let counter: [string, string] | null = null;
+  if (value.type === "INITIAL_PURCHASE" && trial) counter = ["Essais démarrés", "⏳"];
+  else if (plan === "annual" && paid &&
+    ((value.type === "INITIAL_PURCHASE") || (value.type === "RENEWAL" && value.is_trial_conversion === true))) {
+    counter = ["Abonnements annuels", "📅"];
+  } else if (plan === "lifetime" && value.type === "NON_RENEWING_PURCHASE") counter = ["Achats à vie", "💎"];
+  if (!counter) return null;
+  const sandbox = value.environment === "SANDBOX";
+  return { project, title: sandbox ? `Test ${counter[0]}` : counter[0], icon: counter[1], value: { $inc: 1 } };
+}
+
 export type DeliveryDependencies = {
   claim(hash: string): Promise<"claimed" | "sent" | "busy">;
   complete(hash: string, delivered: boolean): Promise<void>;
   send(payload: Record<string, unknown>): Promise<void>;
+  increment(insight: Record<string, unknown>): Promise<void>;
 };
 export async function deliverPaymentNotification(
   event: Record<string, unknown>, project: string, dependencies: DeliveryDependencies,
@@ -39,9 +61,14 @@ export async function deliverPaymentNotification(
   if (claim === "busy") throw new Error("Notification delivery is in progress");
   try {
     await dependencies.send(payload);
-    await dependencies.complete(hash, true);
   } catch (_error) {
     await dependencies.complete(hash, false);
     throw new Error("Notification delivery needs retry");
   }
+  // Best effort, once the feed entry is sent: a retry for the counter alone would repeat that entry.
+  const insight = paymentInsight(event, project);
+  if (insight) {
+    try { await dependencies.increment(insight); } catch (_error) { /* the counter misses one */ }
+  }
+  await dependencies.complete(hash, true);
 }

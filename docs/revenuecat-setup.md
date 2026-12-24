@@ -48,12 +48,26 @@ Dans Play Console, ajouter le compte Google aux **license testers**, puis instal
 
 Décision du 26 octobre 2026 : LogSnag est réintroduit pour les paiements et les demandes de flux d’avis, après son retrait du périmètre initial V1.
 
-Créer le projet slug `aqualog`, avec les channels `payments`, `payments-test` et `reviews`.
+Créer le projet slug `aqualog`, avec les channels `payments`, `payments-test`, `reviews` et `installs`.
 
 - Supabase uniquement : `LOGSNAG_PROJECT=aqualog`, `LOGSNAG_PRIVATE_TOKEN` limité aux channels de paiement.
-- Build Android : `AQUALOG_LOGSNAG_PROJECT=aqualog`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` de type **Public**, limité au projet et au channel `reviews`. Jamais le token privé serveur dans ces champs.
+- Build Android : `AQUALOG_LOGSNAG_PROJECT=aqualog`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` de type **Public**, limité au projet et aux channels `reviews` et `installs`. Jamais le token privé serveur dans ces champs.
 
 Les paiements proviennent des webhooks authentifiés après réconciliation des droits. Les essais ont un libellé distinct. Les événements sandbox vont dans `payments-test`, sans notification push. Les reçus SHA-256 privés limitent les doublons et permettent les reprises ; une panne entre acceptation HTTP par LogSnag et enregistrement du reçu peut encore produire un doublon. Une indisponibilité LogSnag retourne 503 au webhook pour reprise sans annuler le droit déjà réconcilié.
+
+### Insights
+
+Décision du 24 décembre 2026 : des compteurs globaux dans LogSnag Insights (`PATCH /v1/insight`, `{"$inc": 1}`), créés au premier incrément.
+
+| Compteur | Source |
+|---|---|
+| Essais démarrés | webhook : `INITIAL_PURCHASE` en période d’essai |
+| Abonnements annuels | webhook : premier paiement annuel, direct ou essai converti (`RENEWAL` avec `is_trial_conversion`) ; pas les renouvellements |
+| Achats à vie | webhook : `NON_RENEWING_PURCHASE` à vie |
+| Demandes d’avis | app : chaque demande de flux d’avis |
+| Installations | app : premier lancement d’une installation neuve, jamais une mise à jour ni une restauration de sauvegarde Android ; une tentative échouée est reprise au lancement suivant |
+
+Les paiements sandbox et les builds internal/alpha comptent à part, sous le préfixe « Test ». Côté serveur, le compteur est best effort après l’envoi de l’entrée du flux : son échec ne relance pas le webhook, qui répéterait l’entrée. Debug et Firebase Test Lab (rapport de pré-lancement Play) n’envoient rien.
 
 Les avis indiquent une **demande de flux d’avis**, sans affirmer l’affichage du dialogue ni la publication d’un avis. Aucun identifiant de compte, email, contenu d’aquarium ou token de transaction n’est envoyé à LogSnag. Les événements d’avis sont best effort et ne bloquent jamais le flux Google Play. Voir [déploiement](deployment.md) pour la CI.
 

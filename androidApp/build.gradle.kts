@@ -136,6 +136,7 @@ dependencies {
     implementation(libs.google.identity.googleid)
     implementation(libs.google.code.scanner)
     implementation(libs.posthog.android)
+    implementation(libs.okhttp)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.work.runtime)
