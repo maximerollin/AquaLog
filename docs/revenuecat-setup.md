@@ -48,12 +48,12 @@ Dans Play Console, ajouter le compte Google aux **license testers**, puis instal
 
 Décision du 26 octobre 2026 : LogSnag est réintroduit pour les paiements et les demandes de flux d’avis, après son retrait du périmètre initial V1.
 
-Créer le projet slug `aqualog`, avec les channels `payments`, `payments-test`, `reviews` et `installs`.
+Créer le projet slug `aqualog`, avec les channels `payments`, `reviews`, `installs` et `activity`.
 
 - Supabase uniquement : `LOGSNAG_PROJECT=aqualog`, `LOGSNAG_PRIVATE_TOKEN` limité aux channels de paiement.
-- Build Android : `AQUALOG_LOGSNAG_PROJECT=aqualog`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` de type **Public**, limité au projet et aux channels `reviews` et `installs`. Jamais le token privé serveur dans ces champs.
+- Build Android : `AQUALOG_LOGSNAG_PROJECT=aqualog`, `AQUALOG_LOGSNAG_REVIEW_PUBLIC_TOKEN` de type **Public**, limité au projet et aux channels `reviews`, `installs` et `activity`. Jamais le token privé serveur dans ces champs.
 
-Les paiements proviennent des webhooks authentifiés après réconciliation des droits. Les essais ont un libellé distinct. Les événements sandbox vont dans `payments-test`, sans notification push. Les reçus SHA-256 privés limitent les doublons et permettent les reprises ; une panne entre acceptation HTTP par LogSnag et enregistrement du reçu peut encore produire un doublon. Une indisponibilité LogSnag retourne 503 au webhook pour reprise sans annuler le droit déjà réconcilié.
+Les paiements proviennent des webhooks authentifiés après réconciliation des droits. Les essais ont un libellé distinct. Les événements sandbox ne sont pas envoyés. Les reçus SHA-256 privés limitent les doublons et permettent les reprises ; une panne entre acceptation HTTP par LogSnag et enregistrement du reçu peut encore produire un doublon. Une indisponibilité LogSnag retourne 503 au webhook pour reprise sans annuler le droit déjà réconcilié.
 
 ### Insights
 
@@ -66,8 +66,15 @@ Décision du 24 décembre 2026 : des compteurs globaux dans LogSnag Insights (`P
 | Achats à vie | webhook : `NON_RENEWING_PURCHASE` à vie |
 | Demandes d’avis | app : chaque demande de flux d’avis |
 | Installations | app : premier lancement d’une installation neuve, jamais une mise à jour ni une restauration de sauvegarde Android ; une tentative échouée est reprise au lancement suivant |
+| Onboardings terminés | app, channel `activity` |
+| Premières Sessions | app, channel `activity` : la première Session de l’appareil |
+| Sessions enregistrées | app, channel `activity` : chaque nouvelle Session, pas les modifications |
+| Tâches créées, Tâches faites | app, channel `activity` : pas les reports ni les sauts |
+| Invitations partagées, Invitations acceptées | app, channel `activity` |
+| Exports | app, channel `activity` |
+| Paywalls affichés | app, channel `activity`, tag `source` |
 
-Les paiements sandbox et les builds internal/alpha comptent à part, sous le préfixe « Test ». Côté serveur, le compteur est best effort après l’envoi de l’entrée du flux : son échec ne relance pas le webhook, qui répéterait l’entrée. Debug et Firebase Test Lab (rapport de pré-lancement Play) n’envoient rien.
+Décision du 29 décembre 2026 : les paiements sandbox ne sont plus envoyés à LogSnag, ni entrée du flux ni compteur. Les builds internal/alpha comptent avec la production, dans les mêmes channels et compteurs ; le tag `release-channel` les distingue dans le flux. Les événements d’usage de l’app (`activity`) reprennent un sous-ensemble des événements fermés de PostHog, sans notification push ; un envoi raté n’est pas repris. Les achats restent comptés par le webhook seul. Côté serveur, le compteur est best effort après l’envoi de l’entrée du flux : son échec ne relance pas le webhook, qui répéterait l’entrée. Debug et Firebase Test Lab (rapport de pré-lancement Play) n’envoient rien.
 
 Les avis indiquent une **demande de flux d’avis**, sans affirmer l’affichage du dialogue ni la publication d’un avis. Aucun identifiant de compte, email, contenu d’aquarium ou token de transaction n’est envoyé à LogSnag. Les événements d’avis sont best effort et ne bloquent jamais le flux Google Play. Voir [déploiement](deployment.md) pour la CI.
 

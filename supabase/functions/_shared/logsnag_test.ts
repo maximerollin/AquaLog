@@ -6,9 +6,7 @@ Deno.test("payment notifications exclude customer content and distinguish trials
   assert(payload.event === "Paiement confirmé" && payload.notify === true && payload.channel === "payments");
   assert(!JSON.stringify(payload).includes("private"));
   assert(paymentNotification({ ...purchase, period_type: "TRIAL", price: 0 }, "aqualog")!.event === "Essai démarré");
-  assert(paymentNotification({ ...purchase, environment: "SANDBOX" }, "aqualog")!.notify === false);
-  assert(paymentNotification({ ...purchase, environment: "SANDBOX" }, "aqualog")!.channel === "payments-test");
-  for (const changed of [{ store: "APP_STORE" }, { environment: "unknown" }, { product_id: "other" }, { type: "unknown" }]) {
+  for (const changed of [{ store: "APP_STORE" }, { environment: "SANDBOX" }, { environment: "unknown" }, { product_id: "other" }, { type: "unknown" }]) {
     assert(paymentNotification({ ...purchase, ...changed }, "aqualog") === null);
   }
 });
@@ -46,7 +44,7 @@ Deno.test("payment insights count trials, paid annual starts and lifetime purcha
   assert(title({ ...purchase, type: "RENEWAL", is_trial_conversion: true }) === "Abonnements annuels");
   assert(title({ ...purchase, type: "RENEWAL", is_trial_conversion: false }) === null);
   assert(title(lifetime) === "Achats à vie");
-  assert(title({ ...lifetime, environment: "SANDBOX" }) === "Test Achats à vie");
+  assert(title({ ...lifetime, environment: "SANDBOX" }) === null);
   for (const type of ["CANCELLATION", "EXPIRATION", "BILLING_ISSUE"]) assert(title({ ...purchase, type }) === null);
   const insight = paymentInsight({ ...purchase, app_user_id: "private-account" }, "aqualog")!;
   assert(JSON.stringify(insight.value) === '{"$inc":1}' && !JSON.stringify(insight).includes("private"));
