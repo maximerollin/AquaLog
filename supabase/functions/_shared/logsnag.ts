@@ -1,7 +1,10 @@
-/** Closed operational notifications. No account IDs, receipt tokens, emails or Aquarium content. */
+/**
+ * Closed operational notifications for production payments; a sandbox payment sends nothing.
+ * No account IDs, receipt tokens, emails or Aquarium content.
+ */
 export function paymentNotification(value: Record<string, unknown>, project: string): Record<string, unknown> | null {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project)) throw new Error("Invalid LogSnag project");
-  if (value.store !== "PLAY_STORE" || !["PRODUCTION", "SANDBOX"].includes(String(value.environment))) return null;
+  if (value.store !== "PLAY_STORE" || value.environment !== "PRODUCTION") return null;
   const product = typeof value.product_id === "string" ? value.product_id.split(":")[0] : "";
   const plan = product === "aqualog_pro_annual" ? "annual" : product === "aqualog_pro_lifetime" ? "lifetime" : null;
   if (!plan) return null;
@@ -16,14 +19,12 @@ export function paymentNotification(value: Record<string, unknown>, project: str
   };
   const event = labels[String(value.type)];
   if (!event) return null;
-  const sandbox = value.environment === "SANDBOX";
-  return { project, channel: sandbox ? "payments-test" : "payments", event, icon: "💳", notify: !sandbox,
-    tags: { plan, environment: sandbox ? "sandbox" : "production" } };
+  return { project, channel: "payments", event, icon: "💳", notify: true, tags: { plan } };
 }
 
 /**
  * The LogSnag Insights counter a payment adds one to, or null. A paid annual start counts once, whether
- * paid at once or when its trial converts; a sandbox payment counts apart, under « Test ».
+ * paid at once or when its trial converts.
  */
 export function paymentInsight(value: Record<string, unknown>, project: string): Record<string, unknown> | null {
   const notification = paymentNotification(value, project);
@@ -38,8 +39,7 @@ export function paymentInsight(value: Record<string, unknown>, project: string):
     counter = ["Abonnements annuels", "📅"];
   } else if (plan === "lifetime" && value.type === "NON_RENEWING_PURCHASE") counter = ["Achats à vie", "💎"];
   if (!counter) return null;
-  const sandbox = value.environment === "SANDBOX";
-  return { project, title: sandbox ? `Test ${counter[0]}` : counter[0], icon: counter[1], value: { $inc: 1 } };
+  return { project, title: counter[0], icon: counter[1], value: { $inc: 1 } };
 }
 
 export type DeliveryDependencies = {

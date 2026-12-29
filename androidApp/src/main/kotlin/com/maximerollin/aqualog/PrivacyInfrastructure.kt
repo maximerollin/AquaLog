@@ -2,12 +2,9 @@ package com.maximerollin.aqualog
 
 import android.app.Activity
 import android.content.Context
-import androidx.lifecycle.lifecycleScope
 import com.maximerollin.aqualog.shared.ProductEvent
 import com.maximerollin.aqualog.shared.ProductTelemetry
 import com.maximerollin.aqualog.shared.DisabledProductTelemetry
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.maximerollin.aqualog.shared.InAppReviewGateway
 import com.maximerollin.aqualog.shared.ReviewCoordinator
@@ -70,9 +67,6 @@ internal class GooglePlayInAppReviewGateway(
                 if (activity.isFinishing || activity.isDestroyed) return@addOnCompleteListener
                 manager.launchReviewFlow(activity, request.result)
                 runCatching { telemetry.record(ProductEvent.ReviewRequested) }
-                (activity as? androidx.lifecycle.LifecycleOwner)?.lifecycleScope?.launch(Dispatchers.IO) {
-                    runCatching { LogSnagSignals.fromBuildConfig(activity.applicationContext)?.reviewRequested() }
-                }
             }
         }
     }

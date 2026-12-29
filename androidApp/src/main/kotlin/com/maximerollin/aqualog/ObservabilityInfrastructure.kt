@@ -73,8 +73,21 @@ internal data class ObservabilityConfiguration(
     }
 }
 
+/** PostHog and LogSnag each hear of product events when configured; LogSnag only of the few it relays. */
 internal fun createProductTelemetry(context: Context, config: ObservabilityConfiguration): ProductTelemetry {
-    if (!config.hasPostHog || BuildConfig.DEBUG || isFirebaseTestLab(context)) return DisabledProductTelemetry
+    val telemetries = listOfNotNull(
+        createPostHogTelemetry(context, config),
+        LogSnagSignals.fromBuildConfig(context)?.let(::LogSnagProductTelemetry),
+    )
+    return when (telemetries.size) {
+        0 -> DisabledProductTelemetry
+        1 -> telemetries.single()
+        else -> CombinedProductTelemetry(telemetries)
+    }
+}
+
+private fun createPostHogTelemetry(context: Context, config: ObservabilityConfiguration): ProductTelemetry? {
+    if (!config.hasPostHog || BuildConfig.DEBUG || isFirebaseTestLab(context)) return null
     val postHogConfig = PostHogAndroidConfig(config.postHogApiKey, config.postHogHost).apply {
         captureApplicationLifecycleEvents = false
         captureDeepLinks = false
