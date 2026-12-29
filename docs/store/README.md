@@ -80,17 +80,17 @@ ailleurs, ajouter `--output-dir /chemin/vers/les/exports`.
 
 ## Image de présentation Google Play
 
-`aqualog-play-feature-graphic-fr.png` (1024 × 500, PNG 24 bits sans alpha) est l'image de
-présentation de la fiche française. Elle élargit la scène B2 en bandeau, avec le titre en
-Fraunces et le slogan en DM Sans, les polices de l'app. Source :
-[`feature-graphic-fr.svg`](../../tools/design/feature-graphic-fr.svg). Pour une autre langue,
-copier le SVG, traduire le slogan et vérifier qu'il ne touche pas le poisson. Rendu, depuis la
-racine du dépôt :
+`aqualog-play-feature-graphic-<langue>.png` (`fr`, `en`, `de`, `it`, `es` ; 1024 × 500, PNG 24 bits
+sans alpha) est l'image de présentation de chaque fiche. Elle élargit la scène B2 en bandeau, avec
+le titre en Fraunces et le slogan du site dans la langue, en DM Sans, les polices de l'app. Sources :
+`tools/design/feature-graphic-<langue>.svg`, qui ne diffèrent que par le slogan. Pour une nouvelle
+langue, copier un SVG, traduire le slogan et vérifier qu'il ne touche pas le poisson. Rendu, depuis
+la racine du dépôt :
 
 ```sh
 uv run --script tools/design/render_feature_graphic.py \
-  tools/design/feature-graphic-fr.svg ui/src/commonMain/composeResources/font \
-  docs/store/aqualog-play-feature-graphic-fr.png
+  tools/design/feature-graphic-<langue>.svg ui/src/commonMain/composeResources/font \
+  docs/store/aqualog-play-feature-graphic-<langue>.png
 ```
 
 ## Périmètre et références
